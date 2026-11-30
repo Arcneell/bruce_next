@@ -173,6 +173,7 @@ volatile int tftHeight = TFT_WIDTH;
 #include "hw/cap_detect.h"
 #include "modules/others/audio.h"                // for playAudioFile
 #include "modules/rf/rf_utils.h"                 // for initCC1101once
+#include "ocho/ocho_service.h"
 #include <Wire.h>
 
 /*********************************************************************
@@ -499,6 +500,7 @@ void setup() {
     RAM_LOG("after-storage"); // bruceConfig/bruceConfigPins loaded from FS
     // Probe the cap bus (SD card SPI is up now) and override the cap pins loaded from the conf.
     hw::detectAndApplyCap();
+    ocho_svc::begin();
     begin_tft();
     init_clock();
     init_led();

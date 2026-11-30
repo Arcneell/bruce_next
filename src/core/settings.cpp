@@ -11,6 +11,7 @@
 #include "settingsColor.h"
 #include "utils.h"
 #include <ELECHOUSE_CC1101_SRC_DRV.h>
+#include "ocho/ocho_service.h"
 #include <globals.h>
 #include <nvs.h>
 #if defined(HAS_RESISTIVE_TOUCH)
@@ -965,6 +966,7 @@ void setClock() {
         settimeofday(&tv, nullptr);
 #endif
         clock_set = true;
+        ocho_svc::setTimeTrusted(); // manually set by the user
     }
 }
 

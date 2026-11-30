@@ -5,6 +5,7 @@
 #include "ocho_layout.h"
 #include "ocho_model.h"
 #include "ocho_nav.h"
+#include "ocho_lines.h"
 #include "ocho_sprite.h"
 #include "ocho_text.h"
 

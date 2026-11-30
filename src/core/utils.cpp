@@ -1,5 +1,6 @@
 #include "utils.h"
 #include "core/wifi/wifi_common.h" //to return MAC addr
+#include "ocho/ocho_service.h"
 #include "scrollableTextArea.h"
 #include <Preferences.h>
 #include <globals.h>
@@ -65,6 +66,7 @@ void updateClockTimezone() {
     // Update Internal clock to system time
     struct timeval tv = {.tv_sec = localTime};
     settimeofday(&tv, nullptr);
+    if (timeClient.isTimeSet()) ocho_svc::setTimeTrusted(); // real NTP answer, not a stale value
 }
 
 #if !defined(HAS_RTC)
