@@ -3,8 +3,6 @@
 #include "core/wifi/wifi_common.h"
 #include "current_year.h"
 #include "display.h"
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-#endif
 #include "modules/ble_api/ble_api.hpp"
 #include "modules/rf/rf_utils.h" // for initRfModule
 #include "mykeyboard.h"
