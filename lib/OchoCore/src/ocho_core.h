@@ -1,5 +1,8 @@
 #pragma once
 
+#include "ocho_color.h"
+#include "ocho_text.h"
+
 namespace ocho {
 constexpr int kCoreVersion = 1;
 }
