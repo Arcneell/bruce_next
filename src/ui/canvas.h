@@ -10,21 +10,31 @@ constexpr int kScreenW = 240;
 constexpr int kScreenH = 135;
 constexpr int kBandH = 45;
 
+// Screen rectangle.
+struct Rect {
+    int x, y, w, h;
+};
+
 // Off-screen drawing target. The sprite may hold only a horizontal band of the screen starting at
 // screen row oy(): widgets take screen coordinates and draw at (x, y - oy()); the sprite clips the rest.
+// clip() is the screen area actually redrawn (the whole band, or part of it for a partial render):
+// pixels outside it are discarded, so widgets may use it to skip work.
 class Canvas {
 public:
     Canvas(TFT_eSprite &spr, int originY);
+    Canvas(TFT_eSprite &spr, int originY, const Rect &clip);
     TFT_eSprite &spr();
     int oy() const;
     int h() const; // rows held by the sprite
-    // True when screen rows [y, y + rows) overlap this canvas; lets widgets skip work in other bands.
+    const Rect &clip() const;
+    // True when screen rows [y, y + rows) overlap the clip; lets widgets skip work in other bands.
     bool hits(int y, int rows) const;
 
 private:
     TFT_eSprite &spr_;
     int oy_;
     int h_;
+    Rect clip_;
 };
 
 // The single off-screen frame. render() tries a 240x135x16 sprite first and falls back to one reusable
@@ -35,7 +45,10 @@ class Frame {
 public:
     static Frame &get();
     void render(const std::function<void(Canvas &)> &scene); // draws + pushes, no flicker
-    void releaseBuffers();                                   // frees the sprite before a tool runs
+    // Partial render: only `area` is redrawn and pushed, the rest of the screen keeps its pixels. The
+    // scene may draw anything; drawing outside `area` is clipped away.
+    void render(const std::function<void(Canvas &)> &scene, const Rect &area);
+    void releaseBuffers(); // frees the sprite before a tool runs
     bool bandMode() const;
 
 private:

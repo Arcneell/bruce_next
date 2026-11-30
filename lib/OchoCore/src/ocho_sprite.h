@@ -40,4 +40,10 @@ constexpr int kSprite = 32;
 // Procedural "Ombre" Ocho. Writes kSprite*kSprite palette indices (row-major). No allocation.
 void renderOcho(const Pose &, uint8_t out[kSprite * kSprite]);
 
+// Bounding box [x0, x1) x [y0, y1) of the pixels that differ between two sprite buffers, so the
+// device only redraws what moved. Returns false (box untouched) when the buffers are identical.
+bool spriteDiff(
+    const uint8_t a[kSprite * kSprite], const uint8_t b[kSprite * kSprite], int &x0, int &y0, int &x1, int &y1
+);
+
 }  // namespace ocho

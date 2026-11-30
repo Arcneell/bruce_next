@@ -30,11 +30,18 @@ FontBox fontBox(Font f) {
     return {16, 5};
 }
 
-// Screen rows [y0, y1) of [y, y + h) held by the canvas.
+// Screen rows [y0, y1) of [y, y + h) inside the canvas clip.
 bool clipRows(const Canvas &c, int y, int h, int &y0, int &y1) {
-    y0 = std::max(y, c.oy());
-    y1 = std::min(y + h, c.oy() + c.h());
+    y0 = std::max(y, c.clip().y);
+    y1 = std::min(y + h, c.clip().y + c.clip().h);
     return y0 < y1;
+}
+
+// Screen columns [x0, x1) of [x, x + w) inside the canvas clip.
+bool clipCols(const Canvas &c, int x, int w, int &x0, int &x1) {
+    x0 = std::max(x, c.clip().x);
+    x1 = std::min(x + w, c.clip().x + c.clip().w);
+    return x0 < x1;
 }
 
 inline void blendPixel(TFT_eSprite &s, int x, int sy, uint16_t color, uint8_t a) {
@@ -157,14 +164,17 @@ int hintWidth(const Hint &h, const std::vector<std::string> &keys) {
 
 constexpr int kBubblePadX = 6;
 constexpr int kBubblePadY = 4;
-constexpr int kBubblePitch = 15; // line to line, font M
-constexpr int kBubbleAscent = 10;
-constexpr int kBubbleDescent = 3;
 
-std::vector<std::string> bubbleLines(int w, const std::string &text) {
-    return ocho::wrap(text, w - 2 * kBubblePadX, 2, [](const std::string &s) {
-        return textWidth(Font::M, s);
-    });
+// Line metrics of the bubble text: line to line, rows above / below the baseline.
+struct BubbleMetrics {
+    int pitch, ascent, descent;
+};
+BubbleMetrics bubbleMetrics(Font f) {
+    return f == Font::S ? BubbleMetrics{12, 8, 3} : BubbleMetrics{15, 10, 3};
+}
+
+std::vector<std::string> bubbleLines(int w, const std::string &text, Font f) {
+    return ocho::wrap(text, w - 2 * kBubblePadX, 2, [f](const std::string &s) { return textWidth(f, s); });
 }
 
 } // namespace
@@ -172,6 +182,9 @@ std::vector<std::string> bubbleLines(int w, const std::string &text) {
 void drawText(Canvas &c, Font f, int x, int baseline, const std::string &s, uint16_t color) {
     const FontBox b = fontBox(f);
     if (s.empty() || !c.hits(baseline - b.above, b.above + b.below)) return;
+    // Text wholly left or right of the clip (partial render): skip it, and the font switch with it.
+    const Rect &k = c.clip();
+    if (x >= k.x + k.w || (x < k.x && x + textWidth(f, s) <= k.x)) return;
     TFT_eSprite &spr = c.spr();
     useFont(spr, f);
     spr.setTextColor(color, color); // fg == bg: TFT_eSprite blends glyph edges with the pixels below
@@ -192,10 +205,8 @@ void fillRoundRectEx(
     Canvas &c, int x, int y, int w, int h, Radii r, uint16_t c0, uint16_t c1, uint8_t alpha
 ) {
     if (w <= 0 || h <= 0 || alpha == 0) return;
-    int y0, y1;
-    if (!clipRows(c, y, h, y0, y1)) return;
-    const int xa = std::max(x, 0), xb = std::min(x + w, kScreenW);
-    if (xa >= xb) return;
+    int y0, y1, xa, xb;
+    if (!clipRows(c, y, h, y0, y1) || !clipCols(c, x, w, xa, xb)) return;
     const uint8_t maxR = static_cast<uint8_t>(std::min(w, h) / 2);
     r.tl = std::min(r.tl, maxR);
     r.tr = std::min(r.tr, maxR);
@@ -230,22 +241,25 @@ void fillRoundRectEx(
 void drawBackground(Canvas &c, uint16_t inner, uint16_t outer) {
     constexpr int kSteps = 32;
     // CSS radial-gradient(circle at 25% 60%, inner, outer 70%): the ray runs to the farthest corner.
-    const int fx = kScreenW / 4, fy = kScreenH * 6 / 10;
-    const float far = hypotf(std::max(fx, kScreenW - fx), std::max(fy, kScreenH - fy));
-    const int radius = static_cast<int>(far * 0.7f);
+    constexpr int fx = kScreenW / 4, fy = kScreenH * 6 / 10;
+    // The thresholds only depend on the geometry: built once (64-bit divisions), not per row.
+    static const ocho::RadialSteps steps = ocho::radialSteps(
+        static_cast<int>(hypotf(kScreenW - fx, fy) * 0.7f), kSteps // farthest corner: (kScreenW, 0)
+    );
+    int y0, y1, x0, x1;
+    if (!clipRows(c, 0, kScreenH, y0, y1) || !clipCols(c, 0, kScreenW, x0, x1)) return;
     uint16_t pal[kSteps + 1];
     for (int k = 0; k <= kSteps; k++) pal[k] = ocho::lerp565(inner, outer, k * 255 / kSteps);
-    int y0, y1;
-    if (!clipRows(c, 0, kScreenH, y0, y1)) return;
     TFT_eSprite &s = c.spr();
     uint8_t lv[kScreenW];
     for (int y = y0; y < y1; y++) {
-        ocho::radialRow(y, kScreenW, fx, fy, radius, kSteps, lv);
+        ocho::radialRow(steps, y, x0, x1, fx, fy, lv);
+        const int n = x1 - x0;
         int start = 0;
-        for (int x = 1; x <= kScreenW; x++) {
-            if (x == kScreenW || pal[lv[x]] != pal[lv[start]]) {
-                s.drawFastHLine(start, y - c.oy(), x - start, pal[lv[start]]);
-                start = x;
+        for (int i = 1; i <= n; i++) {
+            if (i == n || pal[lv[i]] != pal[lv[start]]) {
+                s.drawFastHLine(x0 + start, y - c.oy(), i - start, pal[lv[start]]);
+                start = i;
             }
         }
     }
@@ -335,24 +349,26 @@ void drawMeter(Canvas &c, int x, int y, int w, const char *label, uint8_t pct, u
     if (fw > 0) fillRoundRectEx(c, x, y + 11, fw, 4, {2, 2, 2, 2}, c0, c1);
 }
 
-int bubbleHeight(int w, const std::string &text) {
-    const int n = std::max<int>(1, bubbleLines(w, text).size());
-    return 2 * kBubblePadY + kBubbleAscent + kBubbleDescent + (n - 1) * kBubblePitch;
+int bubbleHeight(int w, const std::string &text, Font f) {
+    const BubbleMetrics m = bubbleMetrics(f);
+    const int n = std::max<int>(1, bubbleLines(w, text, f).size());
+    return 2 * kBubblePadY + m.ascent + m.descent + (n - 1) * m.pitch;
 }
 
 void drawBubble(
-    Canvas &c, int x, int y, int w, const std::string &text, uint16_t c0, uint16_t c1, uint16_t txt
+    Canvas &c, int x, int y, int w, const std::string &text, uint16_t c0, uint16_t c1, uint16_t txt, Font f
 ) {
-    const std::vector<std::string> lines = bubbleLines(w, text);
+    const BubbleMetrics m = bubbleMetrics(f);
+    const std::vector<std::string> lines = bubbleLines(w, text, f);
     const int n = std::max<int>(1, lines.size());
-    const int h = 2 * kBubblePadY + kBubbleAscent + kBubbleDescent + (n - 1) * kBubblePitch;
+    const int h = 2 * kBubblePadY + m.ascent + m.descent + (n - 1) * m.pitch;
     if (!c.hits(y, h)) return;
     // Mockup: border-radius 12px 12px 12px 2px at 2x scale.
     fillRoundRectEx(c, x, y, w, h, {6, 6, 6, 1}, c0, c1);
-    int baseline = y + kBubblePadY + kBubbleAscent;
+    int baseline = y + kBubblePadY + m.ascent;
     for (const std::string &line : lines) {
-        drawText(c, Font::M, x + kBubblePadX, baseline, line, txt);
-        baseline += kBubblePitch;
+        drawText(c, f, x + kBubblePadX, baseline, line, txt);
+        baseline += m.pitch;
     }
 }
 

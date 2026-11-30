@@ -1,13 +1,17 @@
 #include "canvas.h"
 
 #include <TFT_eSPI.h>
+#include <algorithm>
 #include <esp_heap_caps.h>
 #include <globals.h>
-#include <ocho_core.h>
 
 namespace ui {
 
-Canvas::Canvas(TFT_eSprite &spr, int originY) : spr_(spr), oy_(originY), h_(spr.height()) {}
+Canvas::Canvas(TFT_eSprite &spr, int originY)
+    : spr_(spr), oy_(originY), h_(spr.height()), clip_{0, originY, kScreenW, spr.height()} {}
+
+Canvas::Canvas(TFT_eSprite &spr, int originY, const Rect &clip)
+    : spr_(spr), oy_(originY), h_(spr.height()), clip_(clip) {}
 
 TFT_eSprite &Canvas::spr() { return spr_; }
 
@@ -15,7 +19,9 @@ int Canvas::oy() const { return oy_; }
 
 int Canvas::h() const { return h_; }
 
-bool Canvas::hits(int y, int rows) const { return y < oy_ + h_ && y + rows > oy_; }
+const Rect &Canvas::clip() const { return clip_; }
+
+bool Canvas::hits(int y, int rows) const { return y < clip_.y + clip_.h && y + rows > clip_.y; }
 
 Frame &Frame::get() {
     static Frame frame;
@@ -46,19 +52,29 @@ bool Frame::ensure() {
 }
 
 void Frame::render(const std::function<void(Canvas &)> &scene) {
-    if (!ensure()) return;
-    if (mode_ == 1) {
-        Canvas c(*spr_, 0);
+    render(scene, Rect{0, 0, kScreenW, kScreenH});
+}
+
+void Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area) {
+    // Clip the area to the screen.
+    const int x0 = std::max(area.x, 0), y0 = std::max(area.y, 0);
+    const int x1 = std::min(area.x + area.w, kScreenW), y1 = std::min(area.y + area.h, kScreenH);
+    if (x0 >= x1 || y0 >= y1 || !ensure()) return;
+    const bool full = x0 == 0 && x1 == kScreenW;
+    // Full screen sprite: one pass. Bands: as many passes as needed, each band starting where the
+    // previous one ended (a whole-screen render gives the 0 / 45 / 90 bands).
+    const int bandH = mode_ == 1 ? kScreenH : kBandH;
+    for (int by = y0; by < y1; by += bandH) {
+        const int rows = std::min(bandH, y1 - by);
+        const int origin = mode_ == 1 ? 0 : by;
+        const int sy = by - origin; // first sprite row of this pass
+        Canvas c(*spr_, origin, Rect{x0, by, x1 - x0, rows});
+        // The viewport makes the sprite discard every pixel outside the area (coordinates unchanged).
+        if (!full || rows != spr_->height()) spr_->setViewport(x0, sy, x1 - x0, rows, false);
         spr_->fillSprite(TFT_BLACK);
         scene(c);
-        spr_->pushSprite(0, 0);
-        return;
-    }
-    for (const ocho::Band &b : ocho::frameBands(kScreenH, kBandH)) {
-        Canvas c(*spr_, b.y);
-        spr_->fillSprite(TFT_BLACK);
-        scene(c);
-        spr_->pushSprite(0, b.y, 0, 0, kScreenW, b.h);
+        spr_->resetViewport();
+        spr_->pushSprite(x0, by, x0, sy, x1 - x0, rows);
     }
 }
 

@@ -45,12 +45,25 @@ char getKeyChar(uint8_t row, uint8_t col) {
 }
 
 int handleSpecialKeys(uint8_t row, uint8_t col, bool pressed) {
+    // Fn tapped alone (pressed then released with no other key in between) -> FnTapPress. Fn + key
+    // combinations are untouched: any other key pressed while Fn is down cancels the tap.
+    static bool fnAlone = false;
     char keyVal = _key_value_map[row][col].value_first;
+    if (pressed && keyVal != (char)0xFF) fnAlone = false;
     switch (keyVal) {
         case 0xFF:
             fn_key_pressed = pressed;
-            if (fn_key_pressed) Serial.println("FN Pressed");
-            else Serial.println("FN Released");
+            if (fn_key_pressed) {
+                fnAlone = !shift_key_pressed;
+                Serial.println("FN Pressed");
+            } else {
+                Serial.println("FN Released");
+                if (fnAlone) {
+                    FnTapPress = true;
+                    AnyKeyPress = true;
+                }
+                fnAlone = false;
+            }
             return 1;
         case 0x81:
             shift_key_pressed = pressed;

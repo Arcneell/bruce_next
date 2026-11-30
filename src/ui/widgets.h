@@ -30,11 +30,12 @@ void drawHintBar(Canvas &, const std::vector<Hint> &);
 
 // Label (font S) above a 4 px gradient bar; 16 px tall in total.
 void drawMeter(Canvas &, int x, int y, int w, const char *label, uint8_t pct, uint16_t c0, uint16_t c1);
-// Rounded gradient bubble (font M, 2 lines max, ellipsized); see bubbleHeight() for its height.
+// Rounded gradient bubble (2 lines max, ellipsized); see bubbleHeight() for its height.
 void drawBubble(
-    Canvas &, int x, int y, int w, const std::string &text, uint16_t c0, uint16_t c1, uint16_t txt
+    Canvas &, int x, int y, int w, const std::string &text, uint16_t c0, uint16_t c1, uint16_t txt,
+    Font f = Font::M
 );
-int bubbleHeight(int w, const std::string &text);
+int bubbleHeight(int w, const std::string &text, Font f = Font::M);
 // Round icon of `size` px centred on (cx, cy). filled: solid disc + dark glyph; otherwise translucent
 // disc + coloured glyph. dimmed: greyed (tool unavailable).
 void drawToolIcon(Canvas &, ToolId, int cx, int cy, int size, bool filled, bool dimmed);

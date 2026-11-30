@@ -130,4 +130,24 @@ void renderOcho(const Pose &pose, uint8_t out[kSprite * kSprite]) {
     }
 }
 
+bool spriteDiff(
+    const uint8_t a[kSprite * kSprite], const uint8_t b[kSprite * kSprite], int &x0, int &y0, int &x1, int &y1
+) {
+    int minX = W, minY = W, maxX = -1, maxY = -1;
+    for (int y = 0; y < W; y++)
+        for (int x = 0; x < W; x++)
+            if (a[y * W + x] != b[y * W + x]) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                maxY = y;
+            }
+    if (maxX < 0) return false;
+    x0 = minX;
+    y0 = minY;
+    x1 = maxX + 1;
+    y1 = maxY + 1;
+    return true;
+}
+
 }  // namespace ocho

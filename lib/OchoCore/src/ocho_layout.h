@@ -19,4 +19,14 @@ std::vector<int> spreadRow(const std::vector<int> &widths, int x0, int x1);
 // focal point (fx, fy): out[x] = floor(distance * steps / radius), capped at steps. steps <= 64.
 void radialRow(int y, int w, int fx, int fy, int radius, int steps, uint8_t *out);
 
+// Step thresholds of one (radius, steps) pair. Building them costs 64-bit divisions: build once per
+// gradient, then call the radialRow overload below for every row.
+struct RadialSteps {
+    int steps;        // clamped to 1..64
+    uint32_t thr[65]; // squared doubled distance where step k begins
+};
+RadialSteps radialSteps(int radius, int steps);
+// Same result as radialRow for pixels x0..x1-1 of row y only: out[0] is pixel x0.
+void radialRow(const RadialSteps &, int y, int x0, int x1, int fx, int fy, uint8_t *out);
+
 } // namespace ocho

@@ -78,6 +78,22 @@ void test_radial_matches_float_reference() {
     }
 }
 
+void test_radial_steps_match_row_and_subrange() {
+    // The precomputed-threshold overload must give the same steps as radialRow, also on a sub-range.
+    const RadialSteps rs = radialSteps(138, 32);
+    uint8_t ref[240], got[240];
+    for (int y = 0; y < 135; y += 5) {
+        radialRow(y, 240, 60, 81, 138, 32, ref);
+        radialRow(rs, y, 0, 240, 60, 81, got);
+        TEST_ASSERT_EQUAL_UINT8_ARRAY(ref, got, 240);
+        radialRow(rs, y, 37, 133, 60, 81, got);
+        TEST_ASSERT_EQUAL_UINT8_ARRAY(ref + 37, got, 133 - 37);
+    }
+    // Out-of-range arguments are clamped like radialRow does.
+    TEST_ASSERT_EQUAL_INT(64, radialSteps(10, 200).steps);
+    TEST_ASSERT_EQUAL_INT(1, radialSteps(10, 0).steps);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_pack_fits);
@@ -87,5 +103,6 @@ int main() {
     RUN_TEST(test_radial_focal_and_far);
     RUN_TEST(test_radial_monotonic_and_symmetric);
     RUN_TEST(test_radial_matches_float_reference);
+    RUN_TEST(test_radial_steps_match_row_and_subrange);
     return UNITY_END();
 }

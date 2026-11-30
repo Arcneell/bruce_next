@@ -96,6 +96,35 @@ void test_charge_fills() {
     TEST_ASSERT_TRUE(count(b, CHARGE) >= 6);
 }
 
+void test_sprite_diff_bounds() {
+    uint8_t a[kSprite * kSprite], b[kSprite * kSprite];
+    renderOcho(makePose(0.0f, Anim::Idle), a);
+    memcpy(b, a, sizeof(a));
+    int x0 = -7, y0 = -7, x1 = -7, y1 = -7;
+    TEST_ASSERT_FALSE(spriteDiff(a, b, x0, y0, x1, y1));
+    TEST_ASSERT_EQUAL_INT(-7, x0); // untouched when identical
+    b[5 * kSprite + 9] ^= 1;
+    b[20 * kSprite + 3] ^= 1;
+    b[7 * kSprite + 30] ^= 1;
+    TEST_ASSERT_TRUE(spriteDiff(a, b, x0, y0, x1, y1));
+    TEST_ASSERT_EQUAL_INT(3, x0);
+    TEST_ASSERT_EQUAL_INT(5, y0);
+    TEST_ASSERT_EQUAL_INT(31, x1);
+    TEST_ASSERT_EQUAL_INT(21, y1);
+}
+
+void test_sprite_diff_idle_motion_spares_the_head() {
+    // Between two close animation times only the tentacles move: the head (rows < 15) is unchanged
+    // unless the eyes blink, which is what makes partial redraws cheap.
+    uint8_t a[kSprite * kSprite], b[kSprite * kSprite];
+    renderOcho(makePose(1.0f, Anim::Idle), a);
+    renderOcho(makePose(1.1f, Anim::Idle), b);
+    int x0, y0, x1, y1;
+    TEST_ASSERT_TRUE(spriteDiff(a, b, x0, y0, x1, y1));
+    TEST_ASSERT_TRUE(y0 >= 15);
+    TEST_ASSERT_TRUE(y1 <= 30);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_deterministic);
@@ -105,5 +134,7 @@ int main() {
     RUN_TEST(test_active_plug_has_pulse);
     RUN_TEST(test_sulking_dims_rim);
     RUN_TEST(test_charge_fills);
+    RUN_TEST(test_sprite_diff_bounds);
+    RUN_TEST(test_sprite_diff_idle_motion_spares_the_head);
     return UNITY_END();
 }

@@ -209,6 +209,8 @@ extern volatile bool PrevPagePress;
 
 extern volatile bool LongPress;
 
+extern volatile bool FnTapPress; // Fn pressed and released alone (Cardputer ADV keyboard)
+
 extern volatile bool SerialCmdPress;
 
 extern volatile int forceMenuOption;
