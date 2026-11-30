@@ -5,6 +5,7 @@
 #include "mykeyboard.h"
 #include "settings.h" //for timeStr
 #include "utils.h"
+#include "ui/demo.h"
 #include <JPEGDecoder.h>
 #include <interface.h> //for charging ischarging to print charging indicator
 #include <memory>
@@ -625,6 +626,14 @@ int loopOptions(
     while (1) {
         // Check for shutdown before drawing menu to avoid drawing a black bar on the screen
         if (exit) break;
+        // `ui demo` (serial): drawn here, on the UI task, then the menu repaints itself.
+        if (ui::takeDemoRequest()) {
+            ui::runDemo();
+            tft.fillScreen(bruceConfig.bgColor);
+            if (!compact) drawMainBorder(false);
+            firstRender = true;
+            redraw = true;
+        }
         if (menuType == MENU_TYPE_MAIN) {
             checkReboot();
             if (devModeCounter >= 5 && !bruceConfig.devMode) {

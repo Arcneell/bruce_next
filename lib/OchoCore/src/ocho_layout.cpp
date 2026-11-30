@@ -1,0 +1,64 @@
+#include "ocho_layout.h"
+
+namespace ocho {
+
+std::vector<int> packRow(const std::vector<int> &widths, int x0, int gap, int xMax) {
+    std::vector<int> xs(widths.size(), -1);
+    int x = x0;
+    for (size_t i = 0; i < widths.size(); i++) {
+        if (x + widths[i] > xMax) break;
+        xs[i] = x;
+        x += widths[i] + gap;
+    }
+    return xs;
+}
+
+std::vector<int> spreadRow(const std::vector<int> &widths, int x0, int x1) {
+    std::vector<int> xs(widths.size(), x0);
+    const int n = static_cast<int>(widths.size());
+    if (n < 2) return xs;
+    int sum = 0;
+    for (int w : widths) sum += w;
+    int free = x1 - x0 - sum;
+    if (free < 0) free = 0;
+    const int gap = free / (n - 1);
+    int extra = free % (n - 1);
+    int x = x0;
+    for (int i = 0; i < n; i++) {
+        xs[i] = x;
+        x += widths[i] + gap;
+        if (extra > 0) {
+            x++;
+            extra--;
+        }
+    }
+    return xs;
+}
+
+void radialRow(int y, int w, int fx, int fy, int radius, int steps, uint8_t *out) {
+    if (steps < 1) steps = 1;
+    if (steps > 64) steps = 64;
+    if (radius < 1) radius = 1;
+    // Doubled coordinates: pixel centres are odd integers, so every distance stays integral.
+    // thr[k] = (2 * radius * k / steps)^2 is the squared doubled distance where step k begins.
+    uint32_t thr[65];
+    for (int k = 0; k <= steps; k++) {
+        uint64_t d = static_cast<uint64_t>(2 * radius) * static_cast<uint64_t>(k);
+        thr[k] = static_cast<uint32_t>(
+            (d * d + static_cast<uint64_t>(steps) * steps - 1) / (static_cast<uint64_t>(steps) * steps)
+        );
+    }
+    const int dy = 2 * y + 1 - 2 * fy;
+    const uint32_t dy2 = static_cast<uint32_t>(dy * dy);
+    int level = 0;
+    for (int x = 0; x < w; x++) {
+        const int dx = 2 * x + 1 - 2 * fx;
+        const uint32_t d2 = static_cast<uint32_t>(dx * dx) + dy2;
+        // Neighbouring pixels differ by at most a step or two: walk from the previous level.
+        while (level < steps && d2 >= thr[level + 1]) level++;
+        while (level > 0 && d2 < thr[level]) level--;
+        out[x] = static_cast<uint8_t>(level);
+    }
+}
+
+} // namespace ocho

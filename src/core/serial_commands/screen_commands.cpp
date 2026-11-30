@@ -1,6 +1,7 @@
 #include "screen_commands.h"
 #include "core/settings.h"
 #include "core/utils.h" // time
+#include "ui/demo.h"
 #include <globals.h>
 
 uint32_t brightnessCallback(cmd *c) {
@@ -93,6 +94,13 @@ uint32_t clockCallback(cmd *c) {
     return true;
 }
 
+uint32_t uiDemoCallback(cmd *c) {
+    // The serial commands run on their own task: only flag the request, the UI task draws it.
+    ui::requestDemo();
+    serialDevice->println("ui demo : écran de démo affiché par le menu, une touche pour quitter");
+    return true;
+}
+
 void createScreenCommands(SimpleCLI *cli) {
     Command clockCmd = cli->addCommand("clock", clockCallback);
 
@@ -108,4 +116,7 @@ void createScreenCommands(SimpleCLI *cli) {
     rgbColorCmd.addPosArg("blue");
     Command hexColorCmd = colorCmd.addCommand("hex", hexColorCallback);
     hexColorCmd.addPosArg("value");
+
+    Command uiCmd = cli->addCompositeCmd("ui");
+    uiCmd.addCommand("demo", uiDemoCallback);
 }

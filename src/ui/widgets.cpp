@@ -1,0 +1,385 @@
+#include "widgets.h"
+
+#include <TFT_eSPI.h>
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstring>
+#include <globals.h>
+#include <ocho_core.h>
+
+#include "core/utils.h"
+#include "hw/cap_detect.h"
+#include "icons.h"
+
+namespace ui {
+
+namespace {
+
+// Rows a line of text may touch around its baseline (accents above, descenders below).
+struct FontBox {
+    int above, below;
+};
+FontBox fontBox(Font f) {
+    switch (f) {
+        case Font::S: return {13, 4};
+        case Font::M: return {16, 5};
+        case Font::L: return {19, 6};
+        case Font::XL: return {27, 9};
+    }
+    return {16, 5};
+}
+
+// Screen rows [y0, y1) of [y, y + h) held by the canvas.
+bool clipRows(const Canvas &c, int y, int h, int &y0, int &y1) {
+    y0 = std::max(y, c.oy());
+    y1 = std::min(y + h, c.oy() + c.h());
+    return y0 < y1;
+}
+
+inline void blendPixel(TFT_eSprite &s, int x, int sy, uint16_t color, uint8_t a) {
+    if (a == 0) return;
+    if (a == 255) s.drawPixel(x, sy, color);
+    else s.drawPixel(x, sy, ocho::lerp565(s.readPixel(x, sy), color, a));
+}
+
+// Coverage (0..255) of pixel (i, j) of a w x h rounded rectangle; 255 outside the corner squares.
+uint8_t cornerCoverage(int i, int j, int w, int h, const Radii &r) {
+    int rad;
+    float cx, cy;
+    if (i < r.tl && j < r.tl) {
+        rad = r.tl;
+        cx = rad;
+        cy = rad;
+    } else if (i >= w - r.tr && j < r.tr) {
+        rad = r.tr;
+        cx = w - rad;
+        cy = rad;
+    } else if (i >= w - r.br && j >= h - r.br) {
+        rad = r.br;
+        cx = w - rad;
+        cy = h - rad;
+    } else if (i < r.bl && j >= h - r.bl) {
+        rad = r.bl;
+        cx = rad;
+        cy = h - rad;
+    } else {
+        return 255;
+    }
+    const float dx = i + 0.5f - cx, dy = j + 0.5f - cy;
+    const float cov = rad + 0.5f - sqrtf(dx * dx + dy * dy);
+    if (cov <= 0.0f) return 0;
+    if (cov >= 1.0f) return 255;
+    return static_cast<uint8_t>(cov * 255.0f);
+}
+
+int widthS(const char *s) { return textWidth(Font::S, s); }
+
+// Status bar chips, in display order.
+struct Chip {
+    ToolId id;
+    const char *label;
+};
+constexpr Chip kChips[] = {
+    {ToolId::SubGhz, "SubGHz"},
+    {ToolId::Nrf24,  "NRF"   },
+    {ToolId::Lora,   "LoRa"  },
+    {ToolId::Gps,    "GPS"   },
+};
+constexpr int kChipPad = 2;
+constexpr int kChipGap = 3;
+
+int chipWidth(const char *label) { return widthS(label) + 2 * kChipPad; }
+
+void drawChip(Canvas &c, int x, const char *label, uint16_t fg, uint16_t bg, uint8_t bgAlpha) {
+    fillRoundRectEx(c, x, 1, chipWidth(label), 12, {3, 3, 3, 3}, bg, bg, bgAlpha);
+    drawText(c, Font::S, x + kChipPad, 10, label, fg);
+}
+
+int battery() {
+    // getBattery() may hit the fuel gauge over I2C: refresh at most every 10 s.
+    static int cached = -1;
+    static uint32_t at = 0;
+    if (cached < 0 || millis() - at > 10000) {
+        cached = getBattery();
+        at = millis();
+    }
+    return cached;
+}
+
+void clockText(char *out, size_t n) {
+    if (!clock_set) {
+        snprintf(out, n, "--:--");
+        return;
+    }
+#if defined(HAS_RTC)
+    struct tm t = _rtc.getTimeStruct();
+#else
+    struct tm t = rtc.getTimeStruct();
+#endif
+    snprintf(out, n, "%02d:%02d", t.tm_hour, t.tm_min);
+}
+
+uint16_t tokenColor(const std::string &tok, uint16_t fallback) {
+    if (tok.size() != 1) return fallback;
+    const char ch = static_cast<char>(toupper(static_cast<unsigned char>(tok[0])));
+    for (int i = 0; i < kToolCount; i++) {
+        const ToolInfo &t = tool(static_cast<ToolId>(i));
+        if (t.letter != '\0' && t.letter == ch) return t.color;
+    }
+    return fallback;
+}
+
+std::vector<std::string> splitKeys(const char *key) {
+    std::vector<std::string> out;
+    std::string cur;
+    for (const char *p = key ? key : ""; *p; p++) {
+        if (*p == ' ') {
+            if (!cur.empty()) out.push_back(cur);
+            cur.clear();
+        } else {
+            cur += *p;
+        }
+    }
+    if (!cur.empty()) out.push_back(cur);
+    return out;
+}
+
+constexpr int kKeyGap = 2;   // between capsules of one hint
+constexpr int kLabelGap = 3; // between the last capsule and the label
+
+int hintWidth(const Hint &h, const std::vector<std::string> &keys) {
+    int w = 0;
+    for (size_t i = 0; i < keys.size(); i++) w += keyCapWidth(keys[i].c_str()) + (i ? kKeyGap : 0);
+    if (h.label && *h.label) w += (keys.empty() ? 0 : kLabelGap) + widthS(h.label);
+    return w;
+}
+
+constexpr int kBubblePadX = 6;
+constexpr int kBubblePadY = 4;
+constexpr int kBubblePitch = 15; // line to line, font M
+constexpr int kBubbleAscent = 10;
+constexpr int kBubbleDescent = 3;
+
+std::vector<std::string> bubbleLines(int w, const std::string &text) {
+    return ocho::wrap(text, w - 2 * kBubblePadX, 2, [](const std::string &s) {
+        return textWidth(Font::M, s);
+    });
+}
+
+} // namespace
+
+void drawText(Canvas &c, Font f, int x, int baseline, const std::string &s, uint16_t color) {
+    const FontBox b = fontBox(f);
+    if (s.empty() || !c.hits(baseline - b.above, b.above + b.below)) return;
+    TFT_eSprite &spr = c.spr();
+    useFont(spr, f);
+    spr.setTextColor(color, color); // fg == bg: TFT_eSprite blends glyph edges with the pixels below
+    spr.setTextDatum(L_BASELINE);
+    spr.drawString(s.c_str(), x, baseline - c.oy());
+}
+
+int keyCapWidth(const char *key) { return widthS(key) + 4; }
+
+int drawKeyCap(Canvas &c, int x, int y, const char *key, uint16_t color) {
+    const int w = keyCapWidth(key);
+    fillRoundRectEx(c, x, y, w, 12, {3, 3, 3, 3}, color, color);
+    drawText(c, Font::S, x + 2, y + 9, key, col::kInk);
+    return w;
+}
+
+void fillRoundRectEx(
+    Canvas &c, int x, int y, int w, int h, Radii r, uint16_t c0, uint16_t c1, uint8_t alpha
+) {
+    if (w <= 0 || h <= 0 || alpha == 0) return;
+    int y0, y1;
+    if (!clipRows(c, y, h, y0, y1)) return;
+    const int xa = std::max(x, 0), xb = std::min(x + w, kScreenW);
+    if (xa >= xb) return;
+    const uint8_t maxR = static_cast<uint8_t>(std::min(w, h) / 2);
+    r.tl = std::min(r.tl, maxR);
+    r.tr = std::min(r.tr, maxR);
+    r.br = std::min(r.br, maxR);
+    r.bl = std::min(r.bl, maxR);
+    TFT_eSprite &s = c.spr();
+    const bool grad = c0 != c1;
+    for (int sy = y0; sy < y1; sy++) {
+        const int j = sy - y;
+        const int ry = sy - c.oy();
+        const int leftR = j < r.tl ? r.tl : (j >= h - r.bl ? r.bl : 0);
+        const int rightR = j < r.tr ? r.tr : (j >= h - r.br ? r.br : 0);
+        int px = xa;
+        if (!grad && alpha == 255) {
+            // Opaque solid row: per-pixel only inside the corners, one line in between.
+            const int ma = std::max(xa, x + leftR), mb = std::min(xb, x + w - rightR);
+            for (; px < ma; px++) blendPixel(s, px, ry, c0, cornerCoverage(px - x, j, w, h, r));
+            if (mb > ma) s.drawFastHLine(ma, ry, mb - ma, c0);
+            px = std::max(px, mb);
+        }
+        for (; px < xb; px++) {
+            const int i = px - x;
+            const uint8_t cov = (i < leftR || i >= w - rightR) ? cornerCoverage(i, j, w, h, r) : 255;
+            if (cov == 0) continue;
+            const uint16_t color = grad ? ocho::lerp565(c0, c1, w > 1 ? i * 255 / (w - 1) : 0) : c0;
+            const uint8_t a = cov == 255 ? alpha : static_cast<uint8_t>(cov * alpha / 255);
+            blendPixel(s, px, ry, color, a);
+        }
+    }
+}
+
+void drawBackground(Canvas &c, uint16_t inner, uint16_t outer) {
+    constexpr int kSteps = 32;
+    // CSS radial-gradient(circle at 25% 60%, inner, outer 70%): the ray runs to the farthest corner.
+    const int fx = kScreenW / 4, fy = kScreenH * 6 / 10;
+    const float far = hypotf(std::max(fx, kScreenW - fx), std::max(fy, kScreenH - fy));
+    const int radius = static_cast<int>(far * 0.7f);
+    uint16_t pal[kSteps + 1];
+    for (int k = 0; k <= kSteps; k++) pal[k] = ocho::lerp565(inner, outer, k * 255 / kSteps);
+    int y0, y1;
+    if (!clipRows(c, 0, kScreenH, y0, y1)) return;
+    TFT_eSprite &s = c.spr();
+    uint8_t lv[kScreenW];
+    for (int y = y0; y < y1; y++) {
+        ocho::radialRow(y, kScreenW, fx, fy, radius, kSteps, lv);
+        int start = 0;
+        for (int x = 1; x <= kScreenW; x++) {
+            if (x == kScreenW || pal[lv[x]] != pal[lv[start]]) {
+                s.drawFastHLine(start, y - c.oy(), x - start, pal[lv[start]]);
+                start = x;
+            }
+        }
+    }
+}
+
+void drawStatusBar(Canvas &c, const char *context) {
+    if (!c.hits(0, kStatusBarH)) return;
+    constexpr int kMargin = 3;
+    constexpr int kBaseline = 10;
+
+    // Right: time, then battery.
+    char clock[8];
+    clockText(clock, sizeof(clock));
+    const int bat = battery();
+    char batText[8] = "";
+    if (bat > 0) snprintf(batText, sizeof(batText), "%d%%", bat);
+    const int batW = batText[0] ? widthS(batText) : 0;
+    const int clockX = kScreenW - kMargin - batW - (batW ? 5 : 0) - widthS(clock);
+    drawText(c, Font::S, clockX, kBaseline, clock, col::kText);
+    if (batW) drawText(c, Font::S, kScreenW - kMargin - batW, kBaseline, batText, col::kTextDim);
+    const int xMax = clockX - 4;
+
+    // Left: detected cap.
+    const ocho::CapType cap = hw::currentCap().type;
+    const char *capLabel = cap == ocho::CapType::RF     ? "Cap RF"
+                           : cap == ocho::CapType::LoRa ? "Cap LoRa"
+                           : cap == ocho::CapType::None ? "Sans cap"
+                                                        : "Cap ?";
+    drawText(c, Font::S, kMargin, kBaseline, capLabel, col::kViolet);
+    int x = kMargin + widthS(capLabel) + 4;
+
+    // Available radios first, then the context, then greyed chips while they fit.
+    std::vector<int> widths;
+    std::vector<const Chip *> on, off;
+    for (const Chip &ch : kChips) (toolAvailable(ch.id) ? on : off).push_back(&ch);
+    for (const Chip *ch : on) widths.push_back(chipWidth(ch->label));
+    std::vector<int> xs = ocho::packRow(widths, x, kChipGap, xMax);
+    for (size_t i = 0; i < on.size(); i++) {
+        if (xs[i] < 0) break;
+        const uint16_t color = tool(on[i]->id).color;
+        drawChip(c, xs[i], on[i]->label, color, color, 0x33);
+        x = xs[i] + widths[i] + kChipGap;
+    }
+    if (context && *context && xMax - x > 12) {
+        const std::string ctx =
+            ocho::ellipsize(context, xMax - x, [](const std::string &s) { return textWidth(Font::S, s); });
+        drawText(c, Font::S, x, kBaseline, ctx, col::kTextDim);
+        x += textWidth(Font::S, ctx) + kChipGap + 2;
+    }
+    widths.clear();
+    for (const Chip *ch : off) widths.push_back(chipWidth(ch->label));
+    xs = ocho::packRow(widths, x, kChipGap, xMax);
+    for (size_t i = 0; i < off.size(); i++) {
+        if (xs[i] < 0) break;
+        drawChip(c, xs[i], off[i]->label, col::kMuted, col::kWhite, 0x14);
+    }
+}
+
+void drawHintBar(Canvas &c, const std::vector<Hint> &hints) {
+    if (hints.empty() || !c.hits(kHintBarY, kHintBarH)) return;
+    std::vector<std::vector<std::string>> keys;
+    std::vector<int> widths;
+    for (const Hint &h : hints) {
+        keys.push_back(splitKeys(h.key));
+        widths.push_back(hintWidth(h, keys.back()));
+    }
+    const std::vector<int> xs = ocho::spreadRow(widths, 4, kScreenW - 4);
+    const int capY = kHintBarY + 1;
+    for (size_t i = 0; i < hints.size(); i++) {
+        int x = xs[i];
+        for (size_t k = 0; k < keys[i].size(); k++) {
+            if (k) x += kKeyGap;
+            x += drawKeyCap(c, x, capY, keys[i][k].c_str(), tokenColor(keys[i][k], hints[i].color));
+        }
+        if (hints[i].label && *hints[i].label) {
+            if (!keys[i].empty()) x += kLabelGap;
+            drawText(c, Font::S, x, capY + 9, hints[i].label, col::kTextDim);
+        }
+    }
+}
+
+void drawMeter(Canvas &c, int x, int y, int w, const char *label, uint8_t pct, uint16_t c0, uint16_t c1) {
+    if (w <= 0 || !c.hits(y - 3, 19)) return; // the label's accents may rise above y
+    if (label && *label) drawText(c, Font::S, x, y + 8, label, col::kTextDim);
+    fillRoundRectEx(c, x, y + 11, w, 4, {2, 2, 2, 2}, col::kWhite, col::kWhite, 0x18);
+    const int fw = w * std::min<int>(pct, 100) / 100;
+    if (fw > 0) fillRoundRectEx(c, x, y + 11, fw, 4, {2, 2, 2, 2}, c0, c1);
+}
+
+int bubbleHeight(int w, const std::string &text) {
+    const int n = std::max<int>(1, bubbleLines(w, text).size());
+    return 2 * kBubblePadY + kBubbleAscent + kBubbleDescent + (n - 1) * kBubblePitch;
+}
+
+void drawBubble(
+    Canvas &c, int x, int y, int w, const std::string &text, uint16_t c0, uint16_t c1, uint16_t txt
+) {
+    const std::vector<std::string> lines = bubbleLines(w, text);
+    const int n = std::max<int>(1, lines.size());
+    const int h = 2 * kBubblePadY + kBubbleAscent + kBubbleDescent + (n - 1) * kBubblePitch;
+    if (!c.hits(y, h)) return;
+    // Mockup: border-radius 12px 12px 12px 2px at 2x scale.
+    fillRoundRectEx(c, x, y, w, h, {6, 6, 6, 1}, c0, c1);
+    int baseline = y + kBubblePadY + kBubbleAscent;
+    for (const std::string &line : lines) {
+        drawText(c, Font::M, x + kBubblePadX, baseline, line, txt);
+        baseline += kBubblePitch;
+    }
+}
+
+void drawToolIcon(Canvas &c, ToolId id, int cx, int cy, int size, bool filled, bool dimmed) {
+    if (size < 4 || static_cast<int>(id) >= kToolCount) return;
+    const int x = cx - size / 2, y = cy - size / 2;
+    if (!c.hits(y, size)) return;
+    uint16_t color = tool(id).color;
+    if (dimmed) color = ocho::lerp565(color, col::kMuted, 190);
+    const uint8_t rad = static_cast<uint8_t>(size / 2);
+    // Mockup: selected = solid disc with a dark glyph, others = tool colour at 0x44 with a coloured glyph.
+    fillRoundRectEx(c, x, y, size, size, {rad, rad, rad, rad}, color, color, filled ? 255 : 0x44);
+    const uint16_t glyph = filled ? col::kInk : color;
+
+    // Glyph box: 2/3 of the disc, kept at an integer scale of the 16 px art when large enough.
+    int g = size * 2 / 3;
+    if (g >= 32) g = 16 * (g / 16);
+    else if (g >= 14) g = 16;
+    const int gx = cx - g / 2, gy = cy - g / 2;
+    int y0, y1;
+    if (!clipRows(c, gy, g, y0, y1)) return;
+    TFT_eSprite &s = c.spr();
+    for (int sy = y0; sy < y1; sy++) {
+        const int srcY = (sy - gy) * 16 / g;
+        for (int tx = 0; tx < g; tx++)
+            if (iconBit(id, tx * 16 / g, srcY)) s.drawPixel(gx + tx, sy - c.oy(), glyph);
+    }
+}
+
+} // namespace ui
