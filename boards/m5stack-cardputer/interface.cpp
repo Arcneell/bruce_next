@@ -1,12 +1,12 @@
 #include "core/powerSave.h"
 #include "core/utils.h"
 #include "hal/bright/bright.h"
+#include "hw/cap_detect.h"
 #include <Adafruit_TCA8418.h>
 #include <Keyboard.h>
 #include <Wire.h>
 #include <interface.h>
 
-#define CAP_CC1101_GDO0_PIN 15
 #define TCA8418_I2C_ADDR 0x34
 #define TCA8418_SCL_PIN 9
 #define TCA8418_SDA_PIN 8
@@ -128,25 +128,13 @@ void _setup_gpio() {
     bruceConfigPins.SDCARD_bus = {
         (gpio_num_t)40, (gpio_num_t)39, (gpio_num_t)14, (gpio_num_t)12
     }; // sck,miso,mosi,cs
-    // Alt wiring: M5Stack Cap CC1101, shares the default SPI port with the SD card and the cap's
-    // own NFC chip. https://docs.m5stack.com/en/cap/Cap_CC1101
-#ifdef CAP_CC1101_SS_PIN
-    bruceConfigPins.CC1101_presets = {
-        {"M5 Cap",
-         {bruceConfigPins.outer_bus.sck,
-          bruceConfigPins.outer_bus.miso,
-          bruceConfigPins.outer_bus.mosi,
-          (gpio_num_t)CAP_CC1101_SS_PIN,
-          (gpio_num_t)CAP_CC1101_GDO0_PIN,
-          GPIO_NUM_NC}}
-    };
-#endif
-
     //    Keyboard.begin();
     pinMode(0, INPUT);
-    pinMode(5, OUTPUT);
-    // Set GPIO5 HIGH for SD card compatibility (thx for the tip @bmorcelli & 7h30th3r0n3)
-    digitalWrite(5, HIGH);
+    // Cap bus GPIOs (3/4/5/6/13) are outputs on one cap and inputs on the other: park them in a
+    // state safe for both before the SD card is mounted. The pull-ups also keep every cap chip
+    // select (SX1262 NSS on 5, NRF24 CS on 6, CC1101 CS on 13) deasserted on the shared SD bus.
+    // The pins are mapped later by hw::detectAndApplyCap().
+    hw::setCapPinsSafe();
 }
 volatile bool kb_interrupt = false;
 void IRAM_ATTR gpio_isr_handler(void *arg) {
@@ -204,31 +192,9 @@ void _post_setup_gpio() {
         bruceConfigPins.mic_bus.type, brucePinsSetupDefaults.mic_bus.type, (int)MIC_TYPE_I2S_MSB
     );
 
-    applyBoardDefault(bruceConfigPins.gps_bus.rx, brucePinsSetupDefaults.gps_bus.rx, (gpio_num_t)15);
-    applyBoardDefault(bruceConfigPins.gps_bus.tx, brucePinsSetupDefaults.gps_bus.tx, (gpio_num_t)13);
+    // gps_bus and the CC1101/NRF24/LoRa buses depend on the cap plugged into the cap bus: they
+    // are set by hw::detectAndApplyCap() at boot, not here.
     applyBoardDefault(bruceConfigPins.gpsBaudrate, brucePinsSetupDefaults.gpsBaudrate, 115200);
-
-    applyBoardDefault(bruceConfigPins.CC1101_bus.sck, brucePinsSetupDefaults.CC1101_bus.sck, (gpio_num_t)40);
-    applyBoardDefault(
-        bruceConfigPins.CC1101_bus.miso, brucePinsSetupDefaults.CC1101_bus.miso, (gpio_num_t)39
-    );
-    applyBoardDefault(
-        bruceConfigPins.CC1101_bus.mosi, brucePinsSetupDefaults.CC1101_bus.mosi, (gpio_num_t)14
-    );
-    // GPIO13 is the Cardputer ADV GPS TX pin; leave CC1101 CS unassigned by default.
-    applyBoardDefault(bruceConfigPins.CC1101_bus.cs, brucePinsSetupDefaults.CC1101_bus.cs, (gpio_num_t)-1);
-    applyBoardDefault(bruceConfigPins.CC1101_bus.io0, brucePinsSetupDefaults.CC1101_bus.io0, (gpio_num_t)5);
-
-    applyBoardDefault(bruceConfigPins.NRF24_bus.sck, brucePinsSetupDefaults.NRF24_bus.sck, (gpio_num_t)40);
-    applyBoardDefault(bruceConfigPins.NRF24_bus.miso, brucePinsSetupDefaults.NRF24_bus.miso, (gpio_num_t)39);
-    applyBoardDefault(bruceConfigPins.NRF24_bus.mosi, brucePinsSetupDefaults.NRF24_bus.mosi, (gpio_num_t)14);
-    applyBoardDefault(bruceConfigPins.NRF24_bus.cs, brucePinsSetupDefaults.NRF24_bus.cs, (gpio_num_t)6);
-    applyBoardDefault(bruceConfigPins.NRF24_bus.io0, brucePinsSetupDefaults.NRF24_bus.io0, (gpio_num_t)4);
-
-    pinMode(bruceConfigPins.NRF24_bus.cs, OUTPUT);
-    pinMode(bruceConfigPins.LoRa_bus.cs, OUTPUT);
-    digitalWrite(bruceConfigPins.NRF24_bus.cs, HIGH);
-    digitalWrite(bruceConfigPins.LoRa_bus.cs, HIGH);
 
     tca.matrix(7, 8);
     tca.flush();

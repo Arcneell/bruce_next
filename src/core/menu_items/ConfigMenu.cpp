@@ -11,6 +11,20 @@
 #ifdef HAS_RGB_LED
 #include "core/led_control.h"
 #endif
+#include "hw/cap_detect.h"
+
+/*********************************************************************
+**  Function: redetectCap
+**  Re-runs the cap bus probes and shows which cap was found
+**********************************************************************/
+static void redetectCap() {
+    ocho::CapResult r = hw::detectAndApplyCap();
+    switch (r.type) {
+        case ocho::CapType::RF: displayInfo("Cap RF détecté", true); break;
+        case ocho::CapType::LoRa: displayInfo("Cap LoRa détecté", true); break;
+        default: displayInfo("Aucun cap détecté", true); break;
+    }
+}
 
 /*********************************************************************
 **  Function: optionsMenu
@@ -37,6 +51,7 @@ void ConfigMenu::optionsMenu() {
             {"Power",         [this]() { powerMenu(); }    },
             {"Interface Web", loopOptionsWebUi             },
             {"Stockage USB",  []() { MassStorage(); }      },
+            {"Redétecter le cap", []() { redetectCap(); }},
         };
 
         if (bruceConfig.devMode) {

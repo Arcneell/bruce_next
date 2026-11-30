@@ -170,6 +170,7 @@ volatile int tftHeight = TFT_WIDTH;
 #include "core/settings.h"
 #include "core/wifi/webInterface.h"
 #include "core/wifi/wifi_common.h"
+#include "hw/cap_detect.h"
 #include "modules/others/audio.h"                // for playAudioFile
 #include "modules/rf/rf_utils.h"                 // for initCC1101once
 #include <Wire.h>
@@ -239,12 +240,9 @@ void setup_gpio() {
     bool hasSysI2C = bruceConfigPins.sys_i2c.sda >= 0 && bruceConfigPins.sys_i2c.scl >= 0;
     ioExpander.init(IO_EXPANDER_ADDRESS, hasSysI2C ? getSysI2CBus() : &Wire);
 
-    initCC1101once(acquireSPIBus(
-        bruceConfigPins.CC1101_bus.sck, bruceConfigPins.CC1101_bus.miso, bruceConfigPins.CC1101_bus.mosi
-    ));
-    // acquireSPIBus() returns nullptr when these pins have no hardware controller left (e.g.
-    // ARDUINO_M5STICK_C_PLUS and others that don't share SPI with the display/SD/aux bus);
-    // initCC1101once(NULL) lets the driver fall back to managing the default SPI object itself.
+    // No CC1101 init here: the CC1101 lives on a removable cap, so hw::detectAndApplyCap()
+    // (called from setup() once storage is up) maps its pins and inits it only when the RF cap
+    // is detected.
 }
 
 /*********************************************************************
@@ -499,6 +497,8 @@ void setup() {
     _pre_storage_gpio();
     begin_storage();
     RAM_LOG("after-storage"); // bruceConfig/bruceConfigPins loaded from FS
+    // Probe the cap bus (SD card SPI is up now) and override the cap pins loaded from the conf.
+    hw::detectAndApplyCap();
     begin_tft();
     init_clock();
     init_led();
