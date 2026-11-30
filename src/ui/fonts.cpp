@@ -1,7 +1,6 @@
 #include "fonts.h"
 
 #include <TFT_eSPI.h>
-#include <map>
 
 #include "fonts/font_l.h"
 #include "fonts/font_m.h"
@@ -31,6 +30,7 @@ struct Metrics {
     bool built = false;
     uint16_t count = 0;
     int px = 0;
+    int spaceWidth = 0; // TFT_eSPI: (ascent + descent) * 2 / 7
     const uint8_t *table = nullptr; // glyph records, 28 bytes each, sorted by code point
 };
 
@@ -42,6 +42,7 @@ const Metrics &metrics(Font f) {
         const uint8_t *d = fontData(f);
         m.count = uint16_t(readBE32(d));
         m.px = int(readBE32(d + 8));
+        m.spaceWidth = (int(readBE32(d + 16)) + int(readBE32(d + 20))) * 2 / 7;
         m.table = d + 24;
         m.built = true;
     }
@@ -65,17 +66,15 @@ int advanceOf(const Metrics &m, uint32_t cp) {
 } // namespace
 
 void useFont(TFT_eSprite &spr, Font f) {
-    static std::map<const TFT_eSprite *, Font> loaded;
-    auto it = loaded.find(&spr);
-    if (it != loaded.end() && it->second == f) return;
-    spr.loadFont(fontData(f));
-    loaded[&spr] = f;
+    // Self-validating: the sprite itself records whether a font is loaded and from which array.
+    const uint8_t *data = fontData(f);
+    if (spr.fontLoaded && spr.gFont.gArray == data) return;
+    spr.loadFont(data);
 }
 
 int textWidth(Font f, const std::string &s) {
     const Metrics &m = metrics(f);
-    int fallback = advanceOf(m, '?');
-    if (fallback < 0) fallback = m.px / 2;
+    const int fallback = m.spaceWidth + 1; // TFT_eSPI draws a box and advances spaceWidth + 1
     int w = 0;
     size_t i = 0, n = s.size();
     while (i < n) {
@@ -94,7 +93,7 @@ int textWidth(Font f, const std::string &s) {
             len = 2;
         }
         i += len;
-        int a = advanceOf(m, cp);
+        int a = cp == 0x20 ? m.spaceWidth : advanceOf(m, cp);
         w += a >= 0 ? a : fallback;
     }
     return w;
