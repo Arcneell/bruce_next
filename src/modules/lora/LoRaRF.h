@@ -7,5 +7,7 @@
 #include "HWCDC.h"
 void lorachat();
 void loraconf();
+// Makes the SX1262 the selected radio (in memory; the LoRa app menu can still change it).
+void setLoraRadioVariantSX1262();
 #endif
 #endif

@@ -45,6 +45,8 @@ volatile bool loraInterruptEnabled = true;
 enum class LoRaRadioVariant { SX1276, SX1262 };
 LoRaRadioVariant loraRadioVariant = LoRaRadioVariant::SX1276;
 
+void setLoraRadioVariantSX1262() { loraRadioVariant = LoRaRadioVariant::SX1262; }
+
 #ifndef DEFAULT_LORA_RADIO
 #define DEFAULT_LORA_RADIO "SX1276"
 #endif

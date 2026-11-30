@@ -1,7 +1,8 @@
 #include "cap_detect.h"
 
 #include "core/bus_HAL.h"
-#include "modules/rf/rf_utils.h" // initCC1101once
+#include "modules/lora/LoRaRF.h" // setLoraRadioVariantSX1262
+#include "modules/rf/rf_utils.h"   // initCC1101once
 #include <Arduino.h>
 #include <SPI.h>
 #include <driver/gpio.h>
@@ -59,11 +60,8 @@ SPIClass *probeBus() {
 
 const SPISettings kProbeSpi(PROBE_SPI_HZ, MSBFIRST, SPI_MODE0);
 
-// CC1101 on CS13: read the VERSION status register (header 0x31 | 0xC0 = 0xF1).
-bool probeCc1101() {
-    SPIClass *spi = probeBus();
-    if (!spi) return false;
-    driveOut(kPin_CC1101_CS, HIGH);
+// One CS-low transaction reading the CC1101 VERSION status register (header 0x31 | 0xC0 = 0xF1).
+uint8_t readCc1101Version(SPIClass *spi) {
     spi->beginTransaction(kProbeSpi);
     digitalWrite(kPin_CC1101_CS, LOW);
     // CHIP_RDYn: SO goes low once the crystal runs. Bounded wait, then read anyway.
@@ -73,9 +71,21 @@ bool probeCc1101() {
     uint8_t version = spi->transfer(0x00);
     digitalWrite(kPin_CC1101_CS, HIGH);
     spi->endTransaction();
+    return version;
+}
+
+// CC1101 on CS13. Clones report other VERSION values than TI's 0x14/0x04/0x07 (e.g. 0x52), so
+// any value other than an idle bus (0x00 / 0xFF) is accepted, provided two separate reads agree.
+bool probeCc1101() {
+    SPIClass *spi = probeBus();
+    if (!spi) return false;
+    driveOut(kPin_CC1101_CS, HIGH);
+    uint8_t v1 = readCc1101Version(spi);
+    delayMicroseconds(10);
+    uint8_t v2 = readCc1101Version(spi);
     setCapPinsSafe();
-    Serial.printf("[cap] cc1101 version=0x%02X\n", version);
-    return version == 0x14 || version == 0x04 || version == 0x07;
+    Serial.printf("[cap] cc1101 version=0x%02X/0x%02X\n", v1, v2);
+    return v1 == v2 && v1 != 0x00 && v1 != 0xFF;
 }
 
 // NRF24 on CS6 / CE4 (CE held low): write SETUP_AW = 0x03, read it back.
@@ -180,6 +190,13 @@ void clearCapGps() {
     }
 }
 
+// No CC1101 on the bus: drop it as the RF module (in memory only, the conf file is untouched).
+void releaseCc1101() {
+    auto &p = bruceConfigPins;
+    if (p.rfModule == CC1101_SPI_MODULE) p.rfModule = M5_RF_MODULE;
+    p.CC1101_bus.io0 = GPIO_NUM_NC;
+}
+
 void applyPins(const ocho::CapResult &r) {
     auto &p = bruceConfigPins;
     switch (r.type) {
@@ -188,6 +205,8 @@ void applyPins(const ocho::CapResult &r) {
             p.NRF24_bus = {kPin_SCK, kPin_MISO, kPin_MOSI, (gpio_num_t)6, (gpio_num_t)4};
             p.LoRa_bus.cs = GPIO_NUM_NC; // GPIO5 is GDO0 (an output) on this cap
             clearCapGps();               // GPIO13 is the CC1101 CS on this cap
+            // In memory only: the conf file keeps the user's choice.
+            p.rfModule = CC1101_SPI_MODULE;
             initCC1101once(acquireSPIBus(kPin_SCK, kPin_MISO, kPin_MOSI));
             break;
         case ocho::CapType::LoRa:
@@ -196,6 +215,10 @@ void applyPins(const ocho::CapResult &r) {
             p.gps_bus.tx = (gpio_num_t)kPin_GPS_TX;
             p.CC1101_bus.cs = GPIO_NUM_NC; // GPIO13 is the GPS RX on this cap
             p.NRF24_bus.cs = GPIO_NUM_NC;  // GPIO6 is the SX1262 BUSY output on this cap
+            releaseCc1101();
+#if !defined(LITE_VERSION)
+            setLoraRadioVariantSX1262(); // preselected in the LoRa app, still changeable there
+#endif
             break;
         case ocho::CapType::None:
         case ocho::CapType::Unknown:
@@ -203,6 +226,7 @@ void applyPins(const ocho::CapResult &r) {
             p.NRF24_bus.cs = GPIO_NUM_NC;
             p.LoRa_bus.cs = GPIO_NUM_NC;
             clearCapGps();
+            releaseCc1101();
             break;
     }
 }
