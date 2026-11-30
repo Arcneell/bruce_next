@@ -1,6 +1,7 @@
 #include "shell.h"
 
 #include <TFT_eSPI.h>
+#include <cctype>
 #include <cstring>
 #include <ctime>
 #include <globals.h>
@@ -107,14 +108,18 @@ bool toolForLetter(char letter, ToolId &out) {
 // Key presses collected between frames: the input task keeps a press visible for one cycle only.
 struct Keys {
     bool sel = false, fn = false;
-    char letter = 0;
+    ToolId tool = ToolId::Count; // tool whose letter was typed; Count = none
 };
 
 void pollKeys(Keys &k) {
     if (check(FnTapPress)) k.fn = true;
     if (check(SelPress)) k.sel = true;
-    const char letter = checkLetterShortcutPress();
-    if (letter > 0 && !k.letter) k.letter = letter;
+    // checkLetterShortcutPress() returns (char)-1 without a letter, and char is unsigned on this
+    // toolchain: only real letters that are tool shortcuts count.
+    const int letter = static_cast<unsigned char>(checkLetterShortcutPress());
+    ToolId id;
+    if (k.tool == ToolId::Count && isalpha(letter) && toolForLetter(static_cast<char>(letter), id))
+        k.tool = id;
     check(EscPress); // nothing to leave from home
     check(AnyKeyPress);
 }
@@ -131,7 +136,7 @@ ToolId homeScreen() {
     static uint8_t shown[kOchoPixels]; // Ocho as currently on screen
     static uint8_t px[kOchoPixels];
     static bool perfLogged = false;
-    uint32_t perfFrames = 0, perfFull = 0, fullUs = 0, partUs = 0;
+    uint32_t perfFrames = 0, perfFull = 0, fullUs = 0, partUs = 0, perfFirstUs = 0;
 
     HomeView last;
     bool full = true, wasOff = false;
@@ -156,6 +161,14 @@ ToolId homeScreen() {
             full = true;
         }
 
+        ToolId requested;
+        if (takeLoaderRequest(requested)) { // serial `loader open`, run here on the UI task
+            if (requested != ToolId::Count) return requested;
+            keys = Keys{};
+            full = true;
+            continue;
+        }
+
         pollKeys(keys);
         if (keys.fn) {
             statsScreen();
@@ -164,11 +177,10 @@ ToolId homeScreen() {
             continue;
         }
         if (keys.sel) return ToolId::Count;
-        ToolId picked;
-        if (keys.letter && toolForLetter(keys.letter, picked)) return picked;
-        keys.letter = 0;
+        if (keys.tool != ToolId::Count) return keys.tool;
 
         const uint32_t t0 = micros();
+        if (!perfLogged && perfFrames == 0) perfFirstUs = t0;
         ocho::renderOcho(ochoPose(frameStart), px);
         const HomeView v = currentView();
         const bool redrawAll = full || !(v == last) || frameStart - lastFull >= kRefreshMs;
@@ -202,9 +214,14 @@ ToolId homeScreen() {
             if (++perfFrames == kPerfFrames) {
                 perfLogged = true;
                 const uint32_t parts = kPerfFrames - perfFull;
+                // Average interval between frame starts: ~50 ms when the loop is paced at 20 fps.
+                const uint32_t intervalUs = (t0 - perfFirstUs) / (kPerfFrames - 1);
                 Serial.printf(
-                    "[ui] home: %lu us/frame (complète %lu us x%lu, partielle %lu us x%lu, %s)\n",
+                    "[ui] home: %lu us/frame, 1 image / %lu.%lu ms (complète %lu us x%lu, partielle %lu us "
+                    "x%lu, %s)\n",
                     static_cast<unsigned long>((fullUs + partUs) / kPerfFrames),
+                    static_cast<unsigned long>(intervalUs / 1000),
+                    static_cast<unsigned long>(intervalUs % 1000 / 100),
                     static_cast<unsigned long>(perfFull ? fullUs / perfFull : 0),
                     static_cast<unsigned long>(perfFull),
                     static_cast<unsigned long>(parts ? partUs / parts : 0),
@@ -217,7 +234,7 @@ ToolId homeScreen() {
         // Pace the animation while still collecting key presses.
         do {
             pollKeys(keys);
-            if (keys.sel || keys.fn || keys.letter) break;
+            if (keys.sel || keys.fn || keys.tool != ToolId::Count) break;
             vTaskDelay(pdMS_TO_TICKS(5));
         } while (millis() - frameStart < kFrameMs);
     }
@@ -270,10 +287,12 @@ void bootSplash() {
             if (check(AnyKeyPress)) key = true;
             else vTaskDelay(pdMS_TO_TICKS(5));
         }
-        if (key) break;
+        if (key) {
+            // Let the skipping key go so the home screen does not act on it.
+            vTaskDelay(pdMS_TO_TICKS(150));
+            break;
+        }
     }
-    // Let a skipping key go so the home screen does not act on it.
-    vTaskDelay(pdMS_TO_TICKS(150));
     flushInput();
 }
 

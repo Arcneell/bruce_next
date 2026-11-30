@@ -22,4 +22,13 @@ ToolId currentTool(); // context of the running tool, Settings by default
 // Drops every pending key press (navigation flags, FnTapPress, typed keystroke).
 void flushInput();
 
+// Serial `loader open <app>`: any task may queue the request, the UI task runs it (homeScreen()), so
+// the app never draws from the serial task while the home screen animates. Accepts the tool names
+// (rf/subghz, nrf24, lora, gps, wifi, ble, ir, badusb, config/settings) plus webui and littlefs.
+// Returns false for an unknown name.
+bool requestLoaderApp(const char *name);
+// UI task: consumes a pending request. A tool is returned in `id` (to go through launchTool());
+// WebUI / LittleFS run right here and leave `id` = ToolId::Count. False when nothing was pending.
+bool takeLoaderRequest(ToolId &id);
+
 } // namespace ui

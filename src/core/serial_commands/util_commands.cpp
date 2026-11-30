@@ -5,7 +5,7 @@
 #include "core/wifi/webInterface.h"
 #include "core/wifi/wifi_common.h" //to return MAC addr
 #include "core/bus_HAL.h"
-#include "modules/badusb_ble/ducky_typer.h"
+#include "ui/shell.h"
 #include <globals.h>
 
 uint32_t uptimeCallback(cmd *c) {
@@ -377,29 +377,12 @@ uint32_t loaderCallback(cmd *c) {
 
     } else if (arg == "open") {
         if (!appname.isEmpty()) {
-            // look for a matching name
-            for (int i = 0; i < _totalItems; i++) {
-                if (appname.equalsIgnoreCase(_menuItems[i]->getName())) {
-                    // open the associated app
-                    _menuItems[i]->optionsMenu();
-                    return true;
-                }
-            }
-// additional shortcuts
-#if !defined(LITE_VERSION)
-            if (appname.equalsIgnoreCase("badusb")) {
-                ducky_setup(hid_usb, false);
-                return true;
-            } else
-#endif
-                if (appname.equalsIgnoreCase("webui")) {
-                loopOptionsWebUi();
-                return true;
-            } else if (appname.equalsIgnoreCase("littlefs")) {
-                loopSD(LittleFS);
+            // Queued for the UI task: the shell opens it through ui::launchTool() (cap check, Ocho
+            // saved), never from this serial task while the home screen is drawing.
+            if (ui::requestLoaderApp(appname.c_str())) {
+                serialDevice->println("loader: ouverture de " + appname + " depuis l'accueil");
                 return true;
             }
-            // else no matching app name found
             serialDevice->println("app not found: " + appname);
             return false;
         }
