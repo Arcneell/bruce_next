@@ -372,15 +372,17 @@ void drawBubble(
     }
 }
 
-void drawToolIcon(Canvas &c, ToolId id, int cx, int cy, int size, bool filled, bool dimmed) {
-    if (size < 4 || static_cast<int>(id) >= kToolCount) return;
+void drawToolIcon(Canvas &c, ToolId id, int cx, int cy, int size, bool filled, bool dimmed, uint8_t alpha) {
+    if (size < 4 || static_cast<int>(id) >= kToolCount || alpha == 0) return;
     const int x = cx - size / 2, y = cy - size / 2;
-    if (!c.hits(y, size)) return;
+    int xa, xb;
+    if (!c.hits(y, size) || !clipCols(c, x, size, xa, xb)) return;
     uint16_t color = tool(id).color;
     if (dimmed) color = ocho::lerp565(color, col::kMuted, 190);
     const uint8_t rad = static_cast<uint8_t>(size / 2);
     // Mockup: selected = solid disc with a dark glyph, others = tool colour at 0x44 with a coloured glyph.
-    fillRoundRectEx(c, x, y, size, size, {rad, rad, rad, rad}, color, color, filled ? 255 : 0x44);
+    const uint8_t discAlpha = filled ? alpha : static_cast<uint8_t>(0x44 * alpha / 255);
+    fillRoundRectEx(c, x, y, size, size, {rad, rad, rad, rad}, color, color, discAlpha);
     const uint16_t glyph = filled ? col::kInk : color;
 
     // Glyph box: 2/3 of the disc, kept at an integer scale of the 16 px art when large enough.
@@ -388,13 +390,13 @@ void drawToolIcon(Canvas &c, ToolId id, int cx, int cy, int size, bool filled, b
     if (g >= 32) g = 16 * (g / 16);
     else if (g >= 14) g = 16;
     const int gx = cx - g / 2, gy = cy - g / 2;
-    int y0, y1;
-    if (!clipRows(c, gy, g, y0, y1)) return;
+    int y0, y1, x0, x1;
+    if (!clipRows(c, gy, g, y0, y1) || !clipCols(c, gx, g, x0, x1)) return;
     TFT_eSprite &s = c.spr();
     for (int sy = y0; sy < y1; sy++) {
         const int srcY = (sy - gy) * 16 / g;
-        for (int tx = 0; tx < g; tx++)
-            if (iconBit(id, tx * 16 / g, srcY)) s.drawPixel(gx + tx, sy - c.oy(), glyph);
+        for (int px = x0; px < x1; px++)
+            if (iconBit(id, (px - gx) * 16 / g, srcY)) blendPixel(s, px, sy - c.oy(), glyph, alpha);
     }
 }
 

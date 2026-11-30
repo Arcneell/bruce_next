@@ -20,6 +20,14 @@ const OchoPalette &ochoPalette(); // resolved once
 // Only the rows and columns inside the canvas clip are drawn.
 void drawOchoPixels(Canvas &, const uint8_t px[kOchoPixels], int x, int y, int scale, const OchoPalette &);
 
+// Sprite buffers of the animated shell screens (home, tools ring): only one of them runs at a time, so
+// they share these instead of keeping 2 KB each. shown = Ocho as on screen, px = the frame being built.
+struct OchoFrameBuffers {
+    uint8_t shown[kOchoPixels];
+    uint8_t px[kOchoPixels];
+};
+OchoFrameBuffers &ochoFrameBuffers();
+
 // Renders the pose (memoized: band mode replays the scene for each band) and draws it.
 void drawOcho(Canvas &, const ocho::Pose &, int x, int y, int scale);
 

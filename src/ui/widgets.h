@@ -37,8 +37,8 @@ void drawBubble(
 );
 int bubbleHeight(int w, const std::string &text, Font f = Font::M);
 // Round icon of `size` px centred on (cx, cy). filled: solid disc + dark glyph; otherwise translucent
-// disc + coloured glyph. dimmed: greyed (tool unavailable).
-void drawToolIcon(Canvas &, ToolId, int cx, int cy, int size, bool filled, bool dimmed);
+// disc + coloured glyph. dimmed: greyed (tool unavailable). alpha fades the whole icon (tools ring).
+void drawToolIcon(Canvas &, ToolId, int cx, int cy, int size, bool filled, bool dimmed, uint8_t alpha = 255);
 
 // --- Building blocks ---
 

@@ -93,18 +93,6 @@ void homeScene(Canvas &c, const HomeView &v, const uint8_t *px) {
     drawText(c, Font::M, kColX + textWidth(Font::M, "OCHO"), kTitleBaseline, v.level, col::kTextDim);
 }
 
-bool toolForLetter(char letter, ToolId &out) {
-    const char up = static_cast<char>(toupper(static_cast<unsigned char>(letter)));
-    for (int i = 0; i < kToolCount; i++) {
-        const ToolInfo &t = tool(static_cast<ToolId>(i));
-        if (t.letter != '\0' && t.letter == up) {
-            out = t.id;
-            return true;
-        }
-    }
-    return false;
-}
-
 // Key presses collected between frames: the input task keeps a press visible for one cycle only.
 struct Keys {
     bool sel = false, fn = false;
@@ -133,8 +121,8 @@ ToolId homeScreen() {
     menuOptionType = MENU_TYPE_MAIN;
     menuOptionLabel = "Accueil";
 
-    static uint8_t shown[kOchoPixels]; // Ocho as currently on screen
-    static uint8_t px[kOchoPixels];
+    uint8_t *const shown = ochoFrameBuffers().shown; // Ocho as currently on screen
+    uint8_t *const px = ochoFrameBuffers().px;
     static bool perfLogged = false;
     uint32_t perfFrames = 0, perfFull = 0, fullUs = 0, partUs = 0, perfFirstUs = 0;
 
@@ -201,7 +189,7 @@ ToolId homeScreen() {
                 Frame::get().render([&](Canvas &c) { ochoLayer(c, px); }, r);
             }
         }
-        memcpy(shown, px, sizeof(shown));
+        memcpy(shown, px, kOchoPixels);
 
         if (!perfLogged) {
             const uint32_t us = micros() - t0;

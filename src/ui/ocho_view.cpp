@@ -80,6 +80,11 @@ void drawOchoPixels(
     }
 }
 
+OchoFrameBuffers &ochoFrameBuffers() {
+    static OchoFrameBuffers buffers;
+    return buffers;
+}
+
 void drawOcho(Canvas &c, const ocho::Pose &pose, int x, int y, int scale) {
     static ocho::Pose last{};
     static bool valid = false;

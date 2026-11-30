@@ -11,6 +11,9 @@ void runShell(); // home <-> tools ring <-> tool; never returns
 // tools ring. A lone Fn tap opens statsScreen() and comes back here.
 ToolId homeScreen();
 void statsScreen(); // level, XP, mood and per-radio activity; Esc to leave
+// Tools ring (Ocho's tentacles reach the tools on an arc), opened on `initial`. Returns the tool picked
+// with OK or its letter (unavailable tools too: launchTool() explains), ToolId::Count on Esc.
+ToolId ringScreen(ToolId initial);
 void bootSplash();  // <= 1.5 s, any key skips it
 
 // Checks that the tool's cap is present (French message otherwise), saves Ocho, frees the Frame

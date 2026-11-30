@@ -1,5 +1,7 @@
 #include "theme.h"
 
+#include <cctype>
+
 #include "core/main_menu.h"
 #include "hw/cap_detect.h"
 
@@ -70,5 +72,16 @@ bool toolAvailable(ToolId id) {
 }
 
 const char *capMissingMessage(ToolId id) { return kCapMissing[indexOf(id)]; }
+
+bool toolForLetter(char letter, ToolId &out) {
+    const char up = static_cast<char>(toupper(static_cast<unsigned char>(letter)));
+    for (const ToolInfo &t : kTools) {
+        if (t.letter != '\0' && t.letter == up) {
+            out = t.id;
+            return true;
+        }
+    }
+    return false;
+}
 
 } // namespace ui

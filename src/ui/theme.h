@@ -40,5 +40,7 @@ struct ToolInfo {
 const ToolInfo &tool(ToolId);          // table in enum order
 bool toolAvailable(ToolId);            // via hw::currentCap()
 const char *capMissingMessage(ToolId); // "" when the tool needs no cap
+// Tool whose shortcut letter is `letter` (either case); false when no tool uses it.
+bool toolForLetter(char letter, ToolId &out);
 
 } // namespace ui
