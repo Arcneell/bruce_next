@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ocho_cap.h"
 #include "ocho_color.h"
 #include "ocho_nav.h"
 #include "ocho_text.h"
