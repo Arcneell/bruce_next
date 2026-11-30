@@ -240,7 +240,7 @@ bool initRfModule(String mode, float frequency) {
 
     if (bruceConfigPins.rfModule == CC1101_SPI_MODULE) { // CC1101 in use
 #ifdef CAP_CC1101_POWER_EN
-        // M5Stack Cap CC1101: POWER_EN gates the whole cap, and the cap's ST25R3916
+        // M5Stack Cap CC1101: POWER_EN gates the whole cap, and the cap's NFC chip
         // hangs off this same SPI bus, so park its CS high before we talk to the radio.
         if (bruceConfigPins.CC1101_bus.cs == (gpio_num_t)CAP_CC1101_SS_PIN) {
             pinMode(CAP_NFC_SS_PIN, OUTPUT);

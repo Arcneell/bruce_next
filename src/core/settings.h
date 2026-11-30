@@ -64,7 +64,6 @@ void setRFModuleMenu();
 
 void setRFFreqMenu();
 
-void setRFIDModuleMenu();
 
 void addMifareKeyMenu();
 
@@ -125,10 +124,6 @@ void setMacAddressMenu();
 
 #if !defined(LITE_VERSION)
 void enableBLEAPI();
-
-bool appStoreInstalled();
-
-void installAppStoreJS();
 #endif
 
 #endif

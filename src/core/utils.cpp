@@ -196,10 +196,8 @@ void showDeviceInfo() {
     addSpiBusLine("Default", bruceConfigPins.outer_bus);
     addSpiBusLine("CC1101", bruceConfigPins.CC1101_bus);
     addSpiBusLine("nRF24", bruceConfigPins.NRF24_bus);
-    addSpiBusLine("PN532", bruceConfigPins.PN532_bus);
     addSpiBusLine("SDCard", bruceConfigPins.SDCARD_bus);
 #if !defined(LITE_VERSION)
-    addSpiBusLine("ST25R", bruceConfigPins.ST25R_bus);
     addSpiBusLine("W5500", bruceConfigPins.W5500_bus);
     addSpiBusLine("LoRa", bruceConfigPins.LoRa_bus);
 #endif

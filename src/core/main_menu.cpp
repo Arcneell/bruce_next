@@ -5,32 +5,7 @@
 
 MainMenu::MainMenu() {
     _menuItems = {
-        &wifiMenu,
-        &bleMenu,
-        &rfMenu,
-        &nrf24Menu,
-#if !defined(LITE_VERSION)
-        &loraMenu,
-#endif
-#if !defined(LITE_VERSION)
-        &fmMenu,
-#endif
-        &irMenu,
-#if !defined(LITE_VERSION)
-        &ethernetMenu,
-#endif
-        &gpsMenu,
-        &rfidMenu,
-        &fileMenu,
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-        &scriptsMenu,
-#endif
-        &clockMenu,
-        &othersMenu,
-#if !defined(LITE_VERSION)
-        &wireToolsMenu,
-#endif
-        &configMenu,
+        &wifiMenu, &bleMenu, &rfMenu, &nrf24Menu, &loraMenu, &irMenu, &gpsMenu, &badUsbMenu, &configMenu,
     };
 
     _totalItems = _menuItems.size();

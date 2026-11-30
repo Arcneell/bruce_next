@@ -170,7 +170,6 @@ volatile int tftHeight = TFT_WIDTH;
 #include "core/settings.h"
 #include "core/wifi/webInterface.h"
 #include "core/wifi/wifi_common.h"
-#include "modules/bjs_interpreter/interpreter.h" // for JavaScript interpreter
 #include "modules/others/audio.h"                // for playAudioFile
 #include "modules/rf/rf_utils.h"                 // for initCC1101once
 #include <Wire.h>
@@ -580,21 +579,6 @@ void setup() {
  **********************************************************************/
 #if !defined(USE_DUMMY_TFT)
 void loop() {
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-    if (interpreter_state > 0) {
-        vTaskDelay(pdMS_TO_TICKS(10));
-        interpreter_state = 2;
-        Serial.println("Entering interpreter...");
-        while (interpreter_state > 0) { vTaskDelay(pdMS_TO_TICKS(500)); }
-        if (interpreter_state == 0) {
-            Serial.println("Interpreter put to background.");
-        } else {
-            Serial.println("Exiting interpreter...");
-        }
-        if (interpreter_state == -1) { interpreterTaskHandler = NULL; }
-        previousMillis = millis(); // ensure that will not dim screen when get back to menu
-    }
-#endif
     tft.fillScreen(bruceConfig.bgColor);
 
 #if defined(ENABLE_RAM_LOGGING)

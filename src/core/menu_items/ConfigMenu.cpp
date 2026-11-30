@@ -5,7 +5,9 @@
 #include "core/main_menu.h"
 #include "core/settings.h"
 #include "core/utils.h"
+#include "core/massStorage.h"
 #include "core/wifi/wifi_common.h"
+#include "core/wifi/webInterface.h"
 #ifdef HAS_RGB_LED
 #include "core/led_control.h"
 #endif
@@ -33,13 +35,9 @@ void ConfigMenu::optionsMenu() {
 #endif
             {"System Config", [this]() { systemMenu(); }   },
             {"Power",         [this]() { powerMenu(); }    },
+            {"Interface Web", loopOptionsWebUi             },
+            {"Stockage USB",  []() { MassStorage(); }      },
         };
-
-#if !defined(LITE_VERSION)
-        if (!appStoreInstalled()) {
-            localOptions.push_back({"Install App Store", []() { installAppStoreJS(); }});
-        }
-#endif
 
         if (bruceConfig.devMode) {
             localOptions.push_back({"Dev Mode", [this]() { devMenu(); }});
@@ -302,7 +300,6 @@ void ConfigMenu::pinsMenu() {
             {"NRF24  Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.NRF24_bus); }  },
 #if !defined(LITE_VERSION)
             {"LoRa Pins",      [this]() { setSPIPinsMenu(bruceConfigPins.LoRa_bus); }   },
-            {"ST25R3916 Pins", [this]() { setSPIPinsMenu(bruceConfigPins.ST25R_bus); }  },
             {"W5500 Pins",     [this]() { setSPIPinsMenu(bruceConfigPins.W5500_bus); }  },
 #endif
             {"SDCard Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },

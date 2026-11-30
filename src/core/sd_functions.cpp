@@ -2,7 +2,6 @@
 #include "bus_HAL.h"
 #include "display.h" // using displayRedStripe as error msg
 #include "modules/badusb_ble/ducky_typer.h"
-#include "modules/bjs_interpreter/interpreter.h"
 #include "modules/gps/wdgwars.h"
 #include "modules/gps/wigle.h"
 #include "modules/ir/TV-B-Gone.h"
@@ -11,7 +10,6 @@
 #if defined(HAS_SPEAKER)
 #include "modules/others/audio_player.h"
 #endif
-#include "modules/others/qrcode_menu.h"
 #include "modules/rf/rf_send.h"
 #include "mykeyboard.h" // using keyboard when calling rename
 #include "passwords.h"
@@ -785,15 +783,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      wdg.upload_all(&fs, Folder);
                                                  }});
             }
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-            if (filepath.endsWith(".bjs") || filepath.endsWith(".js")) {
-                options.insert(options.begin(), {"JS Script Run", [&]() {
-                                                     delay(200);
-                                                     run_bjs_script_headless(fs, filepath);
-                                                     exit = true;
-                                                 }});
-            }
-#endif
 #if defined(USB_as_HID)
             if (filepath.endsWith(".txt")) {
                 options.push_back({"BadUSB Run", [&]() {
@@ -848,10 +837,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
             size_t filesize = getFileSize(fs, filepath);
             // Serial.println(filesize);
             if (filesize < SAFE_STACK_BUFFER_SIZE && filesize > 0) {
-                options.push_back({"QR code", [&]() {
-                                       delay(200);
-                                       qrcode_display(readSmallFile(fs, filepath));
-                                   }});
                 options.push_back({"CRC32", [&]() {
                                        delay(200);
                                        displaySuccess(crc32File(fs, filepath), true);

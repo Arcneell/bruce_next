@@ -128,10 +128,8 @@ void _setup_gpio() {
     bruceConfigPins.SDCARD_bus = {
         (gpio_num_t)40, (gpio_num_t)39, (gpio_num_t)14, (gpio_num_t)12
     }; // sck,miso,mosi,cs
-    // RFID2 (RC522-SPI driver) shares the default SPI port; same cs as CC1101/NRF24
-    bruceConfigPins.PN532_bus = {(gpio_num_t)40, (gpio_num_t)39, (gpio_num_t)14, (gpio_num_t)1};
     // Alt wiring: M5Stack Cap CC1101, shares the default SPI port with the SD card and the cap's
-    // own ST25R3916. https://docs.m5stack.com/en/cap/Cap_CC1101
+    // own NFC chip. https://docs.m5stack.com/en/cap/Cap_CC1101
 #ifdef CAP_CC1101_SS_PIN
     bruceConfigPins.CC1101_presets = {
         {"M5 Cap",

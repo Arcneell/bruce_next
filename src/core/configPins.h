@@ -7,16 +7,6 @@
 #include <set>
 #include <vector>
 
-enum RFIDModules {
-    M5_RFID2_MODULE = 0,
-    PN532_I2C_MODULE = 1,
-    PN532_SPI_MODULE = 2,
-    RC522_SPI_MODULE = 3,
-    ST25R3916_SPI_MODULE = 4,
-    PN532_I2C_SPI_MODULE = 5,
-    ST25R3916_I2C_MODULE = 6,
-};
-
 enum RFModules {
     M5_RF_MODULE = 0,
     CC1101_SPI_MODULE = 1,
@@ -209,8 +199,6 @@ public:
     // Alternate wirings for CC1101_bus/NRF24_bus; empty unless the board pushes presets into it.
     std::vector<SPIPinPreset> CC1101_presets;
     std::vector<SPIPinPreset> NRF24_presets;
-    SPIPins PN532_bus;
-    SPIPins ST25R_bus;
     SPIPins SDCARD_bus = {
         (gpio_num_t)SDCARD_SCK, (gpio_num_t)SDCARD_MISO, (gpio_num_t)SDCARD_MOSI, (gpio_num_t)SDCARD_CS
     };
@@ -255,9 +243,6 @@ public:
     // iButton Pin
     int iButton = 0;
 
-    // RFID
-    int rfidModule = M5_RFID2_MODULE;
-
     // GPS
     int gpsBaudrate = 9600;
 
@@ -287,10 +272,8 @@ public:
 
     void setCC1101Pins(SPIPins value);
     void setNrf24Pins(SPIPins value);
-    void setPn532Pins(SPIPins value);
     void setSDCardPins(SPIPins value);
 #if !defined(LITE_VERSION)
-    void setSR25RPins(SPIPins value);
     void setLoRaPins(SPIPins value);
     void setW5500Pins(SPIPins value);
 #endif
@@ -324,10 +307,6 @@ public:
 
     // iButton
     void setiButtonPin(int value);
-
-    // RFID
-    void setRfidModule(RFIDModules value);
-    void validateRfidModuleValue();
 
     // GPS
     void setGpsBaudrate(int value);
