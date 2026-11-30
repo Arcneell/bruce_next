@@ -75,17 +75,30 @@ void test_probe_order() {
         f.sx = mask & 16;
         detectCap(f.probes());
         TEST_ASSERT_TRUE(f.calls.size() > 0 && f.calls[0] == "safe");
-        if (!f.cc1101) TEST_ASSERT_FALSE(f.has("nrf24"));
+        bool togglesSeen = f.has("toggles") && f.toggles;
+        if (togglesSeen) TEST_ASSERT_FALSE(f.has("sx1262"));
+        if (!f.cc1101 && !togglesSeen) TEST_ASSERT_FALSE(f.has("nrf24"));
     }
 }
 
-void test_never_drives_lora_pins_when_gdo0_toggles() {
+static int indexOf(const std::vector<std::string> &v, const char *n) {
+    for (size_t i = 0; i < v.size(); i++)
+        if (v[i] == n) return (int)i;
+    return -1;
+}
+
+void test_gdo0_clock_means_rf_cap() {
     Fake f;
     f.toggles = true;
+    f.nrf = true;
     CapResult r = detectCap(f.probes());
-    TEST_ASSERT_TRUE(r.type == CapType::Unknown);
+    TEST_ASSERT_TRUE(r.type == CapType::RF);
+    TEST_ASSERT_FALSE(r.cc1101);
+    TEST_ASSERT_TRUE(r.nrf24);
+    TEST_ASSERT_FALSE(r.sx1262);
     TEST_ASSERT_FALSE(f.has("sx1262"));
-    TEST_ASSERT_FALSE(f.has("nrf24"));
+    TEST_ASSERT_TRUE(f.has("nrf24"));
+    TEST_ASSERT_TRUE(indexOf(f.calls, "nrf24") > indexOf(f.calls, "toggles"));
 }
 
 void test_empty_probes_are_noops() {
@@ -101,7 +114,7 @@ int main() {
     RUN_TEST(test_lora_cap_sx_only);
     RUN_TEST(test_none);
     RUN_TEST(test_probe_order);
-    RUN_TEST(test_never_drives_lora_pins_when_gdo0_toggles);
+    RUN_TEST(test_gdo0_clock_means_rf_cap);
     RUN_TEST(test_empty_probes_are_noops);
     return UNITY_END();
 }

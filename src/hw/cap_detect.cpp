@@ -60,13 +60,40 @@ SPIClass *probeBus() {
 
 const SPISettings kProbeSpi(PROBE_SPI_HZ, MSBFIRST, SPI_MODE0);
 
-// One CS-low transaction reading the CC1101 VERSION status register (header 0x31 | 0xC0 = 0xF1).
-uint8_t readCc1101Version(SPIClass *spi) {
+// Waits (bounded) for the CC1101 SO line to go low (CHIP_RDYn). MISO (GPIO39) is attached to the
+// SPI peripheral through the GPIO matrix with its input enabled (spiAttachMISO -> pinMode INPUT),
+// so gpio_get_level() samples the pad. Returns false on timeout; callers continue anyway.
+bool waitCc1101SoLow() {
+    uint32_t t0 = micros();
+    while (gpio_get_level(kPin_MISO)) {
+        if (micros() - t0 >= 2000) return false;
+    }
+    return true;
+}
+
+// Manual power-on reset from the CC1101 datasheet (what SmartRC's Reset() does): CS pulse, then
+// the SRES strobe once the chip is ready. A warm ESP reset leaves the CC1101 in whatever state the
+// previous session left it, which can garble the first status reads.
+bool resetCc1101(SPIClass *spi) {
     spi->beginTransaction(kProbeSpi);
     digitalWrite(kPin_CC1101_CS, LOW);
-    // CHIP_RDYn: SO goes low once the crystal runs. Bounded wait, then read anyway.
-    uint32_t t0 = micros();
-    while (gpio_get_level(kPin_MISO) && micros() - t0 < 2000) {}
+    delayMicroseconds(10);
+    digitalWrite(kPin_CC1101_CS, HIGH);
+    delayMicroseconds(45);
+    digitalWrite(kPin_CC1101_CS, LOW);
+    bool rdy1 = waitCc1101SoLow();
+    spi->transfer(0x30); // SRES
+    bool rdy2 = waitCc1101SoLow();
+    digitalWrite(kPin_CC1101_CS, HIGH);
+    spi->endTransaction();
+    return rdy1 && rdy2;
+}
+
+// One CS-low transaction reading the CC1101 VERSION status register (header 0x31 | 0xC0 = 0xF1).
+uint8_t readCc1101Version(SPIClass *spi, bool &rdy) {
+    spi->beginTransaction(kProbeSpi);
+    digitalWrite(kPin_CC1101_CS, LOW);
+    rdy = waitCc1101SoLow();
     spi->transfer(0xF1);
     uint8_t version = spi->transfer(0x00);
     digitalWrite(kPin_CC1101_CS, HIGH);
@@ -80,11 +107,13 @@ bool probeCc1101() {
     SPIClass *spi = probeBus();
     if (!spi) return false;
     driveOut(kPin_CC1101_CS, HIGH);
-    uint8_t v1 = readCc1101Version(spi);
+    bool rst = resetCc1101(spi);
+    bool rdy1, rdy2;
+    uint8_t v1 = readCc1101Version(spi, rdy1);
     delayMicroseconds(10);
-    uint8_t v2 = readCc1101Version(spi);
+    uint8_t v2 = readCc1101Version(spi, rdy2);
     setCapPinsSafe();
-    Serial.printf("[cap] cc1101 version=0x%02X/0x%02X\n", v1, v2);
+    Serial.printf("[cap] cc1101 reset_rdy=%d version=0x%02X/0x%02X rdy=%d/%d\n", rst, v1, v2, rdy1, rdy2);
     return v1 == v2 && v1 != 0x00 && v1 != 0xFF;
 }
 

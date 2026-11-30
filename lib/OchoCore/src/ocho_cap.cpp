@@ -16,8 +16,12 @@ CapResult detectCap(const CapProbes &p) {
     }
 
     bool gps = run(p.nmeaOnRx15);
-    // GDO0 of a live but silent CC1101: never drive the LoRa pins.
-    if (run(p.gpio5Toggles)) return {CapType::Unknown, false, false, gps, false};
+    // The CC1101 GDO0 clock on GPIO5 proves the Cap RF even when its register read failed (the
+    // LoRa cap's NSS input never toggles). Never drive the LoRa pins in that case.
+    if (run(p.gpio5Toggles)) {
+        bool nrf = run(p.nrf24OnCs6); // safe: LoRa cap excluded
+        return {CapType::RF, false, nrf, gps, false};
+    }
 
     bool sx = run(p.sx1262OnCs5);
     if (gps || sx) return {CapType::LoRa, false, false, gps, sx};
