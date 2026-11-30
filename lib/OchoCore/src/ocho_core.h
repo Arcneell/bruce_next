@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ocho_color.h"
+#include "ocho_nav.h"
 #include "ocho_text.h"
 
 namespace ocho {
