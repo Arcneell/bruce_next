@@ -79,4 +79,11 @@ void radialRow(int y, int w, int fx, int fy, int radius, int steps, uint8_t *out
     radialRow(rs, y, 0, w, fx, fy, out);
 }
 
+int actionRows(int lineCount, bool hasGraph) {
+    if (lineCount <= 0) return 0;
+    const int bottom = hasGraph ? kActionGraphTop : kActionDataBottom;
+    const int fit = (bottom - kActionLineTop) / kActionLinePitch;
+    return lineCount < fit ? lineCount : fit;
+}
+
 } // namespace ocho
