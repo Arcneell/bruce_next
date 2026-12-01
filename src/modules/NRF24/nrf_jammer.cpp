@@ -142,17 +142,17 @@ void nrf_jammer() {
             }
 
             if (redraw) {
-                drawMainBorderWithTitle("NRF JAMMER", false);
+                drawMainBorderWithTitle("BROUILLEUR NRF", false);
                 printSubtitle("NRF function Jammer");
-                padprintln("STATUS : " + String(NRFOnline) + " ACTIVE");
+                padprintln("ÉTAT : " + String(NRFOnline) + " ACTIF");
                 String _modeName = String(modes[modeIndex].name) + "            ";
                 _modeName = _modeName.substring(0, 13);
                 padprintln("MODE : " + _modeName);
-                padprintln("HOP  : " + String(hopping_mode == 0 ? "Sequential " : "FHSS        "));
+                padprintln("HOP  : " + String(hopping_mode == 0 ? "Séquentiel" : "FHSS"));
                 padprintln("");
-                padprintln("> Switch Mode: Next/Prev");
-                padprintln("> Hop Mode: Sel");
-                padprintln("> Exit: Esc");
+                padprintln("> Changer de mode : Suiv./Préc.");
+                padprintln("> Saut de canal : OK");
+                padprintln("> Quitter : Esc");
 
                 tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
                 if ((CHECK_NRF_UART(mode)) || (CHECK_NRF_BOTH(mode))) {
@@ -213,9 +213,9 @@ void nrf_jammer() {
         }
         if ((CHECK_NRF_UART(mode)) || (CHECK_NRF_BOTH(mode))) { NRFSerial.println("OFF"); }
 
-        if (safetyTimeoutReached) { displayWarning("Safety timeout (30s) reached", true); }
+        if (safetyTimeoutReached) { displayWarning("Délai de sécurité (30s) atteint", true); }
 
     } else {
-        displayError("NRF24 not found", true);
+        displayError("NRF24 introuvable", true);
     }
 }
