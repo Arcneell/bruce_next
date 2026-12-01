@@ -285,7 +285,7 @@ bool initializeDeauthMode(int channel, WiFiState &savedState) {
 
     if (WiFi.getMode() != WIFI_MODE_AP) {
         if (!WiFi.mode(WIFI_MODE_AP)) {
-            displayError("Failed to set AP mode", true);
+            displayError("Échec du réglage du mode AP", true);
             return false;
         }
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -314,7 +314,7 @@ bool initializeDeauthMode(int channel, WiFiState &savedState) {
     }
 
     if (!apStarted) {
-        displayError("Failed to start Deauth AP", true);
+        displayError("Échec du démarrage de l'AP deauth", true);
         return false;
     }
 
@@ -362,7 +362,7 @@ void stationDeauth(Host host, const uint8_t *apBssidIn) {
     uint8_t hostMAC[6];
     stringToMAC(host.mac.c_str(), hostMAC);
     if (isMACZero(hostMAC)) {
-        displayError("Invalid MAC address", true);
+        displayError("Adresse MAC invalide", true);
         return;
     }
 
@@ -398,7 +398,7 @@ void stationDeauth(Host host, const uint8_t *apBssidIn) {
     }
 
     if (channel == 0) {
-        displayError("Could not find target AP", true);
+        displayError("AP cible introuvable", true);
         return;
     }
 
@@ -439,7 +439,7 @@ void stationDeauth(Host host, const uint8_t *apBssidIn) {
     String bandStr = (band == 1) ? "5GHz" : (band == 2) ? "6GHz" : "2.4GHz";
     padprintln("CH:" + String(channel) + " (" + bandStr + ")");
     padprintln("Mode: AP");
-    if (useMultipleAPs) { padprintln("Mesh: " + String(sameSSID_APs.size()) + " APs"); }
+    if (useMultipleAPs) { padprintln("Mesh : " + String(sameSSID_APs.size()) + " APs"); }
     padprintln("");
     padprintln("Press BACK to STOP.");
 
@@ -685,11 +685,11 @@ void stationDeauth(Host host, const uint8_t *apBssidIn) {
     WiFi.mode(savedState.wifi_mode);
 
     tft.fillRect(0, tftHeight - 60, tftWidth, 60, TFT_BLACK);
-    padprintln("Attack stopped.");
-    padprintln("Frames sent: " + String(total_frames));
-    padprintln("Bursts: " + String(burst_counter));
-    if (is_5ghz) { padprintln("5GHz/6GHz mode used"); }
-    if (has_multiple_bands) { padprintln("Multi-band attack used"); }
+    padprintln("Attaque arrêtée.");
+    padprintln("Trames envoyées : " + String(total_frames));
+    padprintln("Rafales : " + String(burst_counter));
+    if (is_5ghz) { padprintln("Mode 5/6 GHz utilisé"); }
+    if (has_multiple_bands) { padprintln("Attaque multi-bandes utilisée"); }
 
     if (wasConnected) {
         padprintln("Restoring WiFi...");
@@ -711,11 +711,11 @@ void runDeauthAll(uint8_t *targetMAC, int channel) {
 
     drawMainBorderWithTitle("Deauth All");
     tft.setTextSize(FP);
-    padprintln("Deauthing all clients...");
+    padprintln("Deauth de tous les clients…");
     String bandStr = (band == 1) ? "5GHz" : (band == 2) ? "6GHz" : "2.4GHz";
-    padprintln("Channel: " + String(channel) + " (" + bandStr + ")");
+    padprintln("Canal : " + String(channel) + " (" + bandStr + ")");
     padprintln("Mode: AP");
-    if (useMultipleAPs) { padprintln("Mesh: " + String(sameSSID_APs.size()) + " APs"); }
+    if (useMultipleAPs) { padprintln("Mesh : " + String(sameSSID_APs.size()) + " APs"); }
     padprintln("");
     padprintln("Press BACK to STOP.");
 
@@ -799,8 +799,8 @@ void runDeauthAll(uint8_t *targetMAC, int channel) {
     WiFi.mode(savedState.wifi_mode);
     delay(500);
     tft.fillRect(0, tftHeight - 60, tftWidth, 60, TFT_BLACK);
-    padprintln("Attack stopped.");
-    padprintln("Frames sent: " + String(total_frames));
+    padprintln("Attaque arrêtée.");
+    padprintln("Trames envoyées : " + String(total_frames));
 
     if (savedState.was_connected) {
         padprintln("Restoring WiFi...");
@@ -816,7 +816,7 @@ void deauthAllFromScan() {
     displayTextLine("Scanning for networks...");
     int n = WiFi.scanNetworks(false, false);
     if (n == 0) {
-        displayError("No networks found", true);
+        displayError("Aucun réseau trouvé", true);
         return;
     }
 
@@ -891,7 +891,7 @@ void deauthAllMenu() {
 
 void runDeauthTargetList(const std::vector<Host> &targets, uint8_t *targetMAC, int channel) {
     if (targets.empty()) {
-        displayError("No targets selected", true);
+        displayError("Aucune cible sélectionnée", true);
         return;
     }
     WiFiState savedState = saveWiFiState();
@@ -906,11 +906,11 @@ void runDeauthTargetList(const std::vector<Host> &targets, uint8_t *targetMAC, i
 
     drawMainBorderWithTitle("Deauth List");
     tft.setTextSize(FP);
-    padprintln("Deauthing " + String(targets.size()) + " targets...");
+    padprintln("Deauth de " + String(targets.size()) + " cibles…");
     String bandStr = (band == 1) ? "5GHz" : (band == 2) ? "6GHz" : "2.4GHz";
-    padprintln("Channel: " + String(channel) + " (" + bandStr + ")");
+    padprintln("Canal : " + String(channel) + " (" + bandStr + ")");
     padprintln("Mode: AP");
-    if (useMultipleAPs) { padprintln("Mesh: " + String(sameSSID_APs.size()) + " APs"); }
+    if (useMultipleAPs) { padprintln("Mesh : " + String(sameSSID_APs.size()) + " APs"); }
     padprintln("");
     padprintln("Press BACK to STOP.");
 
@@ -988,8 +988,8 @@ void runDeauthTargetList(const std::vector<Host> &targets, uint8_t *targetMAC, i
     WiFi.mode(savedState.wifi_mode);
     delay(500);
     tft.fillRect(0, tftHeight - 60, tftWidth, 60, TFT_BLACK);
-    padprintln("Attack stopped.");
-    padprintln("Frames sent: " + String(total_frames));
+    padprintln("Attaque arrêtée.");
+    padprintln("Trames envoyées : " + String(total_frames));
 
     if (savedState.was_connected) {
         padprintln("Restoring WiFi...");
@@ -1005,7 +1005,7 @@ void showAPSelectionForClientDeauth() {
     displayTextLine("Scanning for networks...");
     int n = WiFi.scanNetworks(false, false);
     if (n == 0) {
-        displayError("No networks found", true);
+        displayError("Aucun réseau trouvé", true);
         return;
     }
 
@@ -1093,7 +1093,7 @@ void scanClientsOnAP(uint8_t *targetMAC, int channel) {
     clientScanActive = true;
 
     if (!initializeDeauthMode(channel, savedState)) {
-        displayError("Failed to enter AP mode", true);
+        displayError("Échec du passage en mode AP", true);
         clientScanActive = false;
         if (wasConnected) { restoreWiFiState(savedState); }
         return;
@@ -1126,7 +1126,7 @@ void scanClientsOnAP(uint8_t *targetMAC, int channel) {
             tft.setCursor(10, 80);
             padprintln("Scanning... (" + String(scanCount) + "s)");
             padprintln("");
-            padprintln("Clients found: " + String(detectedClients.size()));
+            padprintln("Clients trouvés : " + String(detectedClients.size()));
             padprintln("");
 
             String spinner = "|/-\\";
@@ -1190,7 +1190,7 @@ void showTargetSelection() {
 
     int n = WiFi.scanNetworks(false, true);
     if (n == 0) {
-        displayError("No networks found", true);
+        displayError("Aucun réseau trouvé", true);
         return;
     }
 

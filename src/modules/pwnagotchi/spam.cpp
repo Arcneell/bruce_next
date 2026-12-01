@@ -237,7 +237,7 @@ void displaySpamStatus() {
         vTaskDelay(200 / portTICK_RATE_MS);
         ; // Update the display every 200 ms
     }
-    displayWarning("Stopping.."); // Wait for 1 second for the beacon_task to stop running
+    displayWarning("Arrêt…"); // Wait for 1 second for the beacon_task to stop running
     vTaskDelay(1000 / portTICK_PERIOD_MS);
 }
 
@@ -383,7 +383,7 @@ void send_pwnagotchi_beacon_main() {
 
     // Check if file was loaded
     if (num_faces == 0 or num_names == 0) {
-        displayTextLine("No config file");
+        displayTextLine("Aucun fichier de config");
         vTaskDelay(1000 / portTICK_RATE_MS);
         return;
     }

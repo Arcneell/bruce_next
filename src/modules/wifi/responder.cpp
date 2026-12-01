@@ -203,21 +203,21 @@ void updateHashUI() {
     // 2) User
     tft.setTextSize(FP);
     tft.setCursor(BORDER_PAD_X, tft.getCursorY());
-    tft.print("User: ");
+    tft.print("Utilisateur : ");
     tft.setTextSize(FM);
     tft.println(lastUser);
 
     // 3) Domain
     tft.setTextSize(FP);
     tft.setCursor(BORDER_PAD_X, tft.getCursorY());
-    tft.print("Domain: ");
+    tft.print("Domaine : ");
     tft.setTextSize(FM);
     tft.println(lastDomain);
 
     // 4) Client (hostname)
     tft.setTextSize(FP);
     tft.setCursor(BORDER_PAD_X, tft.getCursorY());
-    tft.print("Client: ");
+    tft.print("Client : ");
     tft.setTextSize(FM);
     tft.println(lastClient);
 
@@ -608,11 +608,11 @@ void responder() {
             if (hashCount == 0) {
                 tft.setCursor(BORDER_PAD_X, BORDER_PAD_Y + FM * LH);
                 tft.setTextSize(FP);
-                tft.println("Waiting LLMNR Interact");
+                tft.println("Attente d'interaction LLMNR");
             } else if (hashCount == 1) {
                 tft.setCursor(10, tftHeight - (7 + 2 * FP * LH));
                 tft.setTextSize(FP);
-                tft.println("Found Interaction!");
+                tft.println("Interaction détectée !");
                 tft.setCursor(10, tftHeight - (6 + FP * LH));
                 tft.println("thanks 7h30th3r0n3");
             }

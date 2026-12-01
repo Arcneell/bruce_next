@@ -126,13 +126,13 @@ static bool parse_pcap_handshake(FS &fs, const String &path, HandshakeData &hs) 
 
     File f = fs.open(path, FILE_READ);
     if (!f) {
-        padprintln("Error: Cannot open PCAP file");
+        padprintln("Erreur : ouverture PCAP impossible");
         return false;
     }
 
     pcap_hdr_t gh;
     if (f.read((uint8_t *)&gh, sizeof(gh)) != sizeof(gh)) {
-        padprintln("Error: Bad PCAP header");
+        padprintln("Erreur : en-tête PCAP invalide");
         f.close();
         return false;
     }
@@ -144,7 +144,7 @@ static bool parse_pcap_handshake(FS &fs, const String &path, HandshakeData &hs) 
         swapped = true;
         gh.network = swap32(gh.network);
     } else {
-        padprintln("Error: Invalid PCAP magic");
+        padprintln("Erreur : signature PCAP invalide");
         f.close();
         return false;
     }
@@ -285,11 +285,11 @@ static bool parse_pcap_handshake(FS &fs, const String &path, HandshakeData &hs) 
     f.close();
 
     if (!have_m2) {
-        padprintln("Error: No M2 in PCAP");
+        padprintln("Erreur : pas de M2 dans le PCAP");
         return false;
     }
     if (!have_m1 && !have_m3) {
-        padprintln("Error: Need M1 or M3");
+        padprintln("Erreur : M1 ou M3 requis");
         return false;
     }
     hs.valid = true;
@@ -934,20 +934,20 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
     setCpuFrequencyMhz(240);
 
     resetTftDisplay();
-    drawMainBorderWithTitle("WiFi Password Recover", true);
+    drawMainBorderWithTitle("Récupération de mot de passe WiFi", true);
     padprintln("");
 
     FS *fs = nullptr;
     if (!getFsStorage(fs)) {
         setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
-        displayError("No filesystem available", true);
+        displayError("Aucun système de fichiers", true);
         return;
     }
 
     HandshakeData hs;
     if (!parse_pcap_handshake(*fs, pcap_path, hs)) {
         setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
-        displayError("Failed to parse handshake", true);
+        displayError("Échec d'analyse du handshake", true);
         vTaskDelay(pdMS_TO_TICKS(3000));
         return;
     }
@@ -964,16 +964,16 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
     );
 
     if (hs.ssid[0] == '\0') {
-        padprintln("SSID not found in PCAP");
+        padprintln("SSID absent du PCAP");
         String ssid = keyboard("", 32, "Enter SSID:");
         if (ssid.length() == 0 || ssid == "\x1B") {
             setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
-            displayError("SSID required", true);
+            displayError("SSID requis", true);
             return;
         }
         strncpy(hs.ssid, ssid.c_str(), sizeof(hs.ssid) - 1);
         resetTftDisplay();
-        drawMainBorderWithTitle("WiFi Password Recover", true);
+        drawMainBorderWithTitle("Récupération de mot de passe WiFi", true);
         padprintln("");
         padprintf("SSID: %s\n", hs.ssid);
     }
@@ -981,14 +981,14 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
     File wf = fs->open(wordlist_path, FILE_READ);
     if (!wf) {
         setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
-        displayError("Cannot open wordlist", true);
+        displayError("Impossible d'ouvrir la liste", true);
         return;
     }
 
     WordlistReader reader;
     if (!reader.init(&wf)) {
         setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
-        displayError("Out of memory", true);
+        displayError("Mémoire insuffisante", true);
         return;
     }
 
@@ -1005,7 +1005,7 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
 
     if (!shared.queue || !shared.done_sem) {
         setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
-        displayError("Queue alloc failed", true);
+        displayError("Échec d'allocation de la file", true);
         if (shared.queue) vQueueDelete(shared.queue);
         if (shared.done_sem) vSemaphoreDelete(shared.done_sem);
         return;
@@ -1021,8 +1021,8 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
         0 // core 0
     );
 
-    padprintln("Recovering...");
-    padprintln("(Press SEL to abort)");
+    padprintln("Récupération…");
+    padprintln("(OK pour annuler)");
     padprintln("");
 
     uint64_t start_time = now_us();
@@ -1037,7 +1037,7 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
             shared.abort = true;
             g_abortRequested = true;
             padprintln("");
-            padprintln("Aborted by user");
+            padprintln("Annulé par l'utilisateur");
             break;
         }
 
@@ -1086,10 +1086,10 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
 
     if (shared.found) {
         resetTftDisplay();
-        drawMainBorderWithTitle("WiFi Password Cracker", true);
+        drawMainBorderWithTitle("Cassage de mot de passe WiFi", true);
         padprintln("");
         tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-        padprintln("PASSWORD FOUND!");
+        padprintln("MOT DE PASSE TROUVÉ !");
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
         padprintln("");
         padprintf("SSID: %s\n", hs.ssid[0] ? hs.ssid : "(not found)");
@@ -1104,14 +1104,14 @@ void wifi_crack_handshake(const String &wordlist_path, const String &pcap_path) 
         }
         padprintf("Password: %s\n", display_pw.c_str());
         padprintln("");
-        padprintln("Press any key to continue...");
+        padprintln("Appuyez sur une touche…");
         while (!check(AnyKeyPress)) vTaskDelay(pdMS_TO_TICKS(50));
 
     } else if (!g_abortRequested) {
         tft.setTextColor(TFT_RED, bruceConfig.bgColor);
-        padprintln("Password not found");
+        padprintln("Mot de passe introuvable");
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-        displayError("No match", true);
+        displayError("Aucune correspondance", true);
         vTaskDelay(pdMS_TO_TICKS(3000));
     }
 
@@ -1129,7 +1129,7 @@ void wifi_recover_menu() {
 
     FS *fs = nullptr;
     if (!getFsStorage(fs)) {
-        displayError("No filesystem", true);
+        displayError("Aucun système de fichiers", true);
         return;
     }
 
@@ -1141,7 +1141,7 @@ void wifi_recover_menu() {
 
     String wordlist = loopSD(*fs, true, "txt|lst|csv|*", WORDLIST_DIR);
     if (wordlist.length() == 0) {
-        displayInfo("Cancelled", true);
+        displayInfo("Annulé", true);
         return;
     }
 
@@ -1161,7 +1161,7 @@ void wifi_recover_menu() {
     resetTftDisplay();
     String pcap = loopSD(*fs, true, "pcap|cap", PCAP_DIR);
     if (pcap.length() == 0) {
-        displayInfo("Cancelled", true);
+        displayInfo("Annulé", true);
         return;
     }
 
