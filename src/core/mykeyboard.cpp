@@ -8,6 +8,7 @@
 #include "sd_functions.h"
 #include "ui/menus.h"
 #include <ArduinoJson.h>
+#include <ocho_core.h>
 
 #ifndef HAS_1_BUTTON
 #define HAS_1_BUTTON 0
@@ -77,7 +78,7 @@ const int azerty_keyboard_height = 4;
 char azerty_keyset[azerty_keyboard_height][azerty_keyboard_width][2] = {
     // Row 1: numbers / symbols
     {{'1', '&'},
-     {'2', '\xc3'}, // é
+     {'2', '\xe9'}, // é (Latin-1 0xE9; was 0xC3 "Ã")
      {'3', '"'},
      {'4', '\''},
      {'5', '('},
@@ -345,7 +346,10 @@ bool handleCharacterAdd(
     (void)cursor_y;
     (void)mask_input;
     if (current_text.length() >= max_size) return false;
-    current_text += character;
+    // Accented keys are stored as single Latin-1 bytes; the smooth fonts render UTF-8.
+    const unsigned char b = (unsigned char)character;
+    if (b >= 0x80) current_text += ocho::latin1ToUtf8(b).c_str();
+    else current_text += character;
     return true;
 }
 

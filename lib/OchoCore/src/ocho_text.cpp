@@ -102,4 +102,12 @@ std::vector<std::string> wrap(const std::string &s, int maxW, int maxLines, cons
     return lines;
 }
 
+std::string latin1ToUtf8(unsigned char b) {
+    if (b < 0x80) return std::string(1, (char)b);
+    std::string out;
+    out += (char)(0xC0 | (b >> 6));
+    out += (char)(0x80 | (b & 0x3F));
+    return out;
+}
+
 } // namespace ocho

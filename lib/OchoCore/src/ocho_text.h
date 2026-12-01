@@ -18,4 +18,9 @@ std::string ellipsize(const std::string &s, int maxW, const WidthFn &w);
 // Greedy word wrap on spaces; the last allowed line is ellipsized if text remains.
 std::vector<std::string> wrap(const std::string &s, int maxW, int maxLines, const WidthFn &w);
 
+// UTF-8 for a Latin-1 byte: ASCII (<0x80) unchanged, 0x80..0xFF as the 2-byte sequence. The Cardputer
+// keyset stores accented keys as single Latin-1 bytes; the smooth fonts render UTF-8, so typed bytes
+// are converted through this.
+std::string latin1ToUtf8(unsigned char b);
+
 } // namespace ocho
