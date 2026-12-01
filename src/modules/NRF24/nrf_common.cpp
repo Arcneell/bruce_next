@@ -1,30 +1,22 @@
 #include "nrf_common.h"
 #include "../../core/bus_HAL.h"
 #include "../../core/mykeyboard.h"
+#include "ui/screen.h"
+#include "ui/theme.h"
 
 RF24 NRFradio(bruceConfigPins.NRF24_bus.io0, bruceConfigPins.NRF24_bus.cs);
 HardwareSerial NRFSerial = HardwareSerial(2); // Uses UART2 for External NRF's
 SPIClass *NRFSPI;
 
 void nrf_info() {
-    tft.fillScreen(bruceConfig.bgColor);
-    tft.setTextSize(FM);
-    tft.setTextColor(TFT_RED, bruceConfig.bgColor);
-    tft.drawCentreString("_Avertissement_", tftWidth / 2, 10, 1);
-    tft.setTextColor(TFT_WHITE, bruceConfig.bgColor);
-    tft.setTextSize(FP);
-    tft.setCursor(15, 33);
-    padprintln("Ces fonctions sont réservées à un usage en environnement contrôlé, pour l'ÉTUDE.");
-    padprintln("");
-    padprintln("NE les utilisez PAS pour nuire : c'est illégal.");
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    padprintln("");
-    padprintln(
-        "Ce module est TRÈS sensible au bruit : des fils longs ou le passage près du VCC peuvent "
-        "perturber son fonctionnement."
+    ui::showInfo(
+        ui::ToolId::Nrf24, "Avertissement",
+        "Ces fonctions sont réservées à un usage en environnement contrôlé, pour l'ÉTUDE.\n\n"
+        "NE les utilisez PAS pour nuire : c'est illégal.\n\n"
+        "Ce module est TRÈS sensible au bruit : des fils longs ou le passage près du VCC "
+        "peuvent perturber son fonctionnement.",
+        true
     );
-    delay(1000);
-    while (!check(AnyKeyPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
 }
 
 bool nrf_start(NRF24_MODE mode) {

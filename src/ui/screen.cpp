@@ -4,9 +4,12 @@
 #include <TFT_eSPI.h>
 #include <ocho_core.h>
 
+#include <globals.h>
+
 #include "canvas.h"
 #include "fonts.h"
 #include "mini_ocho.h"
+#include "shell.h"
 
 namespace ui {
 
@@ -134,6 +137,40 @@ void ActionScreen::animate() {
     lastAnim_ = ms;
     Frame::get().render([&](Canvas &c) { scene(c, ms); }, kOchoArea);
     Frame::get().releaseBuffers();
+}
+
+void showInfo(ToolId toolId, const std::string &title, const std::string &body, bool waitKey) {
+    const uint16_t color = ui::tool(toolId).color;
+    auto widthS = [](const std::string &s) { return textWidth(Font::S, s); };
+    // Wrap each paragraph to the text column (clear of the mini-Ocho's top-right corner).
+    std::vector<std::string> lines;
+    size_t p = 0;
+    while (p <= body.size()) {
+        const size_t nl = body.find("\n\n", p);
+        const std::string para = body.substr(p, nl == std::string::npos ? std::string::npos : nl - p);
+        for (const std::string &l : ocho::wrap(para, kScreenW - 2 * kPad, 40, widthS)) lines.push_back(l);
+        if (nl == std::string::npos) break;
+        lines.push_back(""); // blank line between paragraphs
+        p = nl + 2;
+    }
+    constexpr int kInfoLineH = 13;
+    auto draw = [&](Canvas &c) {
+        drawBackground(c, col::kNightInner, col::kNightOuter);
+        drawToolHeader(c, toolId, title);
+        drawMiniOcho(c, kOchoX, kOchoY, false, radioOf(toolId), millis());
+        int y = kStatusBarH + 6 + ui::fontAscent(Font::S);
+        for (const std::string &l : lines) {
+            if (c.hits(y - ui::fontAscent(Font::S), kInfoLineH)) drawText(c, Font::S, kPad, y, l, col::kText);
+            y += kInfoLineH;
+        }
+        drawHintBar(c, {{"Esc", "fermer", color}});
+    };
+    Frame::get().render(draw);
+    Frame::get().releaseBuffers();
+    if (!waitKey) return;
+    flushInput();
+    while (!check(AnyKeyPress)) vTaskDelay(pdMS_TO_TICKS(5));
+    flushInput();
 }
 
 } // namespace ui

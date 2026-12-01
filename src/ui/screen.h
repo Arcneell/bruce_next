@@ -56,4 +56,9 @@ private:
     uint32_t lastAnim_ = 0;
 };
 
+// A Frame-rendered information screen (spec look): the tool header, `body` wrapped (paragraphs split on
+// "\n\n"), an idle mini-Ocho and a hint bar. When `waitKey`, blocks until a key. Replaces the legacy
+// drawMainBorder + padprintln paragraph screens so accents render and the screen can be captured.
+void showInfo(ToolId tool, const std::string &title, const std::string &body, bool waitKey = true);
+
 } // namespace ui
