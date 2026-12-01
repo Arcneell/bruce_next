@@ -235,36 +235,36 @@ void loopEmulate(RfCodes &data) {
 void display_info(RfCodes &data) {
     char hexString[64] = {0};
 
-    drawMainBorderWithTitle("RF Emulate");
+    drawMainBorderWithTitle("Émission RF");
 
-    padprintln("Frequency: " + String(data.frequency / 1000000.0) + "MHz");
+    padprintln("Fréquence : " + String(data.frequency / 1000000.0) + " MHz");
 
     if (data.serial != 0) {
-        padprintln("Protocol: KeeLoq");
-        padprintln("Manufacture: " + data.mf_name);
+        padprintln("Protocole : KeeLoq");
+        padprintln("Fabricant : " + data.mf_name);
 
         decimalToHexString(data.serial, hexString);
-        padprintln("Serial: " + String(hexString));
+        padprintln("Série : " + String(hexString));
 
-        padprintln("Btn: " + String(data.btn));
-        padprintln("Counter: " + String(data.cnt));
+        padprintln("Bouton : " + String(data.btn));
+        padprintln("Compteur : " + String(data.cnt));
         padprintln("\n");
 
         decimalToHexString(data.key, hexString);
-        padprintln("Payload: " + String(hexString));
+        padprintln("Charge : " + String(hexString));
     } else {
-        padprintln("Protocol: " + String(data.protocol) + "(" + data.preset + ")");
+        padprintln("Protocole : " + String(data.protocol) + "(" + data.preset + ")");
 
         for (uint64_t key : keyList) {
             decimalToHexString(key, hexString);
-            padprintln("Key: " + String(hexString));
+            padprintln("Clé : " + String(hexString));
         }
     }
 
     padprintln("");
     padprintln("");
 
-    padprintln("Press [Mid] to send or [Next] for options");
+    padprintln("[OK] envoyer · [Suiv.] options");
 }
 
 bool readSubFile(FS *fs, const String &filepath, RfCodes &data) {
@@ -279,7 +279,7 @@ bool readSubFile(FS *fs, const String &filepath, RfCodes &data) {
 
     if (!databaseFile) {
         Serial.println("Failed to open database file.");
-        displayError("Fail to open file", true);
+        displayError("Échec d'ouverture du fichier", true);
         return false;
     }
     Serial.println("Opened sub file.");
@@ -348,14 +348,14 @@ bool readSubFile(FS *fs, const String &filepath, RfCodes &data) {
 static bool transmitDecoded(const RfCodes &code, bool hideDefaultUI) {
     std::vector<int> pulses;
     if (!code.encoderAvailable || !rf_protocol_encode(code, num_signal_repeat, pulses)) {
-        if (!hideDefaultUI) displayError("Cannot encode this signal", true);
+        if (!hideDefaultUI) displayError("Signal impossible à encoder", true);
         return false;
     }
     String raw = rf_subghz_header(code.frequency / 1000000.0f);
     raw += "Preset: " + code.preset + "\nProtocol: RAW\nRAW_Data:";
     for (int pulse : pulses) raw += " " + String(pulse);
     bool sent = rf_protocol_transmit_raw(raw.c_str());
-    if (!sent && !hideDefaultUI) displayError("Transmission failed", true);
+    if (!sent && !hideDefaultUI) displayError("Échec de la transmission", true);
     return sent;
 }
 
@@ -385,7 +385,7 @@ bool txSubFile(RfCodes &selected_code, bool hideDefaultUI) {
             sent++;
             if (!hideDefaultUI) {
                 if (check(EscPress)) break;
-                displayTextLine("Sent " + String(sent) + "/" + String(total));
+                displayTextLine("Envoyé " + String(sent) + "/" + String(total));
             }
         }
 
@@ -437,7 +437,7 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
                              Serial.println(protocol);
                            */
 
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
     // Radio preset name (configures modulation, bandwidth, filters, etc.).
     /*  supported flipper presets:
         FuriHalSubGhzPresetIDLE, // < default configuration
@@ -570,13 +570,13 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
             if (rf_protocol_encode(rfcode, num_signal_repeat, pulses)) rf_tx_durations(pulses);
             else {
                 sent = false;
-                if (!hideDefaultUI) displayError("No compatible encoder", true);
+                if (!hideDefaultUI) displayError("Aucun encodeur compatible", true);
             }
         } else {
             Serial.print("unsupported protocol: ");
             Serial.println(protocol);
             sent = false;
-            if (!hideDefaultUI) displayError("Unsupported protocol", true);
+            if (!hideDefaultUI) displayError("Protocole non pris en charge", true);
         }
     }
 

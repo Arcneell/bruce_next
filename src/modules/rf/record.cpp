@@ -41,28 +41,28 @@ void rf_raw_record_draw(RawRecordingStatus status) {
     tft.setTextSize(FP);
     if (status.frequency <= 0) {
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-        tft.print("Looking for frequency...");
+        tft.print("Recherche de fréquence…");
         tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
-        tft.println("   Press [ESC] to exit  ");
+        tft.println("   [Esc] pour quitter  ");
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
         // The frequency scan function calls the animation
     } else if (!status.recordingStarted) {
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-        tft.print("Waiting for signal...");
+        tft.print("En attente d'un signal…");
         sinewave_animation();
     } else if (status.recordingFinished) {
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-        tft.print("Recording finished.");
+        tft.print("Enregistrement terminé.");
         tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
-        tft.println("   Press [OK] to save   ");
+        tft.println("   [OK] pour sauver   ");
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     } else if (status.latestRssi < 0) {
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-        tft.print("Recording: ");
+        tft.print("Enregistrement : ");
         tft.print(status.frequency);
         tft.print(" MHz");
         tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
-        tft.println("   Press [OK] to stop ");
+        tft.println("   [OK] pour arrêter ");
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
         // Calculate bar dimensions
         int centerY = (TFT_WIDTH / 2) + 20;      // Center axis for the bars

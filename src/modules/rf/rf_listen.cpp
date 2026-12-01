@@ -57,11 +57,11 @@ void rf_listen() {
     }
 
     if (bruceConfigPins.rfModule != CC1101_SPI_MODULE) {
-        displayError("Listener needs a CC1101!", true);
+        displayError("L'écoute nécessite un CC1101 !", true);
         return;
     }
     if (!initRfModule("rx", freq)) {
-        displayError("CC1101 not found!", true);
+        displayError("CC1101 introuvable !", true);
         return;
     }
 
@@ -76,7 +76,7 @@ void rf_listen() {
     lastEdgeMicros = micros();
     newPulse = false;
     attachInterrupt(digitalPinToInterrupt(bruceConfigPins.CC1101_bus.io0), onPulse, RISING);
-    displayRedStripe("Listening...", getComplementaryColor2(bruceConfig.priColor), bruceConfig.priColor);
+    displayRedStripe("Écoute…", getComplementaryColor2(bruceConfig.priColor), bruceConfig.priColor);
 
     unsigned long lastPulseTime = millis();
     unsigned long lastTone = 0;
@@ -93,7 +93,7 @@ void rf_listen() {
 
     while (check(EscPress)) { delay(10); }
 
-    showStripe("Waiting for a pulse");
+    showStripe("En attente d'une impulsion");
 
     while (!check(EscPress)) {
         if (newPulse) {
@@ -103,7 +103,7 @@ void rf_listen() {
             // Compute frequency here (out of the ISR) to keep the interrupt fast.
             unsigned long dur = pulseDuration;
             float freqHz = dur ? (1000000.0f / dur) : 0.0f;
-            showStripe(String("Freq: ") + String(freqHz, 2) + String(" Hz"));
+            showStripe(String("Fréq : ") + String(freqHz, 2) + String(" Hz"));
             // Audible feedback at the detected pulse frequency, via the same proven path as
             // dtmf.js. The I2S speaker needs ~500ms to be audible, and playTone BLOCKS for that
             // time, so throttle to 700ms so a continuous signal doesn't make the listener feel
@@ -116,7 +116,7 @@ void rf_listen() {
 
         if (pulseActive && millis() - lastPulseTime > 3000) {
             pulseActive = false;
-            showStripe("Waiting for a pulse");
+            showStripe("En attente d'une impulsion");
         }
 
         if (check(SelPress)) break;
