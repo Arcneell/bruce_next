@@ -8,6 +8,7 @@
 #include <strings.h>
 
 #include "canvas.h"
+#include "tool_menu.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
@@ -115,7 +116,9 @@ void launchTool(ToolId id) {
     flushInput();
     returnToMenu = false;
     tft.fillScreen(bruceConfig.bgColor);
-    tool(id).menu->optionsMenu();
+    const ToolTree tree = tool(id).menu->tree();
+    if (tree.categories.empty()) tool(id).menu->optionsMenu();
+    else runToolMenu(tree);
     // XP earned inside the tool is applied and saved right away, not up to a minute later.
     ocho_svc::update();
     ocho_svc::flush();

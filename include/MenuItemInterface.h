@@ -2,6 +2,7 @@
 #define __MENU_ITEM_INTERFACE_H__
 
 #include "core/display.h"
+#include "ui/tool_menu.h"
 #include <globals.h>
 
 // Pixel span a menu icon covers when drawn at scale 1. Lower it to render the icons
@@ -12,6 +13,8 @@ class MenuItemInterface {
 public:
     virtual ~MenuItemInterface() = default;
     virtual void optionsMenu(void) = 0;
+    // The tool's two-level menu (ui::runToolMenu). Empty: the shell falls back to optionsMenu().
+    virtual ui::ToolTree tree() { return {}; }
     virtual void drawIcon(float scale = 1) = 0;
     virtual void drawIconImg() {
         drawImg(
