@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "jam_detect.h"
 
 #include "esp_err.h"
@@ -194,4 +193,3 @@ void jam_detect_setup() {
     jd_stop_wifi();
 }
 
-#endif

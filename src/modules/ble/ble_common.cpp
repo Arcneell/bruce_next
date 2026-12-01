@@ -7,9 +7,7 @@
 #include "core/wifi/wifi_common.h"
 #include "esp_mac.h"
 #include "modules/badusb_ble/ducky_typer.h"
-#if !defined(LITE_VERSION)
 #include "BLE_Suite.h"
-#endif
 
 #define SERVICE_UUID "1bc68b2a-f3e3-11e9-81b4-2a2ae2dbcce4"
 #define CHARACTERISTIC_RX_UUID "1bc68da0-f3e3-11e9-81b4-2a2ae2dbcce4"
@@ -99,11 +97,9 @@ void stopBLEStack() {
     }
 
     if (is_ble_inited) {
-#if !defined(LITE_VERSION)
         if (BLEStateManager::isBLEActive() || BLEStateManager::getActiveClientCount() > 0) {
             BLEStateManager::deinitBLE(true);
         } else
-#endif
             if (BLEDevice::getScan() != nullptr || BLEDevice::getAdvertising() != nullptr ||
                 BLEDevice::getServer() != nullptr || BLEConnected) {
             BLEDevice::deinit();
@@ -119,12 +115,10 @@ void stopBLEStack() {
     bleDataTransferEnabled = false;
     is_ble_inited = false;
     BLEConnected = false;
-#if !defined(LITE_VERSION)
     if (hid_ble) {
         delete hid_ble;
         hid_ble = nullptr;
     }
-#endif
 }
 
 bool ble_scan_setup() {
@@ -186,10 +180,8 @@ void ble_scan() {
     options.reserve(MAX_DISPLAY_DEVICES);
 
     bool bleWasActiveBefore = BLEConnected || (BLEDevice::getServer() != nullptr);
-#if !defined(LITE_VERSION)
     bleWasActiveBefore =
         bleWasActiveBefore || BLEStateManager::isBLEActive() || BLEStateManager::getActiveClientCount() > 0;
-#endif
 
     if (!ble_scan_setup() || pBLEScan == nullptr) {
         displayError("Failed to init BLE scan");
@@ -238,11 +230,7 @@ void ble_scan() {
     if (pBLEScan) { pBLEScan->stop(); }
 
     if (!bleWasActiveBefore) {
-#if !defined(LITE_VERSION)
         if (!BLEStateManager::isBLEActive()) { stopBLEStack(); }
-#else
-        stopBLEStack();
-#endif
     }
 
     if (!options.empty()) {

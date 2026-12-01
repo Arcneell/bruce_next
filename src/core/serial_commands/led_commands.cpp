@@ -1,7 +1,6 @@
 #include "led_commands.h"
 #include <globals.h>
 
-#ifdef HAS_RGB_LED
 #include "core/led_control.h"
 
 // The effect task reads the color/effect straight from bruceConfig (led_control.cpp),
@@ -150,6 +149,3 @@ void createLedCommands(SimpleCLI *cli) {
     ledCmd.addCommand("off", ledOffCallback);
 }
 
-#else
-void createLedCommands(SimpleCLI *cli) {}
-#endif

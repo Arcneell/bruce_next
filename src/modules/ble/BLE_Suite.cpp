@@ -10,7 +10,6 @@
  *           enhanced manufacturer parsing, and more.
  */
 
-#if !defined(LITE_VERSION)
 #include "BLE_Suite.h"
 #include "HFP_Exploit.h"
 #include "ble_common.h"
@@ -4173,10 +4172,8 @@ String selectTargetFromScan(const char *title) {
     g_selectedDevice.name = "";
 
     bool bleWasActiveBefore = BLEConnected || (BLEDevice::getServer() != nullptr);
-#if !defined(LITE_VERSION)
     bleWasActiveBefore =
         bleWasActiveBefore || BLEStateManager::isBLEActive() || BLEStateManager::getActiveClientCount() > 0;
-#endif
 
     // FIX: Always call initBLE - it handles the case where stack was deinit'd
     if (!BLEStateManager::initBLE("Bruce-Scanner", ESP_PWR_LVL_P9)) {
@@ -5923,4 +5920,3 @@ void showDeviceInfoScreen(
         vTaskDelay(20 / portTICK_PERIOD_MS);
     }
 }
-#endif

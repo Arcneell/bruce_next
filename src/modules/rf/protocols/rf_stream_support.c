@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "rf_stream_internal.h"
 #include "rf_decode_limits.h"
 
@@ -787,4 +786,3 @@ uint8_t rf_stream_protocol_blocks_xor_bytes(uint8_t const message[], size_t size
     return result;
 }
 
-#endif

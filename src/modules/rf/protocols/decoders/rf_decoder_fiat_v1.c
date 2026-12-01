@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define FIAT_V1_PROTOCOL_NAME "Fiat V1"
@@ -1045,4 +1044,3 @@ void rf_stream_protocol_decoder_fiat_v1_get_string(void* context, RfText* output
         instance->frame_xor);
 }
 
-#endif

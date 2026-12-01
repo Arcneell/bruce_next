@@ -7,7 +7,6 @@
 #include "globals.h"
 #include <USB.h>
 
-#ifdef USB_as_HID
 #include <USBHIDMouse.h>
 
 // ===== STATIC GLOBALS =====
@@ -902,4 +901,3 @@ void bleClickerSetup() {
     // Serial.println("[CLICKER] BLE mode requested but not implemented");
 }
 
-#endif // USB_as_HID

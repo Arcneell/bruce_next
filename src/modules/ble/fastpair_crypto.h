@@ -1,5 +1,4 @@
 #pragma once
-#if !defined(LITE_VERSION)
 #include <Arduino.h>
 #include <mbedtls/aes.h>
 #include <mbedtls/ctr_drbg.h>
@@ -40,4 +39,3 @@ public:
 
     void hexDump(const char *label, const uint8_t *data, size_t len);
 };
-#endif

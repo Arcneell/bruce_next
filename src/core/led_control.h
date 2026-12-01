@@ -2,7 +2,6 @@
 #define __LED_CONTROL_H__
 #include <globals.h>
 
-#ifdef HAS_RGB_LED
 #include <Arduino.h>
 #include <FastLED.h>
 
@@ -39,8 +38,5 @@ void ledPreviewMode(bool enable);
 void setLedBrightness(int value);
 void setLedBrightnessConfig();
 
-#else
-inline void blinkLed(int blinkTime = 50) {};
-#endif
 
 #endif

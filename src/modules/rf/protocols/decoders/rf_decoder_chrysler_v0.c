@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define CHRYSLER_PROTOCOL_V0_NAME "Chrysler V0"
@@ -780,4 +779,3 @@ void rf_stream_protocol_decoder_chrysler_v0_get_string(void* context, RfText* ou
         instance->check_ok ? "OK" : "ERR");
 }
 
-#endif

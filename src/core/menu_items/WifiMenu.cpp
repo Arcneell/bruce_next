@@ -19,17 +19,11 @@
 #include "modules/wifi/sniffer.h"
 #include "modules/wifi/wifi_atks.h"
 
-#ifndef LITE_VERSION
 #include "modules/pwnagotchi/pwnagotchi.h"
 #include "modules/wifi/channel_analyzer.h"
-#if defined(CONFIG_IDF_TARGET_ESP32C5)
-#include "modules/wifi/dual_band_analyzer.h"
-#endif
 #include "modules/wifi/jam_detect.h"
 #include "modules/wifi/wifi_recover.h"
-#endif
 
-// #include "modules/reverseShell/reverseShell.h"
 //  Developed by Fourier (github.com/9dl)
 //  Use BruceC2 to interact with the reverse shell server
 //  BruceC2: https://github.com/9dl/Bruce-C2
@@ -70,8 +64,6 @@ void WifiMenu::optionsMenu() {
                            EvilPortal();
                        }});
     options.push_back({"NetCut", [=]() { netcutMenu(); }});
-    // options.push_back({"ReverseShell", [=]()       { ReverseShell(); }});
-#ifndef LITE_VERSION
     options.push_back({"Listen TCP", listenTcpPort});
     options.push_back({"Client TCP", clientTCP});
     options.push_back({"SOCKS4 Proxy", []() { socks4Proxy(1080); }});
@@ -79,13 +71,8 @@ void WifiMenu::optionsMenu() {
     options.push_back({"SSH", lambdaHelper(ssh_setup, String(""))});
     options.push_back({"Sniffer", sniffer_setup});
     options.push_back({"Channel Analyzer", channel_analyzer_setup});
-#if defined(CONFIG_IDF_TARGET_ESP32C5)
-    options.push_back({"Dual Band Analyzer", dual_band_analyzer_setup});
-#endif
     options.push_back({"Jam Detect", jam_detect_setup});
-#if defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(BRUCE_NO_SDR_JAMMER)
     options.push_back({"SDR", sdr_menu});
-#endif
     options.push_back({"Scan Hosts", [=]() {
                            bool doScan = true;
                            if (!WiFi.isConnected()) doScan = wifiConnectMenu();
@@ -103,11 +90,8 @@ void WifiMenu::optionsMenu() {
     options.push_back({"Wireguard", wg_setup});
     options.push_back({"Responder", responder});
     options.push_back({"Brucegotchi", brucegotchi_start});
-#if defined(CONFIG_IDF_TARGET_ESP32S3)
     options.push_back({"WiFite", wifite_menu});
-#endif
     options.push_back({"WiFi Pass Recovery", wifi_recover_menu});
-#endif
 
     options.push_back({"Config", [this]() { configMenu(); }});
 

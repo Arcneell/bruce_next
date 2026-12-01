@@ -1,5 +1,4 @@
 bool isConnectedWireguard = false;
-#ifndef LITE_VERSION
 #include "wg.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -148,4 +147,3 @@ void wg_setup() {
 
     while (!check(AnyKeyPress)) { delay(100); }
 }
-#endif

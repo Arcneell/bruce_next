@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define HONDA_STATIC_PROTOCOL_NAME "Honda Static"
@@ -718,4 +717,3 @@ RfStreamProtocolStatus
     return status;
 }
 
-#endif

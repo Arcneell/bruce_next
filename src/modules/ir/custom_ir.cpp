@@ -567,7 +567,6 @@ void sendKaseikyoCommand(String address, String command, bool hideDefaultUI) {
 
 bool sendDecodedCommand(String protocol, String value, uint8_t bits, bool hideDefaultUI) {
     // https://github.com/crankyoldgit/IRremoteESP8266/blob/master/examples/SmartIRRepeater/SmartIRRepeater.ino
-#if !defined(LITE_VERSION)
     decode_type_t type = strToDecodeType(protocol.c_str());
     if (type == decode_type_t::UNKNOWN) return false;
 
@@ -617,17 +616,9 @@ bool sendDecodedCommand(String protocol, String value, uint8_t bits, bool hideDe
     );
     digitalWrite(bruceConfigPins.irTx, LED_OFF);
     return success;
-#else
-    if (!hideDefaultUI) { displayTextLine("Unavailable on this Version"); }
-    delay(1000);
-    return false;
-#endif
 }
 
 void sendRawCommand(uint16_t frequency, String rawData, bool hideDefaultUI) {
-#ifdef USE_BOOST /// ENABLE 5V OUTPUT
-    hal_pmic_enable_otg();
-#endif
 
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
@@ -749,9 +740,6 @@ bool chooseCmdIrFile(FS *fs, const String &filepath) {
                        }});
     databaseFile.close();
 
-#ifdef USE_BOOST /// DISABLE 5V OUTPUT
-    hal_pmic_disable_otg();
-#endif
 
     digitalWrite(bruceConfigPins.irTx, LED_OFF);
     int idx = 0;

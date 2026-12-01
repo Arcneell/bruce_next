@@ -248,9 +248,7 @@ void applyPins(const ocho::CapResult &r) {
             p.CC1101_bus.cs = GPIO_NUM_NC; // GPIO13 is the GPS RX on this cap
             p.NRF24_bus.cs = GPIO_NUM_NC;  // GPIO6 is the SX1262 BUSY output on this cap
             releaseCc1101();
-#if !defined(LITE_VERSION)
             setLoraRadioVariantSX1262(); // preselected in the LoRa app, still changeable there
-#endif
             break;
         case ocho::CapType::None:
         case ocho::CapType::Unknown:

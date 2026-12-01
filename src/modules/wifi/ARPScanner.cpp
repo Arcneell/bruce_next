@@ -4,7 +4,6 @@
  * @version 0.1
  * @date 2025-05-15
  */
-#if !defined(LITE_VERSION)
 #include "ARPScanner.h"
 #include "ARPSpoofer.h"
 #include "ARPoisoner.h"
@@ -271,9 +270,7 @@ void ARPScanner::afterScanOptions(const Host &host) {
                  host, wifiConnected
              ); // At this point we are sure that if user use WiFi is connected for sure
          }},
-#ifndef LITE_VERSION
         {"SSH Connect", lambdaHelper(ssh_setup, host.ip.toString())},
-#endif
         {"Station Deauth",
          [=]() {
              if (!wifiConnected) {
@@ -307,4 +304,3 @@ void ARPScanner::afterScanOptions(const Host &host) {
         // arpSpoofing(host, true);
     }
 }
-#endif

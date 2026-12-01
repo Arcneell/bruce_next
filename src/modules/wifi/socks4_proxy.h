@@ -1,6 +1,5 @@
 #ifndef SOCKS4_PROXY_H
 #define SOCKS4_PROXY_H
-#ifndef LITE_VERSION
 #include <cstdint>
 
 /**
@@ -23,5 +22,4 @@
  * socks4/async_request patterns (with acceptor + relay instead of client connect).
  */
 void socks4Proxy(uint16_t port = 1080);
-#endif
 #endif

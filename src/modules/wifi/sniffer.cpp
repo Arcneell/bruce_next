@@ -4,7 +4,6 @@
               github.com/spacehuhn
   ===========================================
 */
-#if !defined(LITE_VERSION)
 #include "sniffer.h"
 #include "ocho/ocho_service.h"
 /* include all necessary libraries */
@@ -1260,29 +1259,6 @@ void sniffer_setup() {
         }
 
         if (PrevPress) {
-#if !defined(HAS_KEYBOARD) && !defined(HAS_ENCODER)
-            LongPress = true;
-            long _tmp = millis();
-            while (PrevPress) {
-                if (millis() - _tmp > 150)
-                    tft.drawArc(
-                        tftWidth / 2,
-                        tftHeight / 2,
-                        25,
-                        15,
-                        0,
-                        360 * (millis() - _tmp) / 700,
-                        getColorVariation(bruceConfig.priColor),
-                        bruceConfig.bgColor
-                    );
-                vTaskDelay(10 / portTICK_RATE_MS);
-            }
-            if (millis() - _tmp > 700) { // longpress detected to exit
-                returnToMenu = true;
-                _pcap_file.close();
-                break;
-            }
-#endif
             check(PrevPress);
             esp_wifi_set_promiscuous(false);
             esp_wifi_set_promiscuous_rx_cb(nullptr);
@@ -1297,14 +1273,12 @@ void sniffer_setup() {
             esp_wifi_set_promiscuous_rx_cb(sniffer);
         }
 
-#if defined(HAS_KEYBOARD) || defined(T_EMBED)
         // T-Embed has a different btn for Escape, different from StickCs that uses Previous btn
         if (check(EscPress)) {
             returnToMenu = true;
             _pcap_file.close();
             break;
         }
-#endif
 
         if (check(SelPress)) { // pressed ok - show menu
             options = {
@@ -1481,4 +1455,3 @@ void setHandshakeSniffer() {
     esp_wifi_set_promiscuous_rx_cb(NULL);
     esp_wifi_set_promiscuous_rx_cb(sniffer);
 }
-#endif

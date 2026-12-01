@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "wifi_spectrum.h"
 
 #include "core/display.h"
@@ -116,4 +115,3 @@ void WifiSpectrumView::commit(const uint8_t *level, uint8_t curCh) {
     _plot.ruler(cols, labels, n, highlight);
 }
 
-#endif

@@ -6,7 +6,6 @@
  * @date 2025-04-26
  * @credits thanks "mr unknown" for the payloads
  */
-#if !defined(LITE_VERSION)
 #include "ble_ninebot.h"
 #include "core/mykeyboard.h"
 #include "core/utils.h"
@@ -198,4 +197,3 @@ void BLENinebot::loop() {
         pBLEScan->clearResults();
     }
 }
-#endif

@@ -207,34 +207,6 @@ char numpad_keyset[numpad_keyboard_height][numpad_keyboard_width][2] = {
     {{'7', '7'}, {'8', '8'}, {'9', '9'}, {'0', '0'}  }
 };
 
-#if defined(HAS_TOUCH)
-struct box_t {
-    int x;
-    int y;
-    int w;
-    int h;
-    std::uint16_t color;
-    int touch_id = -1;
-    char key;
-    char key_sh;
-
-    void clear(void) {
-        for (int i = 0; i < 8; ++i) { tft.fillRect(x, y, w, h, bruceConfig.bgColor); }
-    }
-    void draw(void) {
-        int ie = touch_id < 0 ? 4 : 8;
-        for (int i = 0; i < ie; ++i) {
-            tft.drawRect(x, y, w, h, color);
-            tft.setTextColor(color);
-            tft.drawString(String(key), x + w / 2 - FM * LW / 2, y + h / 2 - FM * LH / 2);
-        }
-    }
-    bool contain(int x, int y) {
-        return this->x <= x && x < (this->x + this->w) && this->y <= y && y < (this->y + this->h);
-    }
-};
-
-#endif
 
 // Retrieves the current keyStroke from InputHandler, resets it after use.
 // This function is used in loopTask to get the latest key press.
@@ -456,73 +428,10 @@ String generalKeyboard(
     bool direction = true;
     const int password_button = 5 + HAS_1_BUTTON;
 
-#if defined(HAS_TOUCH)
-    // Touch areas of the legacy layout (the Ocho text input draws its own; touch boards are not built).
-    const int PAD = FP + 1;
-    const int KBLH = (BORDER_OFFSET_FROM_SCREEN_EDGE + 1) + LH * FM;
-    const int keyboard_start_y = KBLH + LH * FP + 5 + KBLH + 2;
-    const int password_button_x = 6 * PAD + 15 * LW * FM + HAS_1_BUTTON * (PAD + 4 * LW * FM);
-    const int password_button_width = tftWidth - password_button_x - PAD;
-    // Keep existing controls in place and only add Show/Hide when its label fits.
-    const bool password_toggle = mask_input && password_button_width >= 4 * LW * FP + 2 * PAD;
-#else
     const bool password_toggle = false;
-#endif
     const int buttons_number = password_button + (password_toggle ? 1 : 0);
 
-#if defined(HAS_TOUCH)
-    const int btns_layout[6 + HAS_1_BUTTON][3] = {
-        {1 * PAD + 0 * LW * FM,  3 * LW * FM,           1 * PAD + 0 * LW * FM + LW * FM / 2  }, // Ok
-        {2 * PAD + 3 * LW * FM,  3 * LW * FM,           2 * PAD + 3 * LW * FM + LW * FM / 2  }, // ab/A@
-        {3 * PAD + 6 * LW * FM,  3 * LW * FM,           3 * PAD + 6 * LW * FM + LW * FM / 2  }, // <-
-        {4 * PAD + 9 * LW * FM,  3 * LW * FM,           4 * PAD + 9.5 * LW * FM + LW * FM / 2}, // _ {Space}
-        {5 * PAD + 12 * LW * FM, 3 * LW * FM,           5 * PAD + 12 * LW * FM + LW * FM / 2 }, // Ex
-#if HAS_1_BUTTON
-        {6 * PAD + 15 * LW * FM, 4 * LW * FM,           6 * PAD + 15 * LW * FM + LW * FM / 2 }, // R/D or L/U
-#endif
-        {password_button_x,      password_button_width, 0                                    }, // Show/Hide, when enabled
-    };
 
-    const int key_width = tftWidth / KeyboardWidth;
-    const int key_height = (tftHeight - keyboard_start_y) / KeyboardHeight;
-#endif
-
-#if defined(HAS_TOUCH) // filling touch box list
-    // Calculate actual box count
-    const int keyboard_boxes = KeyboardHeight * KeyboardWidth;
-    const int box_count = keyboard_boxes + buttons_number;
-
-    box_t box_list[box_count];
-
-    int k = 0;
-    // Setup keyboard touch boxes
-    for (int i = 0; i < KeyboardWidth; i++) {      // x coord
-        for (int j = 0; j < KeyboardHeight; j++) { // y coord
-            box_list[k].key = keys[j][i][0];
-            box_list[k].key_sh = keys[j][i][1];
-            box_list[k].color = ~bruceConfig.bgColor;
-            box_list[k].x = i * key_width;
-            box_list[k].y = j * key_height + keyboard_start_y;
-            box_list[k].w = key_width;
-            box_list[k].h = key_height;
-            k++;
-        }
-    }
-    const int buttons_start_index = k;
-    // Setup buttons_strings touch boxes
-    for (int i = 0; i < buttons_number; i++) {
-        box_list[k].key = ' ';
-        box_list[k].key_sh = ' ';
-        box_list[k].color = ~bruceConfig.bgColor;
-        box_list[k].x = btns_layout[i][0];
-        box_list[k].y = 0;
-        box_list[k].w = btns_layout[i][1];
-        box_list[k].h = KBLH + 2;
-        k++;
-    }
-
-    k = 0;
-#endif
 
     uint8_t longNextPress = 0;
     uint8_t longPrevPress = 0;
@@ -593,87 +502,6 @@ String generalKeyboard(
         if (millis() - last_input_time > 250) { // INPUT DEBOUCING
             // waits at least 250ms before accepting another input, to prevent rapid involuntary repeats
 
-#if defined(HAS_TOUCH) // CYD, Core2, CoreS3
-            if (touchPoint.pressed) {
-                // If using touchscreen and buttons_strings, reset the navigation states to avoid inconsistent
-                // behavior, and reset the navigation coords to the OK button.
-                SelPress = false;
-                EscPress = false;
-                NextPress = false;
-                PrevPress = false;
-                UpPress = false;
-                DownPress = false;
-                x = 0;
-                y = -1;
-
-                bool touchHandled = false;
-                if (password_toggle &&
-                    box_list[buttons_start_index + password_button].contain(touchPoint.x, touchPoint.y)) {
-                    show_password = !show_password;
-                    touchHandled = true;
-                }
-
-                if (box_list[buttons_start_index].contain(touchPoint.x, touchPoint.y)) { // OK btn
-                    break;
-                }
-                if (box_list[buttons_start_index + 1].contain(touchPoint.x, touchPoint.y)) { // CAPS btn
-                    caps = !caps;
-                    touchHandled = true;
-                }
-                if (box_list[buttons_start_index + 2].contain(touchPoint.x, touchPoint.y)) { // DEL btn
-                    if (current_text.length() > 0) {
-                        handleDelete(current_text, cursor_x, cursor_y);
-                        touchHandled = true;
-                    }
-                }
-                if (box_list[buttons_start_index + 3].contain(touchPoint.x, touchPoint.y)) { // SPACE btn
-                    if (current_text.length() < max_size) {
-                        handleSpaceAdd(current_text, max_size);
-                        touchHandled = true;
-                    }
-                }
-                if (box_list[buttons_start_index + 4].contain(touchPoint.x, touchPoint.y)) { // BACK btn
-                    current_text = "\x1B"; // ASCII ESC CHARACTER
-                    break;
-                }
-#if HAS_1_BUTTON
-                if (box_list[buttons_start_index + 5].contain(touchPoint.x, touchPoint.y)) { // DIRECTION btn
-                    direction = !direction;
-                    touchHandled = true;
-                }
-#endif
-                for (k = 0; k < keyboard_boxes; k++) {
-                    if (box_list[k].contain(touchPoint.x, touchPoint.y)) {
-                        if (caps)
-                            handleCharacterAdd(
-                                current_text,
-                                box_list[k].key_sh,
-                                cursor_x,
-                                cursor_y,
-                                max_size,
-                                mask_input && !show_password
-                            );
-                        else
-                            handleCharacterAdd(
-                                current_text,
-                                box_list[k].key,
-                                cursor_x,
-                                cursor_y,
-                                max_size,
-                                mask_input && !show_password
-                            );
-                        touchHandled = true;
-                        break;
-                    }
-                }
-
-                if (touchHandled) {
-                    wakeUpScreen();
-                    touchPoint.Clear();
-                    redraw = true;
-                }
-            }
-#endif
 
 #if HAS_1_BUTTON
             auto moveKeyboardCursorNext = [&]() {
@@ -911,7 +739,7 @@ String generalKeyboard(
                     redraw = true;
                 }
             }
-#elif defined(HAS_KEYBOARD)  // Cardputer, T-Deck and T-LoRa-Pager
+#else
             if (KeyStroke.pressed) {
                 wakeUpScreen();
                 // Esc (` alone) cancels; Fn+` types the backtick instead. The other Fn combinations
@@ -957,95 +785,6 @@ String generalKeyboard(
 #endif
 #endif
 
-#if defined(HAS_ENCODER) // T-Embed and T-LoRa-Pager and WaveSentry
-                         // WaveSentry has Touchscreen and Encoder, but the touchscreen is prioritized
-                         // if touchscreen is pressed, ignore the encoder input
-#if !defined(HAS_TOUCH)
-            LongPress = true;
-#endif
-            if ((check(SelPress) || selection_made) && touchPoint.pressed == false) {
-                LongPress = false;
-                selection_made = true;
-            } else {
-                int32_t rotarySteps = drainRotarySteps();
-                if (rotarySteps != 0 && touchPoint.pressed == false) {
-                    check(NextPress);
-                    check(PrevPress);
-                    while (rotarySteps < 0) {
-                        if (EscPress) {
-                            y++;
-                        } else if (
-                            (x >= buttons_number - 1 && y <= -1) || (x >= KeyboardWidth - 1 && y >= 0)
-                        ) {
-                            y++;
-                            x = 0;
-                        } else x++;
-
-                        if (y >= KeyboardHeight) y = -1;
-                        if (y == -1 && x >= buttons_number) x = 0;
-
-                        if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                            while (keys[y][x][caps] == '\0') {
-                                x++;
-                                if (x >= KeyboardWidth) {
-                                    x = 0;
-                                    y++;
-                                    if (y >= KeyboardHeight) {
-                                        y = -1;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        rotarySteps++;
-                        yield();
-                        PrevPress = false;
-                        NextPress = false;
-                        UpPress = false;
-                        DownPress = false;
-                        redraw = true;
-                    }
-                    while (rotarySteps > 0) {
-                        if (EscPress) {
-                            y--;
-                        } else if (x <= 0) {
-                            y--;
-                            if (y == -1) x = buttons_number - 1;
-                            else x = KeyboardWidth - 1;
-                        } else x--;
-
-                        if (y < -1) {
-                            y = KeyboardHeight - 1;
-                            x = KeyboardWidth - 1;
-                        }
-
-                        if (y >= 0 && y < KeyboardHeight && x >= 0 && x < KeyboardWidth) {
-                            while (keys[y][x][caps] == '\0') {
-                                x--;
-                                if (x < 0) {
-                                    x = KeyboardWidth - 1;
-                                    y--;
-                                    if (y < 0) {
-                                        y = -1;
-                                        x = buttons_number - 1;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-
-                        rotarySteps--;
-                        vTaskDelay(4 / portTICK_PERIOD_MS);
-                        PrevPress = false;
-                        NextPress = false;
-                        UpPress = false;
-                        DownPress = false;
-                        redraw = true;
-                    }
-                }
-            }
-#endif
         } // end of physical input detection
         if (selection_made) { // if something was selected then handle it
             selection_made = false;
@@ -1085,9 +824,6 @@ String generalKeyboard(
 
             last_input_time = millis();
         }
-#ifdef HAS_ENCODER
-        vTaskDelay(4 / portTICK_PERIOD_MS);
-#endif
     }
 
     // Resets screen when finished writing (through the Frame), and the tft text state as before.

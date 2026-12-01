@@ -1,4 +1,3 @@
-#ifndef LITE_VERSION
 #include "karma_attack.h"
 #include "FS.h"
 #include "core/display.h"
@@ -3368,4 +3367,3 @@ void saveProbesToFile(FS &fs, bool compressed) {
         }
     }
 }
-#endif

@@ -7,9 +7,7 @@
 #include "modules/ir/TV-B-Gone.h"
 #include "modules/ir/custom_ir.h"
 #include "modules/others/audio.h"
-#if defined(HAS_SPEAKER)
 #include "modules/others/audio_player.h"
-#endif
 #include "modules/rf/rf_send.h"
 #include "mykeyboard.h" // using keyboard when calling rename
 #include "passwords.h"
@@ -48,21 +46,13 @@ void closeLittleFS() {
 ***************************************************************************************/
 bool setupSdCard(uint8_t maxFiles) {
     if (maxFiles < 1) { maxFiles = 1; }
-#ifndef USE_SD_MMC
     if (bruceConfigPins.SDCARD_bus.sck < 0) {
         sdcardMounted = false;
         return false;
     }
-#endif
     // avoid unnecessary remounting
     if (sdcardMounted) return true;
     bool result = true;
-#ifdef USE_SD_MMC
-    if (!SD.begin("/sdcard", true, false, BOARD_MAX_SDMMC_FREQ, maxFiles)) {
-        sdcardMounted = false;
-        result = false;
-    }
-#else
     {
         // acquireSPIBus() never begin()s the display's bus (it's already running), so a non-null,
         // non-sdcardSPI result means these pins are physically the display's own bus. Reusing the
@@ -92,16 +82,10 @@ bool setupSdCard(uint8_t maxFiles) {
             if (!SD.begin((int8_t)bruceConfigPins.SDCARD_bus.cs, sdcardSPI, 4000000UL, "/sd", maxFiles)) {
                 result = false;
                 Serial.println("SDCard in a different Bus, sdcardSPI failed to mount");
-#if defined(ARDUINO_M5STICK_C_PLUS) || defined(ARDUINO_M5STICK_C_PLUS2)
-                // If using Shared SPI, do not stop the bus if SDCard is not present
-                // If using Legacy, release the pins from this SPI Bus
-                if (bruceConfigPins.SDCARD_bus.miso != bruceConfigPins.CC1101_bus.miso) sdcardSPI.end();
-#endif
             }
             Serial.println("SDCard in a different Bus, using sdcardSPI instance");
         }
     }
-#endif
 
     if (result == false) {
         Serial.println("SDCARD NOT mounted, check wiring and format");
@@ -779,7 +763,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      wdg.upload_all(&fs, Folder);
                                                  }});
             }
-#if defined(USB_as_HID)
             if (filepath.endsWith(".txt")) {
                 options.push_back({"BadUSB Run", [&]() {
                                        ducky_startKb(hid_usb, false);
@@ -806,7 +789,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      key_input_from_string(plaintext);
                                                  }});
             }
-#endif
             if (filepath.endsWith(".enc")) { // encrypted files
                 options.insert(options.begin(), {"Decrypt+Show", [&]() {
                                                      String plaintext = readDecryptedFile(fs, filepath);
@@ -820,7 +802,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      // TODO: show in the text viewer
                                                  }});
             }
-#if defined(HAS_SPEAKER)
             if (isAudioFile(filepath))
                 options.insert(options.begin(), {"Play Audio", [&]() {
                                                      delay(200);
@@ -828,7 +809,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      // playAudioFile(&fs, filepath);
                                                      musicPlayerUI(&fs, filepath);
                                                  }});
-#endif
             // generate qr codes from small files (<3K)
             size_t filesize = getFileSize(fs, filepath);
             // Serial.println(filesize);

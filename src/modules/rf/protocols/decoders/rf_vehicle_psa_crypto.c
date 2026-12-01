@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "rf_vehicle_support.h"
 
 
@@ -95,4 +94,3 @@ void psa_crypto_unpack_tea_result_to_buffer(uint8_t* buffer, uint32_t v0, uint32
     buffer[9] = (uint8_t)(v1 & 0xFF);
 }
 
-#endif

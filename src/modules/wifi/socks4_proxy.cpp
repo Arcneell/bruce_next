@@ -7,7 +7,6 @@
  * Official socks4 example is a **client** (connect to proxy). We implement the server.
  * See socks4_proxy.h for links.
  */
-#ifndef LITE_VERSION
 #include "modules/wifi/socks4_proxy.h"
 #include "core/display.h"
 #include "core/wifi/wifi_common.h"
@@ -184,4 +183,3 @@ void socks4Proxy(uint16_t port) {
         Serial.println("[SOCKS4] Tunnel closed: " + clientIp + " -> " + destStr);
     }
 }
-#endif

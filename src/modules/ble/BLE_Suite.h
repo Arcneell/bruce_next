@@ -1,6 +1,5 @@
 #ifndef BLE_SUITE_H
 #define BLE_SUITE_H
-#if !defined(LITE_VERSION)
 
 // Include display header FIRST so TFT color definitions are available
 #include "core/display.h"
@@ -8,7 +7,6 @@
 #include "HFP_Exploit.h"
 #include "fastpair_crypto.h"
 #include <NimBLEDevice.h>
-#include "ble_p4_compat.h"
 #include <WString.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
@@ -625,5 +623,4 @@ void showPayloadSubMenu(NimBLEAddress target);
 void showTestingSubMenu(NimBLEAddress target);
 void executeAttackWithTargetScan(int attackIndex);
 
-#endif
 #endif

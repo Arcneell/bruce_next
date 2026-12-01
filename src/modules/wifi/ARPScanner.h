@@ -1,6 +1,5 @@
 #ifndef ARP_SCANNER_H
 #define ARP_SCANNER_H
-#if !defined(LITE_VERSION)
 #include "Arduino.h"
 #include "IPAddress.h"
 #include "modules/wifi/scan_hosts.h"
@@ -28,5 +27,4 @@ public:
     ~ARPScanner();
 };
 
-#endif // ARP_SCANNER_H
 #endif

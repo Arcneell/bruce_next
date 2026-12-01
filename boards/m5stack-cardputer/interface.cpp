@@ -130,14 +130,12 @@ void _setup_gpio() {
     bruceConfigPins.NRF24_bus = {
         (gpio_num_t)40, (gpio_num_t)39, (gpio_num_t)14, (gpio_num_t)1, (gpio_num_t)2
     }; // sck,miso,mosi,cs(ss),ce
-#if !defined(LITE_VERSION)
     bruceConfigPins.W5500_bus = {
         (gpio_num_t)40, (gpio_num_t)39, (gpio_num_t)14, (gpio_num_t)1, (gpio_num_t)2, GPIO_NUM_NC
     }; // sck,miso,mosi,cs,int,rst
     bruceConfigPins.LoRa_bus = {
         (gpio_num_t)40, (gpio_num_t)39, (gpio_num_t)14, (gpio_num_t)5, (gpio_num_t)3, (gpio_num_t)4
     }; // sck,miso,mosi,cs,rst,dio0
-#endif
     bruceConfigPins.SDCARD_bus = {
         (gpio_num_t)40, (gpio_num_t)39, (gpio_num_t)14, (gpio_num_t)12
     }; // sck,miso,mosi,cs

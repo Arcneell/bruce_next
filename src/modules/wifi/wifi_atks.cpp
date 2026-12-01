@@ -116,9 +116,7 @@ void wifi_complete_cleanup(bool wait = true) {
     esp_wifi_set_promiscuous_rx_cb(NULL);
     esp_wifi_stop();
     WiFi.disconnect(true);
-#ifndef CONFIG_IDF_TARGET_ESP32P4
     WiFi.mode(WIFI_OFF);
-#endif
     if (wait) delay(300);
 }
 
@@ -256,9 +254,7 @@ void wifi_atk_menu() {
     bool scanAtks = false;
     options = {
         {"Target Atks",     [&]() { scanAtks = true; }     },
-#ifndef LITE_VERSION
         {"Karma Attack",    [=]() { karma_setup(); }       },
-#endif
         {"Beacon SPAM",     [=]() { beaconAttack(); }      },
         {"Deauth Flood",    [=]() { deauthFloodAttack(); } },
         {"Enhanced Deauth", [=]() { enhancedDeauthMenu(); }},
@@ -400,7 +396,6 @@ ScanNets:
 }
 
 uint8_t targetBssid[6];
-#if !defined(LITE_VERSION)
 void capture_handshake(const String &tssid, const String &mac, uint8_t channel) {
     cleanlyStopWebUiForWiFiFeature();
 
@@ -646,16 +641,13 @@ void capture_handshake(const String &tssid, const String &mac, uint8_t channel) 
     delay(100);
     returnToMenu = true;
 }
-#endif
 
 void target_atk_menu(const String &tssid, const String &mac, uint8_t channel) {
 AGAIN:
     options = {
         {"Information",         [=]() { wifi_atk_info(tssid, mac, channel); }      },
         {"Deauth",              [=]() { target_atk(tssid, mac, channel); }         },
-#ifndef LITE_VERSION
         {"Capture Handshake",   [=]() { capture_handshake(tssid, mac, channel); }  },
-#endif
         {"Clone Portal",        [=]() { EvilPortal(tssid, channel, false, false); }},
         {"Deauth+Clone",        [=]() { EvilPortal(tssid, channel, true, false); } },
         {"Deauth+Clone+Verify", [=]() { EvilPortal(tssid, channel, true, true); }  },
@@ -710,7 +702,6 @@ const char Beacons[] PROGMEM = {"Mom Use This One\n"
                                 "Martin Router King\n"
                                 "John Wilkes Bluetooth\n"
                                 "Pretty Fly for a Wi-Fi\n"
-#ifndef LITE_VERSION
                                 "Bill Wi the Science Fi\n"
                                 "I Believe Wi Can Fi\n"
                                 "Tell My Wi-Fi Love Her\n"
@@ -739,7 +730,6 @@ const char Beacons[] PROGMEM = {"Mom Use This One\n"
                                 "VIRUS.EXE\n"
                                 "Virus-Infected Wi-Fi\n"
                                 "Starbucks Wi-Fi\n"
-#endif
                                 "Text 64ALL for Password\n"
                                 "Yell BRUCE for Password\n"
                                 "The Password Is 1234\n"
@@ -852,7 +842,6 @@ void beaconAttack() {
              BeaconMode = 2;
              txt = "Spamming Random";
          }                        },
-#if !defined(LITE_VERSION)
         {"Single SSID",
          [&]() {
              BeaconMode = 4;
@@ -862,7 +851,6 @@ void beaconAttack() {
              BeaconMode = 3;
              txt = "Spamming Custom";
          }},
-#endif
     };
     addOptionToMainMenu();
     // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
@@ -875,12 +863,10 @@ void beaconAttack() {
     String beaconFile = "";
     File file;
     FS *fs;
-#if !defined(LITE_VERSION)
     if (BeaconMode == 4) {
         singleSSID = keyboard("BruceBeacon", 26, "Base SSID:");
         if (singleSSID.length() == 0 || singleSSID == "\x1B") { return; }
     }
-#endif
     if (BeaconMode != 3) {
         drawMainBorderWithTitle("WiFi: Beacon SPAM");
         displayTextLine(txt);
@@ -895,7 +881,6 @@ void beaconAttack() {
             char *randoms = randomSSID();
             beaconSpamList(randoms);
         }
-#if !defined(LITE_VERSION)
         else if (BeaconMode == 4) {
             beaconSpamSingle(singleSSID);
         } else if (BeaconMode == 3) {
@@ -923,7 +908,6 @@ void beaconAttack() {
             const char *randoms = beaconFile.c_str();
             beaconSpamList(randoms);
         }
-#endif
         if (check(EscPress) || returnToMenu) {
             if (BeaconMode == 3) file.close();
             break;

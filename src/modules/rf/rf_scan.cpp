@@ -198,11 +198,7 @@ void RFScan::loop() {
 void RFScan::enable_receive() {
     // (Re)start the native RMT RX session used to capture signals.
     _rx.end();
-#if defined(BOARD_HAS_PSRAM) && !defined(LITE_VERSION)
-    if (!_rx.begin(false, 8192)) initFailed = true;
-#else
     if (!_rx.begin()) initFailed = true;
-#endif
 }
 
 void RFScan::init_freqs() {
@@ -1217,9 +1213,6 @@ String rfReceiveSignal(
         // Up to 16384 durations: the former 512-duration RAW buffer truncated long
         // ProtoPirate preambles before the payload. Failure still ends the session.
         size_t captureSymbols = raw ? 8192 : 256;
-    #if defined(BOARD_HAS_PSRAM) && !defined(LITE_VERSION)
-        captureSymbols = 8192;
-    #endif
         if (!rx.begin(true, captureSymbols)) {
             state.stop();
             return "";

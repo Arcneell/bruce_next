@@ -28,27 +28,8 @@ uint32_t dateCallback(cmd *c) {
     }
 
     serialDevice->print("Current time: ");
-#if !defined(HAS_RTC)
     serialDevice->println(rtc.getDateTime());
     // serialDevice->println(rtc.getTime("%A, %B %d %Y %H:%M:%S"));
-#else
-    _rtc.begin();
-    _rtc.GetTime(&_time);
-    _rtc.GetDate(&_date);
-    char stimeStr[100] = {0};
-    snprintf(
-        stimeStr,
-        sizeof(stimeStr),
-        "%02d %02d %04d %02d:%02d:%02d",
-        _date.Month,
-        _date.Date,
-        _date.Year,
-        _time.Hours,
-        _time.Minutes,
-        _time.Seconds
-    );
-    serialDevice->println(stimeStr);
-#endif
 
     return true;
 }
@@ -180,7 +161,6 @@ uint32_t helpCallback(cmd *c) {
     serialDevice->println("  screen brightness <0-255>     - Change the screen backlight.");
     serialDevice->println("  clock                         - Show the clock UI.");
 
-#ifdef HAS_RGB_LED
     serialDevice->println("\nRGB LED Commands:");
     serialDevice->println("  led <r/g/b> <0-255>      - Change a single channel of the RGB LED.");
     serialDevice->println("  led rgb <r> <g> <b>      - Change the RGB LED color.");
@@ -188,7 +168,6 @@ uint32_t helpCallback(cmd *c) {
     serialDevice->println("  led brightness <0-100>   - Change the RGB LED brightness.");
     serialDevice->println("  led effect <0-9>         - Change the RGB LED effect (0 = solid color).");
     serialDevice->println("  led off                  - Turn the RGB LED off.");
-#endif
 
     serialDevice->println("\nPower Management:");
     serialDevice->println("  power <off/reboot/sleep>  - General power management.");

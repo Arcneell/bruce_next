@@ -1,5 +1,4 @@
 #include "helpers.h"
-#ifndef LITE_VERSION
 #include <globals.h>
 
 bool _setupPsramFs() {
@@ -7,11 +6,7 @@ bool _setupPsramFs() {
     static bool psRamFSMounted = false;
     if (psRamFSMounted) return true; // avoid reinit
 
-#ifdef BOARD_HAS_PSRAM
-    PSRamFS.setPartitionSize(ESP.getFreePsram() / 2); // use half of psram
-#else
     PSRamFS.setPartitionSize(SAFE_STACK_BUFFER_SIZE);
-#endif
 
     if (!PSRamFS.begin()) {
         serialDevice->println("PSRamFS Mount Failed");
@@ -63,4 +58,3 @@ char *_readFileFromSerial(size_t fileSizeChar) {
     buf[bufSize] = '\0';
     return buf;
 }
-#endif

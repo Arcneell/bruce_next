@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define HONDA_V2_PROTOCOL_NAME "Honda V2"
@@ -890,4 +889,3 @@ LevelDuration rf_stream_protocol_encoder_honda_v2_yield(void* context) {
 }
 #endif
 
-#endif

@@ -124,11 +124,7 @@ void clockText(char *out, size_t n) {
         snprintf(out, n, "--:--");
         return;
     }
-#if defined(HAS_RTC)
-    struct tm t = _rtc.getTimeStruct();
-#else
     struct tm t = rtc.getTimeStruct();
-#endif
     snprintf(out, n, "%02d:%02d", t.tm_hour, t.tm_min);
 }
 

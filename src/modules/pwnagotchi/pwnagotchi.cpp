@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "../wifi/sniffer.h"
 #include "../wifi/wifi_atks.h"
 #include "core/mykeyboard.h"
@@ -351,9 +350,6 @@ void brucegotchi_start() {
     memcpy(deauth_frame, deauth_frame_default, sizeof(deauth_frame_default));
     sniffer_set_mode(SnifferMode::HandshakesOnly);
 
-#if defined(HAS_TOUCH)
-    TouchFooter();
-#endif
 
     // --- State machine ---
     BruceState s;
@@ -429,4 +425,3 @@ void brucegotchi_start() {
     clearPwngridPeers();                     // clear pwngrid peer list
     sniffer_reset_handshake_cache();         // clear handshake tracking state
 }
-#endif

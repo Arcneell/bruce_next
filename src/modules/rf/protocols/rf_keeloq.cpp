@@ -10,9 +10,7 @@
 #include "core/sd_functions.h" // getFsStorage
 #include "rf_config.h"         // RF_DEBUG, RF_DBG
 #include "rf_keeloq_mfcodes_data.h"
-#if !defined(LITE_VERSION)
 #include "rf_stream.h" // engine keystore primitives (add_key/clear_keys)
-#endif
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <cstdlib>
@@ -106,7 +104,6 @@ FS *keeloq_mfcodes_fs() {
     return fs; // may be nullptr
 }
 
-#if !defined(LITE_VERSION)
 void keeloq_engine_keystore_load() {
     // One pass through the existing KeeLoq reader (/mfcodes or the embedded
     // blob), copied into the engine keystore. No second parser, no second
@@ -119,7 +116,6 @@ void keeloq_engine_keystore_load() {
 }
 
 void keeloq_engine_keystore_free() { rf_stream_keystore_clear_keys(); }
-#endif
 
 uint32_t keeloq_build_hop(const String &mf_name, uint8_t btn, uint32_t serial, uint16_t cnt) {
     const uint32_t b = (uint32_t)btn << 28;

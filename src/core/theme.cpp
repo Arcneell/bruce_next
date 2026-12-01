@@ -93,7 +93,6 @@ bool BruceTheme::openThemeFile(FS *fs, String filepath, bool overwriteConfigSett
         if (!_th["bgColor"].isNull()) { _bgColor = strtoul(_th["bgColor"], nullptr, 16); }
         _setUiColor(_priColor, &_secColor, &_bgColor);
 
-#ifdef HAS_RGB_LED
         if (!_th["ledBright"].isNull()) { bruceConfig.ledBright = _th["ledBright"].as<int>(); }
         if (!_th["ledColor"].isNull()) { bruceConfig.ledColor = strtoul(_th["ledColor"], nullptr, 16); }
         if (!_th["ledEffect"].isNull()) { bruceConfig.ledEffect = _th["ledEffect"].as<int>(); }
@@ -102,7 +101,6 @@ bool BruceTheme::openThemeFile(FS *fs, String filepath, bool overwriteConfigSett
             bruceConfig.ledEffectDirection = _th["ledEffectDirection"].as<int>();
         }
         ledSetup();
-#endif
     }
 
     if (fs == &LittleFS) theme.fs = 1;

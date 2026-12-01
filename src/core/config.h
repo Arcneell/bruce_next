@@ -58,7 +58,6 @@ public:
     int instantBoot = 0;
     String keyboardLang = "QWERTY"; // "QWERTY" | "AZERTY" | "QWERTZ"
 
-#ifdef HAS_RGB_LED
     // Led
     int ledBright = 50;
     uint32_t ledColor = 0x960064;
@@ -66,7 +65,6 @@ public:
     int ledEffect = 0;
     int ledEffectSpeed = 5;
     int ledEffectDirection = 1;
-#endif
 
     // Wifi
     Credential webUI = {"admin", "bruce"};
@@ -152,7 +150,6 @@ public:
     void setWifiAtStartup(int value);
     void validateWifiAtStartupValue();
 
-#ifdef HAS_RGB_LED
     // Led
     void setLedBright(int value);
     void validateLedBrightValue();
@@ -166,7 +163,6 @@ public:
     void validateLedEffectSpeedValue();
     void setLedEffectDirection(int value);
     void validateLedEffectDirectionValue();
-#endif
 
     // Wifi
     void setWebUICreds(const String &usr, const String &pwd);

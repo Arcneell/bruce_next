@@ -1,7 +1,5 @@
-#if !defined(LITE_VERSION)
 #include "ble_api.hpp"
 #include <NimBLEDevice.h>
-#include "modules/ble/ble_p4_compat.h"
 #include <core/USBSerial/USBSerial.h>
 #include <globals.h>
 
@@ -36,7 +34,6 @@ void BLE_API::setup() {
     // default and every notification was capped much lower than it had to be.
     NimBLEDevice::setMTU(517);
 
-#if !defined(CONFIG_IDF_TARGET_ESP32)
     // LE 2M PHY roughly doubles the raw throughput. The original ESP32 is BLE 4.2
     // and has no 2M radio, so only offer it where the controller supports it; the
     // peer keeps 1M if it does not.
@@ -44,7 +41,6 @@ void BLE_API::setup() {
         BLE_GAP_LE_PHY_1M_MASK | BLE_GAP_LE_PHY_2M_MASK,
         BLE_GAP_LE_PHY_1M_MASK | BLE_GAP_LE_PHY_2M_MASK
     );
-#endif
 
     pServer = NimBLEDevice::createServer();
     pServer->advertiseOnDisconnect(true);
@@ -77,4 +73,3 @@ void BLE_API::end() {
     BLEDevice::deinit();
     serialDevice = &USBserial;
 }
-#endif

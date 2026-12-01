@@ -4,7 +4,6 @@
  * @version 0.1
  * @date 2025-05-15
  */
-#if !defined(LITE_VERSION)
 #include "ARPSpoofer.h"
 #include "Arduino.h"
 #include "core/display.h"
@@ -179,4 +178,3 @@ void ARPSpoofer::sendARPPacket(
         pcapFile.flush();
     }
 }
-#endif

@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "LoRaRF.h"
 #include "WString.h"
 #include "core/bus_HAL.h"
@@ -492,4 +491,3 @@ void chfreq() {
     serializeJson(doc, file);
     file.close();
 }
-#endif

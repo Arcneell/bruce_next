@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define SUBGHZ_PROTOCOL_STAR_LINE_NAME "Star Line"
@@ -939,4 +938,3 @@ void rf_stream_protocol_decoder_star_line_get_string(void* context, RfText* outp
         instance->manufacture_name);
 }
 
-#endif

@@ -1,6 +1,5 @@
 #ifndef BLE_API_HPP
 #define BLE_API_HPP
-#if !defined(LITE_VERSION)
 #include "services/BLESerialService.h"
 #include "services/BatteryService.hpp"
 
@@ -17,5 +16,4 @@ private:
     BatteryService battery_service;
     BLESerialService serial_service;
 };
-#endif
 #endif // BLE_API_HPP

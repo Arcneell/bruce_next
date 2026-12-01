@@ -25,17 +25,6 @@
 #include <vector>
 extern io_expander ioExpander;
 
-#if defined(HAS_RTC)
-#if defined(HAS_RTC_PCF85063A)
-#include "../lib/RTC/pcf85063_RTC.h"
-extern pcf85063_RTC _rtc;
-#else
-#include "../lib/RTC/cplus_RTC.h"
-extern cplus_RTC _rtc;
-#endif
-extern RTC_TimeTypeDef _time;
-extern RTC_DateTypeDef _date;
-#endif
 
 // Declaração dos objetos TFT
 #include <DisplayDrivers.h>
@@ -214,21 +203,11 @@ extern volatile uint8_t menuOptionType; // updates when drawing loopoptions, to 
 
 extern String menuOptionLabel;
 
-#ifdef HAS_ENCODER_LED
-extern volatile int EncoderLedChange;
-#endif
 
 // Net pending rotary encoder steps, independent from NextPress/PrevPress,
 // so a consumer can apply a whole backlog at once instead of one per redraw.
 extern volatile int32_t RotaryNetSteps;
 
-#ifdef HAS_ENCODER
-static inline int32_t drainRotarySteps() {
-    int32_t steps = RotaryNetSteps;
-    RotaryNetSteps -= steps;
-    return steps;
-}
-#endif
 
 extern TaskHandle_t xHandle;
 
@@ -241,19 +220,6 @@ void inputUnlock();
 
 extern inline bool check(volatile bool &btn, bool resetButtonStatus = true) {
     if (!btn) return false;
-#ifdef HAS_ENCODER
-    // NextPress/PrevPress here are rotary-encoder-derived, not raw mechanical
-    // button reads -- the encoder's own quadrature decode already rejects
-    // bounce, so they need no extra handling.
-    if (&btn == &NextPress || &btn == &PrevPress) {
-        if (resetButtonStatus) {
-            btn = false;
-            AnyKeyPress = false;
-            SerialCmdPress = false;
-        }
-        return true;
-    }
-#endif
     inputLock();
     if (resetButtonStatus) {
         btn = false;
