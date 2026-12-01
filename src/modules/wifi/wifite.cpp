@@ -117,6 +117,7 @@ class App {
             if(!t.wps) {displayError("WPS not advertised by this AP",true);continue;}
             String pin="12345670";
             if(a==3) {pin=num_keyboard(pin,8,"WPS PIN (8 digits)");
+                if(pin=="\x1B") continue; // cancelled
                 if(pin.length()!=8 || !std::all_of(pin.begin(),pin.end(),[](char c){return c>='0'&&c<='9';})) {displayError("Enter exactly 8 digits",true);continue;} }
             const WifiteMode modes[]={WifiteAuto,WifitePixie,WifiteBruteforce,WifiteVerifyPin};
             if(start(modes[a],&t,pin.c_str())) terminal();

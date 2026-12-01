@@ -680,6 +680,7 @@ void setEvilGatewayIp() {
          bruceConfig.evilPortalGatewayIp == "192.168.4.1"},
         {"Custom", [=]() {
              String ip = num_keyboard("", 15, "Gateway Addr");
+             if (ip == "\x1B") return; // cancelled: keep the current address
              bruceConfig.setEvilGatewayIp(ip);
          }},
     };
@@ -1092,7 +1093,8 @@ void setIrTxRepeats() {
              // up to 99 repeats
              String rpt =
                  num_keyboard(String(bruceConfigPins.irTxRepeats), 2, "Nbr of Repeats (+ 1 initial)");
-             chRpts = static_cast<uint8_t>(rpt.toInt());
+             // cancelled: keep the current count
+             chRpts = rpt == "\x1B" ? bruceConfigPins.irTxRepeats : static_cast<uint8_t>(rpt.toInt());
          }                       },
     };
     addOptionToMainMenu();

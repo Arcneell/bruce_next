@@ -77,6 +77,10 @@ constexpr uint32_t kHeaderMs = 10000; // header refresh (battery)
 constexpr uint32_t kFrameMs = 33;     // ~30 fps while something moves
 constexpr uint32_t kIdleMs = 10;      // key polling at rest, nothing is drawn
 
+// True on the UI (loop) task, the only one allowed to use the Frame: dialogs raised from another task
+// (serial commands, WebUI) draw nothing.
+bool onUiTask();
+
 // Clock minute, to refresh the header when it changes.
 long clockMinute();
 

@@ -67,13 +67,6 @@ constexpr uint16_t kInfo = ocho::rgb565(0x5ef2ff);
 
 int widthM(const std::string &s) { return textWidth(Font::M, s); }
 
-// Frame is a UI (loop) task object: messages raised from another task (serial commands, WebUI) are
-// only logged.
-bool onUiTask() {
-    const char *name = pcTaskGetName(nullptr);
-    return name && strcmp(name, "loopTask") == 0;
-}
-
 // The last progress image is on screen (progress() then only redraws the bar).
 bool gProgressShown = false;
 
@@ -366,7 +359,7 @@ Tone toneForLegacyColor(uint16_t bg) {
 }
 
 void toast(Tone tone, const String &txt, bool waitKey) {
-    if (!onUiTask()) return; // the caller has logged the message
+    if (!menu::onUiTask()) return; // the caller has logged the message
     const uint32_t t0 = millis();
     gProgressShown = false;
     ToastScene s = makeToast(tone, txt, waitKey);
@@ -381,7 +374,7 @@ void toast(Tone tone, const String &txt, bool waitKey) {
 }
 
 void notice(Tone tone, const String &txt) {
-    if (!onUiTask()) return;
+    if (!menu::onUiTask()) return;
     gProgressShown = false;
     ToastScene s = makeToast(tone, txt, false);
     if (!present(s, Rect{kToastX, kToastY, kToastW, kToastH}, false, toastScene))
@@ -404,7 +397,7 @@ int8_t choice(const char *msg, const char *l, const char *c, const char *r, uint
     const int count = static_cast<int>(s.labels.size());
 
     Serial.printf("[ui] choix: %s\n", msg ? msg : "");
-    const bool ui = onUiTask();
+    const bool ui = menu::onUiTask();
     gProgressShown = false;
     bool shown = ui && present(s, Rect{kChoiceX, s.cardY, kChoiceW, s.cardH}, true, choiceScene);
     if (ui && !shown) Serial.println("[ui] choix sans écran (mémoire insuffisante)");
@@ -433,14 +426,14 @@ int8_t choice(const char *msg, const char *l, const char *c, const char *r, uint
         }
         vTaskDelay(pdMS_TO_TICKS(menu::kIdleMs));
     }
-    Frame::get().releaseBuffers();
+    if (ui) Frame::get().releaseBuffers();
     flushInput();
     Serial.printf("[ui] choix -> %d\n", result);
     return result;
 }
 
 void progress(int done, size_t total, const String &msg) {
-    if (!onUiTask()) return;
+    if (!menu::onUiTask()) return;
     static std::string lastMsg;
     static size_t lastTotal = 0;
     static int lastDone = 0, lastPct = -1;

@@ -100,7 +100,8 @@ struct TextInputView {
 // Draws the view: the whole screen on the first call, then only what changed. Logs once when no
 // sprite can be allocated.
 void drawTextInput(const TextInputView &);
-// Leaves the text input: releases the Frame sprite and blanks the screen (as the legacy keyboard did).
+// Leaves the text input: drops pending key presses (the closing Esc / Enter does not reach the caller),
+// blanks the screen (as the legacy keyboard did) and releases the Frame sprite.
 void closeTextInput();
 
 enum class KeySet : uint8_t { Text, Hex, Number };

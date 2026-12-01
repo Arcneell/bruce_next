@@ -13,6 +13,7 @@
 
 #include "core/mykeyboard.h"
 #include "menu_common.h"
+#include "shell.h"
 #include "widgets.h"
 
 namespace ui {
@@ -176,6 +177,7 @@ void scene(Canvas &c, const TextInputView &v) {
 } // namespace
 
 void drawTextInput(const TextInputView &v) {
+    if (!menu::onUiTask()) return;
     const std::string text = v.text ? v.text->c_str() : "";
     const std::string title = v.title ? v.title : "";
     std::vector<Rect> areas;
@@ -234,13 +236,16 @@ void drawTextInput(const TextInputView &v) {
 }
 
 void closeTextInput() {
+    // The key that closed the input (Esc, Enter, OK) must not reach the caller: a menu would act on it.
+    flushInput();
+    gShown = Shown{};
+    gLoggedNoScreen = false;
+    if (!menu::onUiTask()) return;
     const uint16_t bg = bruceConfig.bgColor;
     Frame::get().render([bg](Canvas &c) {
         fillRoundRectEx(c, 0, 0, kScreenW, kScreenH, {0, 0, 0, 0}, bg, bg);
     });
     Frame::get().releaseBuffers();
-    gShown = Shown{};
-    gLoggedNoScreen = false;
     forgetProgress();
 }
 

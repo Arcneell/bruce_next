@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <ctime>
 #include <functional>
 #include <globals.h>
@@ -153,6 +154,11 @@ int takeForced(const std::vector<Option> &opts) {
     forceMenuOption = -1;
     if (forced >= static_cast<int>(opts.size()) || !opts[forced].enabled) return -1;
     return forced;
+}
+
+bool onUiTask() {
+    const char *name = pcTaskGetName(nullptr);
+    return name && strcmp(name, "loopTask") == 0;
 }
 
 long clockMinute() { return static_cast<long>(time(nullptr) / 60); }
