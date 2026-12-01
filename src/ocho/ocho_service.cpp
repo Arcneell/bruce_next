@@ -37,7 +37,7 @@ bool g_capShown = false;
 
 uint32_t nowEpoch() { return (uint32_t)time(nullptr); }
 
-bool save() {
+bool writeState() {
     std::string s = ocho::serialize(g_state);
     File f = LittleFS.open(kTmp, FILE_WRITE);
     if (!f) return false;
@@ -51,8 +51,18 @@ bool save() {
         LittleFS.remove(kPath);
         if (!LittleFS.rename(kTmp, kPath)) return false;
     }
-    g_dirty = false;
+    return true;
+}
+
+// The throttle timestamp is taken before the attempt: a failing LittleFS is retried once per
+// interval (with one log line), never on every update().
+bool save() {
     g_lastSaveMs = millis();
+    if (!writeState()) {
+        Serial.println("[ocho] save failed");
+        return false;
+    }
+    g_dirty = false;
     return true;
 }
 
@@ -119,9 +129,11 @@ void update() {
 
     ocho::State before = g_state;
     ocho::tick(g_state, epoch, g_trusted, dS);
+    // idleUptimeS grows every second: only an hour boundary is worth a write (a lost partial hour
+    // on a reset is harmless), otherwise /ocho.txt would be rewritten every save interval.
     if (g_state.mood != before.mood || g_state.moodAtLast != before.moodAtLast ||
         g_state.lastActive != before.lastActive || g_state.lastTrusted != before.lastTrusted ||
-        g_state.idleUptimeS != before.idleUptimeS)
+        before.idleUptimeS / 3600 != g_state.idleUptimeS / 3600)
         g_dirty = true;
 
     ocho::Plug pl[6];

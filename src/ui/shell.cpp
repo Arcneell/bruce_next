@@ -116,6 +116,9 @@ void launchTool(ToolId id) {
     returnToMenu = false;
     tft.fillScreen(bruceConfig.bgColor);
     tool(id).menu->optionsMenu();
+    // XP earned inside the tool is applied and saved right away, not up to a minute later.
+    ocho_svc::update();
+    ocho_svc::flush();
     setCurrentTool(ToolId::Settings); // no tool context outside the tool
     returnToMenu = false;
     flushInput();
