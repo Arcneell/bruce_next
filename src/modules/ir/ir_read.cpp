@@ -290,6 +290,7 @@ void IrRead::emulate_signal() {
             code.data = _captured_raw_signal;
         }
     }
+    IrAwardBatch awardBatch; // RC5/RC6 re-send below counts as the same emulate
     sendIRCommand(&code);
     if (code.type == "parsed" &&
         (code.protocol == "RC5" || code.protocol == "RC5X" || code.protocol == "RC6")) {

@@ -73,8 +73,20 @@ void selectRecentIrMenu() {
     return;
 }
 
-// While txIrFile() spams a whole file, only the file counts as one IrSend (not each code in it).
+// While an IrAwardBatch is alive, sends are only counted; the batch awards one IrSend on exit if any
+// code really transmitted (a whole file, or an emulate that re-sends).
 static bool irBatchSending = false;
+static int irBatchOk = 0;
+
+IrAwardBatch::IrAwardBatch() {
+    irBatchSending = true;
+    irBatchOk = 0;
+}
+
+IrAwardBatch::~IrAwardBatch() {
+    irBatchSending = false;
+    if (irBatchOk > 0) ocho_svc::award(ocho::Event::IrSend);
+}
 
 bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
     // SPAM all codes of the file
@@ -94,6 +106,7 @@ bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
         return false;
     }
     Serial.println("Opened database file.");
+    IrAwardBatch awardBatch; // one IrSend for the whole file (counts real sends only), on every exit path
 
     bool endingEarly = false;
     int codes_sent = 0;
@@ -218,8 +231,6 @@ bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
     Serial.println("closed");
     Serial.println("EXTRA finished");
 
-    irBatchSending = false;
-    if (codes_sent > 0) ocho_svc::award(ocho::Event::IrSend); // one per file transmission
     resetCodesArray();
     digitalWrite(bruceConfigPins.irTx, LED_OFF);
     return true;
@@ -321,7 +332,8 @@ void sendIRCommand(IRCode *code, bool hideDefaultUI) {
     )
         sendDecodedCommand(code->protocol, code->data, code->bits, hideDefaultUI);
     else return; // nothing was transmitted
-    if (!irBatchSending) ocho_svc::award(ocho::Event::IrSend); // one per user-initiated send
+    if (irBatchSending) irBatchOk++;
+    else ocho_svc::award(ocho::Event::IrSend); // one per user-initiated send
 }
 
 void sendNECCommand(String address, String command, bool hideDefaultUI) {
