@@ -30,12 +30,7 @@ Frame &Frame::get() {
     return frame;
 }
 
-bool Frame::ensure(bool dialog) {
-    if (parked_) {
-        parked_ = false;
-        if (dialog && millis() - parkedAt_ < kParkMs) return true; // the kept band (mode_ == 2)
-        releaseBuffers();
-    }
+bool Frame::ensure() {
     if (mode_ != 0) return true;
     if (!spr_) {
         spr_ = new TFT_eSprite(tft.native());
@@ -71,16 +66,16 @@ bool Frame::ensure(bool dialog) {
     return true;
 }
 
-bool Frame::render(const std::function<void(Canvas &)> &scene, bool dialog) {
-    return render(scene, Rect{0, 0, kScreenW, kScreenH}, dialog);
+bool Frame::render(const std::function<void(Canvas &)> &scene) {
+    return render(scene, Rect{0, 0, kScreenW, kScreenH});
 }
 
-bool Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area, bool dialog) {
+bool Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area) {
     // Clip the area to the screen.
     const int x0 = std::max(area.x, 0), y0 = std::max(area.y, 0);
     const int x1 = std::min(area.x + area.w, kScreenW), y1 = std::min(area.y + area.h, kScreenH);
     if (x0 >= x1 || y0 >= y1) return true;
-    if (!ensure(dialog)) return false;
+    if (!ensure()) return false;
     const bool full = x0 == 0 && x1 == kScreenW;
     // Full screen sprite: one pass. Bands: as many passes as needed, each band starting where the
     // previous one ended (a whole-screen render gives the 0 / 45 / 90 bands).
@@ -101,21 +96,12 @@ bool Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area,
 }
 
 void Frame::releaseBuffers() {
-    parked_ = false;
     if (!spr_) return;
     spr_->unloadFont();
     spr_->deleteSprite();
     mode_ = 0;
 }
 
-void Frame::park() {
-    if (mode_ == 2 && heap_caps_get_free_size(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL) >= kParkMinFree) {
-        parked_ = true;
-        parkedAt_ = millis();
-        return;
-    }
-    releaseBuffers();
-}
 
 bool Frame::bandMode() const { return mode_ == 2; }
 

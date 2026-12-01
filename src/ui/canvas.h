@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <ocho_color.h>
@@ -62,39 +61,26 @@ inline void blendAt(const Canvas &c, int x, int y, uint16_t color, uint8_t a) {
 // heap is short), replaying the scene once per band. A scene must therefore draw the same picture each
 // time it is called within one render(): compute animation state before render(), not inside the scene.
 // Call only from the UI (loop) task.
-//
-// Dialog sequences inside a tool (a progress bar or a status notice refreshed in a loop) would
-// allocate and free the band on every call. Such a dialog renders with `dialog` = true and then calls
-// park() instead of releaseBuffers(): a band sprite is kept (a full-screen sprite never is) while the
-// heap stays comfortable, and is reused by the next dialog render made within kParkMs. Any other
-// render(), a dialog render after kParkMs, or releaseBuffers() frees it first, so menus and screens
-// always start from a fresh allocation (full screen again once the tool has returned its RAM).
 class Frame {
 public:
-    static constexpr uint32_t kParkMs = 2000;         // a parked band older than this is not reused
-    static constexpr size_t kParkMinFree = 48 * 1024; // free internal heap required to keep a band
-
     static Frame &get();
     // Draws + pushes, no flicker. False when no sprite could be allocated (nothing drawn: the heap is
     // too short even for a 240x15 band).
-    bool render(const std::function<void(Canvas &)> &scene, bool dialog = false);
+    bool render(const std::function<void(Canvas &)> &scene);
     // Partial render: only `area` is redrawn and pushed, the rest of the screen keeps its pixels. The
     // scene may draw anything; drawing outside `area` is clipped away.
-    bool render(const std::function<void(Canvas &)> &scene, const Rect &area, bool dialog = false);
+    bool render(const std::function<void(Canvas &)> &scene, const Rect &area);
     void releaseBuffers(); // frees the sprite before a tool runs
-    void park();           // end of one dialog call: keeps a band for the next one (see above)
     bool bandMode() const;
 
 private:
     Frame() = default;
-    bool ensure(bool dialog);
+    bool ensure();
 
     TFT_eSprite *spr_ = nullptr;
     int mode_ = 0;         // 0 none, 1 full screen, 2 bands
     int bandH_ = kScreenH; // rows per render pass
     int logged_ = -1;      // last band height written to the log (0 = none; logged once per change)
-    bool parked_ = false;  // a band kept by park(), not in use
-    uint32_t parkedAt_ = 0;
 };
 
 } // namespace ui

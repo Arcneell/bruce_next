@@ -171,9 +171,9 @@ ToastScene makeToast(Tone tone, const String &txt, bool hint) {
 template <typename Scene>
 bool present(Scene &s, const Rect &card, bool animate, void (*sceneFn)(Canvas &, const Scene &)) {
     auto draw = [&](Canvas &c) { sceneFn(c, s); };
-    if (!animate) { // notice(): may reuse the band parked by the previous dialog call
+    if (!animate) {
         s.dy = 0;
-        return Frame::get().render(draw, true);
+        return Frame::get().render(draw);
     }
     static bool logged = false; // one-time timing log (hardware check)
     const uint32_t t0 = millis();
@@ -379,7 +379,7 @@ void notice(Tone tone, const String &txt) {
     ToastScene s = makeToast(tone, txt, false);
     if (!present(s, Rect{kToastX, kToastY, kToastW, kToastH}, false, toastScene))
         Serial.println("[ui] message sans écran (mémoire insuffisante): " + txt);
-    Frame::get().park(); // tools refresh notices in loops: keep the band for the next call
+    Frame::get().releaseBuffers();
 }
 
 int8_t choice(const char *msg, const char *l, const char *c, const char *r, uint16_t accent) {
@@ -450,10 +450,8 @@ void progress(int done, size_t total, const String &msg) {
     s.lines = ocho::messageLines(ocho::displayUtf8(text), kScreenW - 24, kProgressLines, widthM);
     s.pct = pct;
     auto draw = [&](Canvas &c) { progressScene(c, s); };
-    const bool ok = full ? Frame::get().render(draw, true) : Frame::get().render(draw, kProgressArea, true);
-    // Keep the band for the next step of the bar; 100 % ends the sequence.
-    if (pct >= 100) Frame::get().releaseBuffers();
-    else Frame::get().park();
+    const bool ok = full ? Frame::get().render(draw) : Frame::get().render(draw, kProgressArea);
+    Frame::get().releaseBuffers();
     if (!ok && (full || pct == 100))
         Serial.printf("[ui] progression sans écran: %s %d %%\n", text.c_str(), pct);
     gProgressShown = ok;
