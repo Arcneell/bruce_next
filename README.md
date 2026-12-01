@@ -1,4 +1,4 @@
-# 🐙 bruce_next — Ocho pour Cardputer ADV
+# 🐙 Ocho — firmware pour Cardputer ADV
 
 Firmware offensif pour le **M5Stack Cardputer ADV**, avec une interface entièrement repensée autour d'**Ocho**, une pieuvre « Ombre » façon tamagotchi qui vit sur l'écran d'accueil et grandit à mesure que vous utilisez l'appareil.
 
@@ -70,8 +70,8 @@ python -m esptool --chip esp32s3 --port COM4 --baud 921600 write-flash 0x0 Bruce
 Le plus simple est de passer par Docker, qui embarque PlatformIO :
 
 ```sh
-git clone --recursive https://github.com/Arcneell/bruce_next
-cd bruce_next
+git clone --recursive https://github.com/Arcneell/ocho
+cd ocho
 docker compose run --rm platformio_build pio run -e m5stack-cardputer
 ```
 

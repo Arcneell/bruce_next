@@ -8,8 +8,20 @@ concurrency:
 on:
   pull_request:
     branches: [main]
+    paths-ignore: # documentation-only changes do not need a firmware build
+      - "**.md"
+      - "docs/**"
+      - "media/**"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
   push:
     branches: [main]
+    paths-ignore: # documentation-only changes do not need a firmware build
+      - "**.md"
+      - "docs/**"
+      - "media/**"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
 
 jobs:
