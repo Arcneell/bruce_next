@@ -14,6 +14,7 @@
 #include "core/settings.h"
 #include "custom_ir.h"
 #include "ir_utils.h"
+#include "ocho/ocho_service.h"
 #include <IRrecv.h>
 #include <IRutils.h>
 #include <globals.h>
@@ -289,6 +290,7 @@ void IrRead::emulate_signal() {
             code.data = _captured_raw_signal;
         }
     }
+    IrAwardBatch awardBatch; // RC5/RC6 re-send below counts as the same emulate
     sendIRCommand(&code);
     if (code.type == "parsed" &&
         (code.protocol == "RC5" || code.protocol == "RC5X" || code.protocol == "RC6")) {
@@ -312,6 +314,7 @@ void IrRead::save_signal() {
         append_to_file_str(quickButtons[button_pos]);
     }
     signals_read++;
+    ocho_svc::award(ocho::Event::IrCapture); // one per signal stored
     if (quickloop) button_pos++;
     discard_signal();
     delay(100);

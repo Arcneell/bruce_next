@@ -3,11 +3,7 @@
 #include "core/wifi/wifi_common.h"
 #include "current_year.h"
 #include "display.h"
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-#include "modules/bjs_interpreter/interpreter.h"
-#endif
 #include "modules/ble_api/ble_api.hpp"
-#include "modules/others/qrcode_menu.h"
 #include "modules/rf/rf_utils.h" // for initRfModule
 #include "mykeyboard.h"
 #include "powerSave.h"
@@ -15,6 +11,7 @@
 #include "settingsColor.h"
 #include "utils.h"
 #include <ELECHOUSE_CC1101_SRC_DRV.h>
+#include "ocho/ocho_service.h"
 #include <globals.h>
 #include <nvs.h>
 #if defined(HAS_RESISTIVE_TOUCH)
@@ -76,8 +73,10 @@ int gsetRotation(bool set) {
 #endif
     };
     addOptionToMainMenu();
-    if (set) loopOptions(options);
-    else result = getRot;
+    // Esc (-1) keeps the current rotation (the hidden "Main Menu" option is not run on Esc).
+    if (set) {
+        if (loopOptions(options) < 0) result = getRot;
+    } else result = getRot;
 
     if (result > 3 || result < 0) {
         result = ROTATION;
@@ -327,24 +326,6 @@ void setUIColor() {
         int selectedOption = loopOptions(options, idx);
         if (selectedOption == -1 || selectedOption == options.size() - 1) return;
     }
-}
-
-/*********************************************************************
-**  Function: setMainMenuStyleMenu
-**  Choose how the main menu presents the modules
-**********************************************************************/
-void setMainMenuStyleMenu() {
-    options = {
-        {"Carousel",
-         []() { bruceConfig.setMainMenuStyle(MAIN_MENU_CAROUSEL); },
-         bruceConfig.mainMenuStyle == MAIN_MENU_CAROUSEL},
-        {"Grid",
-         []() { bruceConfig.setMainMenuStyle(MAIN_MENU_GRID); },
-         bruceConfig.mainMenuStyle == MAIN_MENU_GRID    },
-    };
-    addOptionToMainMenu();
-
-    loopOptions(options, bruceConfig.mainMenuStyle);
 }
 
 uint16_t alterOneColorChannel565(uint16_t color, int newR, int newG, int newB) {
@@ -699,6 +680,7 @@ void setEvilGatewayIp() {
          bruceConfig.evilPortalGatewayIp == "192.168.4.1"},
         {"Custom", [=]() {
              String ip = num_keyboard("", 15, "Gateway Addr");
+             if (ip == "\x1B") return; // cancelled: keep the current address
              bruceConfig.setEvilGatewayIp(ip);
          }},
     };
@@ -750,8 +732,6 @@ void setRFModuleMenu() {
         }
         // else display an error
         displayError("CC1101 not found", true);
-        if (presetIdx >= 0 && bruceConfigPins.CC1101_presets[presetIdx].wiringQrUrl)
-            qrcode_display(bruceConfigPins.CC1101_presets[presetIdx].wiringQrUrl);
         while (!check(AnyKeyPress)) vTaskDelay(50 / portTICK_PERIOD_MS);
     }
     // fallback to "M5 RF433T/R" on errors
@@ -777,62 +757,6 @@ void setRFFreqMenu() {
     displayError("Invalid frequency");
     bruceConfigPins.setRfFreq(433.92); // reset to default
     delay(1000);
-}
-
-/*********************************************************************
-**  Function: setRFIDModuleMenu
-**  Handles Menu to set the RFID module in use
-**********************************************************************/
-void setRFIDModuleMenu() {
-    options = {
-        {"M5 RFID2",
-         [=]() { bruceConfigPins.setRfidModule(M5_RFID2_MODULE); },
-         bruceConfigPins.rfidModule == M5_RFID2_MODULE                            },
-#ifdef M5STICK
-        {"PN532 I2C G33",
-         [=]() { bruceConfigPins.setRfidModule(PN532_I2C_MODULE); },
-         bruceConfigPins.rfidModule == PN532_I2C_MODULE                           },
-        {"PN532 I2C G36",
-         [=]() { bruceConfigPins.setRfidModule(PN532_I2C_SPI_MODULE); },
-         bruceConfigPins.rfidModule == PN532_I2C_SPI_MODULE                       },
-#else
-        {"PN532 on I2C",
-         [=]() { bruceConfigPins.setRfidModule(PN532_I2C_MODULE); },
-         bruceConfigPins.rfidModule == PN532_I2C_MODULE},
-#endif
-        {"PN532 on SPI",
-         [=]() { bruceConfigPins.setRfidModule(PN532_SPI_MODULE); },
-         bruceConfigPins.rfidModule == PN532_SPI_MODULE                           },
-        {"RC522 on SPI",
-         [=]() { bruceConfigPins.setRfidModule(RC522_SPI_MODULE); },
-         bruceConfigPins.rfidModule == RC522_SPI_MODULE                           },
-#if !defined(LITE_VERSION)
-        {"ST25R3916 SPI",
-         [=]() { bruceConfigPins.setRfidModule(ST25R3916_SPI_MODULE); },
-         bruceConfigPins.rfidModule == ST25R3916_SPI_MODULE                       },
-        {"ST25R3916 I2C",
-         [=]() { bruceConfigPins.setRfidModule(ST25R3916_I2C_MODULE); },
-         bruceConfigPins.rfidModule == ST25R3916_I2C_MODULE                       },
-#ifdef CAP_NFC_SS_PIN
-        // M5Stack Cap CC1101: its NFC half is an ST25R3916 on the default SPI port.
-        // https://docs.m5stack.com/en/cap/Cap_CC1101
-        {"CC1101 M5 Cap",
-         [=]() {
-             bruceConfigPins.setSR25RPins(
-                 {(gpio_num_t)CAP_NFC_SCK_PIN,
-                  (gpio_num_t)CAP_NFC_MISO_PIN,
-                  (gpio_num_t)CAP_NFC_MOSI_PIN,
-                  (gpio_num_t)CAP_NFC_SS_PIN,
-                  (gpio_num_t)CAP_NFC_IRQ_PIN,
-                  GPIO_NUM_NC}
-             );
-             bruceConfigPins.setRfidModule(ST25R3916_SPI_MODULE);
-         },                                                              bruceConfigPins.rfidModule == ST25R3916_SPI_MODULE &&
-             bruceConfigPins.ST25R_bus.cs == (gpio_num_t)CAP_NFC_SS_PIN},
-#endif
-#endif
-    };
-    loopOptions(options, bruceConfigPins.rfidModule);
 }
 
 /*********************************************************************
@@ -880,9 +804,10 @@ void setClock() {
     };
 
     addOptionToMainMenu();
-    loopOptions(options);
+    const int choice = loopOptions(options);
 
-    if (returnToMenu) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (returnToMenu || choice < 0) return;
 
     if (bruceConfig.automaticTimeUpdateViaNTP) {
         if (!wifiConnected) wifiConnectMenu();
@@ -1027,6 +952,7 @@ void setClock() {
         settimeofday(&tv, nullptr);
 #endif
         clock_set = true;
+        ocho_svc::setTimeTrusted(); // manually set by the user
     }
 }
 
@@ -1098,7 +1024,7 @@ void runClockLoop(bool showMenuHint) {
         if (check(SelPress)) {
             tft.fillScreen(bruceConfig.bgColor);
             if (showMenuHint) {
-                // Exits the loop to return to the caller (ClockMenu)
+                // Exits the loop to return to the caller (clock screen)
                 break;
             } else {
                 // Original behavior
@@ -1167,14 +1093,16 @@ void setIrTxRepeats() {
              // up to 99 repeats
              String rpt =
                  num_keyboard(String(bruceConfigPins.irTxRepeats), 2, "Nbr of Repeats (+ 1 initial)");
-             chRpts = static_cast<uint8_t>(rpt.toInt());
+             // cancelled: keep the current count
+             chRpts = rpt == "\x1B" ? bruceConfigPins.irTxRepeats : static_cast<uint8_t>(rpt.toInt());
          }                       },
     };
     addOptionToMainMenu();
 
-    loopOptions(options);
+    const int choice = loopOptions(options);
 
-    if (returnToMenu) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (returnToMenu || choice < 0) return;
 
     bruceConfigPins.setIrTxRepeats(chRpts);
 }
@@ -1310,12 +1238,6 @@ void setStartupApp() {
 
         options.push_back({appName.c_str(), [=]() {
                                bruceConfig.setStartupApp(appName);
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-                               if (appName == "JS Interpreter") {
-                                   options = getScriptsOptionsList("", true);
-                                   loopOptions(options, MENU_TYPE_SUBMENU, "Startup Script");
-                               }
-#endif
                            }});
     }
 
@@ -1562,8 +1484,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1583,8 +1506,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.sck = sel;
         else if (opt == 2) points.miso = sel;
         else if (opt == 3) points.mosi = sel;
@@ -1613,8 +1537,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1630,8 +1555,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.rx = sel;
         else if (opt == 2) points.tx = sel;
         changed = true;
@@ -1665,8 +1591,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1682,8 +1609,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.sda = sel;
         else if (opt == 2) points.scl = sel;
         changed = true;
@@ -1710,8 +1638,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1729,8 +1658,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.bclk = sel;
         else if (opt == 2) points.ws = sel;
         else if (opt == 3) points.dout = sel;
@@ -1764,8 +1694,9 @@ RELOAD:
         };
     }
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1777,9 +1708,8 @@ RELOAD:
             {"I2S MSB",     [&]() { points.type = MIC_TYPE_I2S_MSB; }    },
             {"I2S Philips", [&]() { points.type = MIC_TYPE_I2S_PHILIPS; }},
         };
-        loopOptions(options, points.type);
+        if (loopOptions(options, points.type) >= 0) changed = true; // Esc keeps the type
         options.clear();
-        changed = true;
         goto RELOAD;
     } else {
         options = {};
@@ -1792,8 +1722,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 2) points.clk = sel;
         else if (opt == 3) points.ws = sel;
         else if (opt == 4) points.data = sel;
@@ -1851,8 +1782,8 @@ void setTheme() {
     if (setupSdCard()) {
         options.insert(options.begin(), {"SD Card", [&]() { fs = &SD; }});
     }
-    loopOptions(options);
-    if (fs == nullptr) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0 || fs == nullptr) return;
 
     String filepath = loopSD(*fs, true, "JSON");
     if (bruceConfig.openThemeFile(fs, filepath, true)) {
@@ -1891,71 +1822,6 @@ void enableBLEAPI() {
     }
 }
 
-bool appStoreInstalled() {
-    FS *fs;
-    if (!getFsStorage(fs)) {
-        log_i("Fail getting filesystem");
-        return false;
-    }
-
-    return fs->exists("/BruceJS/Tools/App Store.bin");
-}
-
-#include <HTTPClient.h>
-void installAppStoreJS() {
-
-    if (!WiFi.isConnected()) { wifiConnectMenu(WIFI_STA); }
-    if (!WiFi.isConnected()) {
-        displayWarning("WiFi not connected", true);
-        return;
-    }
-
-    FS *fs;
-    if (!getFsStorage(fs)) {
-        log_i("Fail getting filesystem");
-        return;
-    }
-
-    if (!fs->exists("/BruceJS")) {
-        if (!fs->mkdir("/BruceJS")) {
-            displayWarning("Failed to create /BruceJS directory", true);
-            return;
-        }
-    }
-
-    if (!fs->exists("/BruceJS/Tools")) {
-        if (!fs->mkdir("/BruceJS/Tools")) {
-            displayWarning("Failed to create /BruceJS/Tools directory", true);
-            return;
-        }
-    }
-
-    HTTPClient http;
-    http.begin("http://appstore.bruce.computer/service/appstorebin/");
-    int httpCode = http.GET();
-    if (httpCode != 200) {
-        http.end();
-        displayWarning("Failed to download App Store", true);
-        return;
-    }
-
-    File file = fs->open("/BruceJS/Tools/App Store.bin", FILE_WRITE);
-    if (!file) {
-        displayWarning("Failed to save App Store", true);
-        return;
-    }
-    file.print(http.getString());
-    http.end();
-    file.close();
-
-    // Check for old App Store.js and delete if found
-    if (fs->exists("/BruceJS/Tools/App Store.js")) {
-        fs->remove("/BruceJS/Tools/App Store.js");
-    }
-
-    displaySuccess("App Store installed", true);
-    displaySuccess("Goto JS Interpreter -> Tools -> App Store", true);
-}
 #endif
 
 #if defined(HAS_RESISTIVE_TOUCH)

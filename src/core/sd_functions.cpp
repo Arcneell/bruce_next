@@ -2,7 +2,6 @@
 #include "bus_HAL.h"
 #include "display.h" // using displayRedStripe as error msg
 #include "modules/badusb_ble/ducky_typer.h"
-#include "modules/bjs_interpreter/interpreter.h"
 #include "modules/gps/wdgwars.h"
 #include "modules/gps/wigle.h"
 #include "modules/ir/TV-B-Gone.h"
@@ -11,7 +10,6 @@
 #if defined(HAS_SPEAKER)
 #include "modules/others/audio_player.h"
 #endif
-#include "modules/others/qrcode_menu.h"
 #include "modules/rf/rf_send.h"
 #include "mykeyboard.h" // using keyboard when calling rename
 #include "passwords.h"
@@ -610,8 +608,8 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
     String Folder = rootPath;
     String PreFolder = rootPath;
     tft.drawPixel(0, 0, 0);
-    tft.fillScreen(bruceConfig.bgColor); // TODO: Does only the T-Embed CC1101 need this?
-    tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
+    // No fillScreen / border here: the Ocho pill list repaints the whole screen (a legacy clear would
+    // flash for one frame).
     if (&fs == &SD) {
         if (!setupSdCard()) {
             displayError("Fail Mounting SD", true);
@@ -625,7 +623,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
             String label = f.filename + (f.folder && !f.operation ? "/" : "");
             Option opt(label, []() {});
             // Matches the colors the old listFiles() drew: folders dimmer than files, "> Back" in
-            // ALCOLOR; plain files keep drawOptions()'s default (fgcolor) by leaving hasColor unset.
+            // ALCOLOR; plain files keep the list's default colour by leaving hasColor unset.
             if (f.operation) {
                 opt.hasColor = true;
                 opt.color = ALCOLOR;
@@ -643,8 +641,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
         if (exit) break; // stop this loop and return to the previous loop
 
         if (strcmp(PreFolder.c_str(), Folder.c_str()) != 0 || reload) {
-            tft.fillScreen(bruceConfig.bgColor);
-            tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
             Serial.println("reload to read: " + Folder);
             readFs(fs, Folder, allowed_ext);
             rebuildSdOptions();
@@ -691,7 +687,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                 options.push_back({"Close Menu", [&]() { yield(); }});
                 options.push_back({"Main Menu", [&]() { exit = true; }});
                 loopOptions(options);
-                tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
                 reload = true;
             } else {
                 goto BACK_FOLDER;
@@ -709,7 +704,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                     {"Main Menu", [&]() { exit = true; }},
                 };
                 loopOptions(options);
-                tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
                 reload = true;
             } else {
                 Folder = Folder + (Folder == "/" ? "" : "/") + fileList[index].filename;
@@ -785,15 +779,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      wdg.upload_all(&fs, Folder);
                                                  }});
             }
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-            if (filepath.endsWith(".bjs") || filepath.endsWith(".js")) {
-                options.insert(options.begin(), {"JS Script Run", [&]() {
-                                                     delay(200);
-                                                     run_bjs_script_headless(fs, filepath);
-                                                     exit = true;
-                                                 }});
-            }
-#endif
 #if defined(USB_as_HID)
             if (filepath.endsWith(".txt")) {
                 options.push_back({"BadUSB Run", [&]() {
@@ -848,10 +833,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
             size_t filesize = getFileSize(fs, filepath);
             // Serial.println(filesize);
             if (filesize < SAFE_STACK_BUFFER_SIZE && filesize > 0) {
-                options.push_back({"QR code", [&]() {
-                                       delay(200);
-                                       qrcode_display(readSmallFile(fs, filepath));
-                                   }});
                 options.push_back({"CRC32", [&]() {
                                        delay(200);
                                        displaySuccess(crc32File(fs, filepath), true);
@@ -864,7 +845,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
             options.push_back({"Close Menu", [&]() { yield(); }});
             options.push_back({"Main Menu", [&]() { exit = true; }});
             loopOptions(options);
-            tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
             reload = true;
         }
     }

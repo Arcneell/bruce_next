@@ -49,7 +49,7 @@ struct I2CDeviceQuery {
     bool (*verify)(TwoWire &wire, uint8_t addr) = nullptr;
     uint8_t retries = 1;         // probe attempts per bus
     bool fallbackToUser = false; // nothing answered: still return the user bus (found() == false)
-                                 // so drivers that must wake the chip first (PN532) can try.
+                                 // so drivers that must wake the chip first (NFC) can try.
 };
 
 class I2CLease {
@@ -120,7 +120,7 @@ TwoWire *acquireBoardI2CBus(int8_t sda, int8_t scl);
 bool releaseBoardI2CBus(TwoWire *wire);
 
 // Watchdog for a wedged sys_i2c bus (a peripheral holding SDA/SCL low indefinitely - e.g. a
-// target-mode PN532 session torn down mid-transaction - can leave the ESP32's I2C driver
+// target-mode NFC session torn down mid-transaction - can leave the ESP32's I2C driver
 // permanently in ESP_ERR_INVALID_STATE, taking down every other peripheral sharing the bus, such
 // as the PMIC, until the whole device is power-cycled). Reads SDA/SCL via digitalRead() only, so
 // it never issues an I2C transaction and can't itself contend with one in progress. Call
@@ -130,7 +130,7 @@ bool releaseBoardI2CBus(TwoWire *wire);
 bool checkAndRecoverSysI2CBus();
 
 // On M5Unified boards, sys_i2c transactions issued through the M5SysWireAdapter (used by RFID
-// drivers such as ST25R3916 that share sys_i2c) go straight to m5::I2C_Class, bypassing whatever
+// drivers such as NFC front-ends that share sys_i2c) go straight to m5::I2C_Class, bypassing whatever
 // locking M5Unified's own internal peripheral polling (PMIC/touch/IMU, driven by M5.update())
 // uses. Two FreeRTOS tasks hitting the same I2C peripheral registers concurrently (the RFID
 // driver's discovery loop on one task, M5.update() on taskInputHandler) corrupts M5GFX's I2C
@@ -155,7 +155,7 @@ bool trylockSysI2CBus();
  * One is permanently owned by the display (and, when physically wired to the same pins, the SD
  * card too) — both are alive for the entire program lifetime, so they always win. The other is a
  * single auxiliary hardware bus, reused one owner at a time by whichever peripheral
- * (CC1101/NRF24/LoRa/W5500/ST25R3916/...) is actively in use.
+ * (CC1101/NRF24/LoRa/W5500/NFC/...) is actively in use.
  *
  * A peripheral wired to a third, genuinely distinct set of pins has no hardware controller left:
  * acquireSPIBus() returns nullptr and the caller must fall back to its own software/bit-banged

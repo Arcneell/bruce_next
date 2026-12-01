@@ -6,6 +6,7 @@
 #include "core/settings.h"
 #include "core/type_convertion.h"
 #include "ir_utils.h"
+#include "ocho/ocho_service.h"
 #include <IRutils.h>
 
 uint32_t swap32(uint32_t value) {
@@ -63,12 +64,28 @@ void selectRecentIrMenu() {
             sendIRCommand(selected_code);
             selected_code = NULL;
         }
-        if (check(EscPress) || exit) break;
+        // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+        if (idx < 0 || check(EscPress) || exit) break;
         vTaskDelay(pdMS_TO_TICKS(1));
     }
     options.clear();
 
     return;
+}
+
+// While an IrAwardBatch is alive, sends are only counted; the batch awards one IrSend on exit if any
+// code really transmitted (a whole file, or an emulate that re-sends).
+static bool irBatchSending = false;
+static int irBatchOk = 0;
+
+IrAwardBatch::IrAwardBatch() {
+    irBatchSending = true;
+    irBatchOk = 0;
+}
+
+IrAwardBatch::~IrAwardBatch() {
+    irBatchSending = false;
+    if (irBatchOk > 0) ocho_svc::award(ocho::Event::IrSend);
 }
 
 bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
@@ -89,6 +106,7 @@ bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
         return false;
     }
     Serial.println("Opened database file.");
+    IrAwardBatch awardBatch; // one IrSend for the whole file (counts real sends only), on every exit path
 
     bool endingEarly = false;
     int codes_sent = 0;
@@ -313,6 +331,9 @@ void sendIRCommand(IRCode *code, bool hideDefaultUI) {
         strToDecodeType(code->protocol.c_str()) != decode_type_t::UNKNOWN
     )
         sendDecodedCommand(code->protocol, code->data, code->bits, hideDefaultUI);
+    else return; // nothing was transmitted
+    if (irBatchSending) irBatchOk++;
+    else ocho_svc::award(ocho::Event::IrSend); // one per user-initiated send
 }
 
 void sendNECCommand(String address, String command, bool hideDefaultUI) {

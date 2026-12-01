@@ -1185,7 +1185,7 @@ static void pick_frequency(void) {
                             6,
                             "MHz (" + String(J_FREQ_ADV_MIN_MHZ) + "-" + String(J_FREQ_ADV_MAX_MHZ) + "):"
                         );
-                        if (!v.length()) return;
+                        if (!v.length() || v == "\x1B") return;
                         uint32_t mhz = (uint32_t)v.toInt();
                         if (mhz >= J_FREQ_API_MIN_MHZ && mhz <= J_FREQ_API_MAX_MHZ) {
                             s_custom = true;

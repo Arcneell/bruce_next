@@ -71,7 +71,7 @@ static TwoWire *sysWire = &Wire;
 // M5Unified/LovyanGFX (m5gfx::i2c), not by Arduino Wire/Wire1 — M5.begin() never calls Wire.begin()
 // on that port. A second TwoWire trying to install its own bus handle on an already-claimed port
 // fails, leaving every later transaction returning ESP_ERR_INVALID_STATE (this is what crashed
-// ST25R3916 I2C init: silent bus install failure, then a busy-retry loop that smashed the stack).
+// NFC front-end I2C init: silent bus install failure, then a busy-retry loop that smashed the stack).
 // This adapter presents the standard TwoWire virtual interface (HardwareI2C/Stream/Print are all
 // virtual, so any code holding a TwoWire* works unmodified) while forwarding every call onto
 // M5.In_I2C/M5.Ex_I2C, i.e. the bus handle that actually owns the port.
@@ -153,7 +153,7 @@ private:
     bool _open = false;
     uint8_t _error = 0;
     // Must hold a whole read in one transaction: Adafruit BusIO chunks reads up to 250 bytes and
-    // treats a short requestFrom() as failure; the EMV reader needs an extended PN532 frame (281).
+    // treats a short requestFrom() as failure; some drivers need extended frames (281).
     uint8_t _rxbuf[288];
     size_t _rxLen = 0;
     size_t _rxPos = 0;
@@ -474,7 +474,7 @@ bool checkAndRecoverSysI2CBus() {
     static unsigned long sclLowSinceMs = 0;
     static unsigned long lastCheckMs = 0;
     const unsigned long kCheckIntervalMs = 300;
-    // Well beyond any legitimate transaction (including PN532's target-mode arm
+    // Well beyond any legitimate transaction (including long target-mode arm
     // writes and the PMIC's own reads) - only a genuinely wedged bus stays low
     // this long.
     const unsigned long kStuckThresholdMs = 1500;

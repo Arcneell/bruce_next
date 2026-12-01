@@ -1,0 +1,125 @@
+<style>
+  .scr{width:480px;height:270px;border:3px solid #333;border-radius:10px;position:relative;overflow:hidden;font-family:'Courier New',monospace;color:#e6e6e6;margin:0 auto}
+  .bar{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;padding:0 8px;font-size:12px;box-sizing:border-box;gap:4px}
+  .chip{padding:1px 6px;border-radius:6px;font-size:11px}
+  .meter{height:7px;border-radius:4px;background:#ffffff18;overflow:hidden;margin:2px 0 6px}
+  .meter i{display:block;height:100%}
+  .key{display:inline-block;padding:0 5px;border-radius:4px;color:#0b0e14;font-weight:bold;margin-right:3px}
+  .lbl{font-size:11px;opacity:.85}
+  canvas{image-rendering:pixelated}
+  .bub{padding:8px 10px;border-radius:12px 12px 12px 2px;font-size:13px;font-weight:bold}
+</style>
+
+<h2>Ocho, version stylée (animée)</h2>
+<p class="subtitle">Trois directions plus sombres et plus classes, en sprite 32×32. Les câbles bougent, les données circulent dans les tentacules branchés (vert = CC1101, violet = LoRa), les autres prises sont éteintes.</p>
+
+<div class="cards" id="cards"></div>
+
+<script>
+(function(){
+  const V = {
+    visor:{ name:'Visière', mood:'en écoute', bg:'radial-gradient(circle at 25% 60%,#2a1f4a,#0c0a1a 70%)',
+      body:'#2a1f4a', shade:'#1a1330', rim:'#ff5ca8', out:'#0c0a1a', accent:'#5ef2ff',
+      bub:'linear-gradient(90deg,#5ef2ff,#7aa8ff)', bubTxt:'#0a1220', say:'2 liaisons actives. NRF24 et WiFi en veille.',
+      desc:'Une visière néon qui balaie de gauche à droite à la place des yeux, des circuits gravés sur la tête et un liseré rose sur la silhouette. Un style d\'opérateur.' },
+    cyborg:{ name:'Cyborg', mood:'calibrage', bg:'radial-gradient(circle at 25% 60%,#4a1838,#140a1a 70%)',
+      body:'#3a1f4a', shade:'#24132e', rim:'#cfa3ff', out:'#140a1a', accent:'#ff5ca8',
+      bub:'linear-gradient(90deg,#ff5ca8,#cfa3ff)', bubTxt:'#1a0a14', say:'Optique recalibrée. 433.92 MHz verrouillé.',
+      desc:'Une moitié organique, une moitié plaque de métal rivetée, avec un objectif rose qui pulse et un œil fendu cyan de l\'autre côté. Un look de mercenaire augmenté.' },
+    shadow:{ name:'Ombre', mood:'en chasse', bg:'radial-gradient(circle at 25% 60%,#123a4a,#0a1220 70%)',
+      body:'#120e20', shade:'#0a0814', rim:'#b26bff', out:'#05040a', accent:'#ffd34d',
+      bub:'linear-gradient(90deg,#ffd34d,#ffb86b)', bubTxt:'#2a1a00', say:'Je vous vois. Tous les 12.',
+      desc:'Une silhouette presque noire qu\'on ne distingue que par son contour violet, avec deux yeux plissés jaune vif. Seuls les câbles actifs s\'allument. Menaçant.' }
+  };
+  const plugsOn=['#58e08f','#cfa3ff',null,null,null,null];
+  const plugsOff=['#2c5a3c','#4a3a6a','#2a3a5a','#5a4a1f','#1f4a4a','#5a2a2a'];
+
+  const cards=document.getElementById('cards');
+  for(const id in V){ const v=V[id];
+    cards.insertAdjacentHTML('beforeend',`
+    <div class="card" data-choice="${id}" onclick="toggleSelect(this)">
+      <div class="card-image" style="padding:14px;background:#111">
+        <div class="scr" style="background:${v.bg}">
+          <div class="bar" style="top:0">
+            <span class="chip" style="background:#2ecc7133;color:#58e08f">433.92</span>
+            <span class="chip" style="background:#b26bff33;color:#cfa3ff">LoRa</span>
+            <span class="chip" style="background:#ffffff14;color:#777">2.4G</span>
+            <span style="flex:1"></span><span>21:42 · 78%</span>
+          </div>
+          <canvas id="c-${id}" width="32" height="32" style="position:absolute;left:18px;top:34px;width:176px;height:176px"></canvas>
+          <div style="position:absolute;left:204px;top:44px;width:260px">
+            <div class="bub" style="background:${v.bub};color:${v.bubTxt}">${v.say}</div>
+            <div style="margin-top:12px;color:${v.accent};font-size:13px">OCHO · niv. 7 · <span style="color:#e6e6e6">${v.mood}</span></div>
+            <div class="lbl" style="margin-top:4px">Sync</div><div class="meter"><i style="width:80%;background:linear-gradient(90deg,#ff5ca8,#ffd34d)"></i></div>
+            <div class="lbl">XP</div><div class="meter"><i style="width:62%;background:linear-gradient(90deg,#5ef2ff,#7aa8ff)"></i></div>
+          </div>
+          <div class="bar" style="bottom:2px;justify-content:space-between;font-size:11px">
+            <span><span class="key" style="background:${v.accent}">OK</span>Outils</span>
+            <span><span class="key" style="background:#58e08f">S</span><span class="key" style="background:#cfa3ff">L</span><span class="key" style="background:#7aa8ff">N</span>Raccourcis</span>
+            <span><span class="key" style="background:${v.rim}">Fn</span>Stats</span>
+          </div>
+        </div>
+      </div>
+      <div class="card-body"><h3>Ocho · ${v.name}</h3><p>${v.desc}</p></div>
+    </div>`);
+  }
+
+  function lerp(a,b,k){const p=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16));const A=p(a),B=p(b);return '#'+A.map((x,i)=>Math.round(x+(B[i]-x)*k).toString(16).padStart(2,'0')).join('');}
+
+  function render(id,t){
+    const v=V[id], W=32, g=Array.from({length:W},()=>Array(W).fill(null)), kind=Array.from({length:W},()=>Array(W).fill(0));
+    const inHead=(x,y)=>{const dx=(x+.5-16)/8.6, dy=(y+.5-10.5)/9; return dx*dx+dy*dy<=1 && y<=16;};
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++) if(inHead(x,y)){kind[y][x]=1; g[y][x]=lerp(v.body,v.shade,Math.max(0,(y-4)/14));}
+    const tips=[];
+    for(let i=0;i<6;i++){
+      const x0=15.5+(i-2.5)*3.4; let xc;
+      for(let y=15;y<=26;y++){
+        xc=x0+(i-2.5)*0.32*(y-15)+1.3*Math.sin(y*0.55+t+i*1.1)*((y-15)/11);
+        const w=y<21?2:1, xs=Math.round(xc-w/2);
+        for(let x=xs;x<xs+w;x++) if(x>=0&&x<W){kind[y][x]=2; g[y][x]=lerp(v.body,v.shade,.4);}
+      }
+      tips.push(Math.round(xc));
+      // data pulse
+      if(plugsOn[i]){ const py=15+Math.floor((t*5+i*4)%12); for(let x=0;x<W;x++) if(kind[py][x]===2){ g[py][x]=plugsOn[i]; } }
+    }
+    // outline + rim light
+    const out=[];
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++) if(kind[y][x]){
+      const e=(xx,yy)=>xx<0||yy<0||xx>=W||yy>=W||!kind[yy][xx];
+      if(e(x+1,y)||e(x,y-1)) out.push([x,y,v.rim]); else if(e(x-1,y)||e(x,y+1)) out.push([x,y,v.out]);
+    }
+    out.forEach(([x,y,c])=>g[y][x]=c);
+    // plugs
+    tips.forEach((x,i)=>{ const c=plugsOn[i]||plugsOff[i];
+      for(let dx=-1;dx<=1;dx++) for(let y=27;y<=28;y++) if(x+dx>=0&&x+dx<W) g[y][x+dx]=c;
+      g[29][x-1]='#8a93a6'; g[29][x+1]='#8a93a6';
+      if(plugsOn[i]) { g[27][x]= '#ffffff'; }
+    });
+    // faces
+    if(id==='visor'){
+      for(let x=9;x<=22;x++){ g[9][x]=v.out; g[12][x]=v.out; g[10][x]=v.accent; g[11][x]=lerp(v.accent,'#1a1330',.35); }
+      const sx=9+Math.floor((t*3)%14); g[10][sx]='#ffffff'; g[11][sx]=v.accent; if(sx>9) g[10][sx-1]=lerp(v.accent,'#ffffff',.5);
+      [[15,3],[15,4],[15,5],[14,5],[13,5],[13,6],[18,4],[18,5],[19,5],[20,5],[20,6],[16,3]].forEach(([x,y])=>g[y][x]='#4a3a7a');
+      g[6][13]='#ff5ca8'; g[6][20]='#ff5ca8';
+    }
+    if(id==='cyborg'){
+      for(let y=0;y<17;y++)for(let x=16;x<W;x++) if(kind[y][x]===1 && g[y][x]!==v.rim){ g[y][x]=lerp('#8a93a6','#4a5160',Math.max(0,(y-3)/13)); }
+      for(let y=2;y<17;y++) if(kind[y][16]===1) g[y][16]='#2a2f3a';
+      [[19,5],[23,8],[21,14],[24,12]].forEach(([x,y])=>g[y][x]='#2a2f3a');
+      const pulse=.5+.5*Math.sin(t*2);
+      for(let y=8;y<=13;y++)for(let x=18;x<=23;x++){const d=Math.hypot(x+.5-20.5,y+.5-10.5); if(d<2.6) g[y][x]= d<1? '#ffffff' : d<1.9? '#ff5ca8' : lerp('#ff8fc7','#4a5160',1-pulse);}
+      g[11][11]='#5ef2ff'; g[11][12]='#5ef2ff'; g[11][13]='#5ef2ff'; g[10][12]=lerp('#5ef2ff',v.body,.5);
+    }
+    if(id==='shadow'){
+      const blink=(Math.floor(t*2)%14===0);
+      const L=[[10,10],[11,10],[12,11],[13,11]];
+      if(!blink){ L.forEach(([x,y])=>{ g[y][x]=v.accent; g[y][31-x]=v.accent; }); g[11][13]='#ffffff'; g[11][18]='#ffffff'; }
+      else { [[10,11],[11,11],[12,11],[13,11]].forEach(([x,y])=>{ g[y][x]='#5a4a1f'; g[y][31-x]='#5a4a1f'; }); }
+    }
+    const c=document.getElementById('c-'+id), ctx=c.getContext('2d');
+    ctx.clearRect(0,0,W,W);
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++) if(g[y][x]){ctx.fillStyle=g[y][x];ctx.fillRect(x,y,1,1);}
+  }
+  let t=0; setInterval(()=>{ t+=0.18; for(const id in V) render(id,t); },90);
+})();
+</script>

@@ -2,6 +2,7 @@
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/spectrum_plot.h"
+#include "ocho/ocho_service.h"
 
 #define CHANNELS 80
 uint8_t channel[CHANNELS];
@@ -111,6 +112,7 @@ void nrf_spectrum() {
     };
     for (uint8_t i = 0; i < 6; ++i) { NRFradio.openReadingPipe(i, noiseAddress[i]); }
     NRFradio.setDataRate(RF24_1MBPS);
+    ocho_svc::award(ocho::Event::Nrf24Scan); // radio started: one per spectrum session
 
     uint32_t lastFrame = 0, lastRow = 0;
     while (!check(EscPress)) {

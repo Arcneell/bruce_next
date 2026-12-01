@@ -1,5 +1,6 @@
 #include "utils.h"
 #include "core/wifi/wifi_common.h" //to return MAC addr
+#include "ocho/ocho_service.h"
 #include "scrollableTextArea.h"
 #include <Preferences.h>
 #include <globals.h>
@@ -65,6 +66,7 @@ void updateClockTimezone() {
     // Update Internal clock to system time
     struct timeval tv = {.tv_sec = localTime};
     settimeofday(&tv, nullptr);
+    if (timeClient.isTimeSet()) ocho_svc::setTimeTrusted(); // real NTP answer, not a stale value
 }
 
 #if !defined(HAS_RTC)
@@ -196,10 +198,8 @@ void showDeviceInfo() {
     addSpiBusLine("Default", bruceConfigPins.outer_bus);
     addSpiBusLine("CC1101", bruceConfigPins.CC1101_bus);
     addSpiBusLine("nRF24", bruceConfigPins.NRF24_bus);
-    addSpiBusLine("PN532", bruceConfigPins.PN532_bus);
     addSpiBusLine("SDCard", bruceConfigPins.SDCARD_bus);
 #if !defined(LITE_VERSION)
-    addSpiBusLine("ST25R", bruceConfigPins.ST25R_bus);
     addSpiBusLine("W5500", bruceConfigPins.W5500_bus);
     addSpiBusLine("LoRa", bruceConfigPins.LoRa_bus);
 #endif

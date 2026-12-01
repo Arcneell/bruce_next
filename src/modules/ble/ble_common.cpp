@@ -1,4 +1,5 @@
 #include "ble_common.h"
+#include "ocho/ocho_service.h"
 #include "core/mykeyboard.h"
 #include "core/radio_mem.h"
 #include "core/ram_profile.h"
@@ -227,6 +228,7 @@ void ble_scan() {
         }
 
         if (options.size() >= MAX_DISPLAY_DEVICES) { options.emplace_back("... and more devices", nullptr); }
+        if (deviceCount > 0) ocho_svc::award(ocho::Event::BleScan); // one per completed scan with results
     } catch (...) {
         displayError("BLE scan error");
         pBLEScan->clearResults();

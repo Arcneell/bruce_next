@@ -5,21 +5,10 @@
 #include "mykeyboard.h"
 #include "settings.h" //for timeStr
 #include "utils.h"
+#include "ui/menus.h"
 #include <JPEGDecoder.h>
 #include <interface.h> //for charging ischarging to print charging indicator
 #include <memory>
-
-#define MAX_MENU_SIZE (int)(tftHeight / 25)
-
-uint8_t mainMenuGridColumns = 0;
-bool (*gridPageTapHandler)(int x, int y, int currentIndex, int &newIndex) = nullptr;
-
-#if defined(HAS_TOUCH)
-static bool s_pageUpVisible = false, s_pageDownVisible = false;
-static int s_pageUpX = 0, s_pageUpY = 0, s_pageUpW = 0, s_pageUpH = 0;
-static int s_pageDownX = 0, s_pageDownY = 0, s_pageDownW = 0, s_pageDownH = 0;
-static int s_pageUpTargetIndex = 0, s_pageDownTargetIndex = 0;
-#endif
 
 // Send the ST7789 into or out of sleep mode
 void panelSleep(bool on) {
@@ -38,39 +27,6 @@ void panelSleep(bool on) {
 
 // Boards without their own isCharging() fall back to the HAL (gauge IC or analog divider heuristic)
 bool __attribute__((weak)) isCharging() { return hal_gauge_is_charging(); }
-/***************************************************************************************
-** Function name: displayScrollingText
-** Description:   Scroll large texts into screen
-***************************************************************************************/
-void displayScrollingText(const String &text, Opt_Coord &coord, bool highlight) {
-    int len = text.length();
-    String displayText = text + "        "; // Add spaces for smooth looping
-    int scrollLen = len + 8;                // Full text plus space buffer
-    static int i = 0;
-    static long _lastmillis = 0;
-    if (highlight) tft.setTextColor(coord.bgcolor, coord.fgcolor);
-    else tft.setTextColor(coord.fgcolor, coord.bgcolor);
-    if (len < coord.size) {
-        // Text fits within limit, no scrolling needed
-        return;
-    } else if (millis() > _lastmillis + 200) {
-        String scrollingPart =
-            displayText.substring(i, i + (coord.size - 1)); // Display charLimit characters at a time
-        tft.fillRect(
-            coord.x,
-            coord.y,
-            (coord.size - 1) * LW * tft.getTextSize(),
-            LH * tft.getTextSize(),
-            highlight ? coord.fgcolor : bruceConfig.bgColor
-        ); // Clear display area
-        tft.setCursor(coord.x, coord.y);
-        tft.print(scrollingPart);
-        if (i >= scrollLen - coord.size) i = -1; // Loop back
-        _lastmillis = millis();
-        i++;
-        if (i == 1) _lastmillis = millis() + 1000;
-    }
-}
 
 /***************************************************************************************
 ** Function name: TouchFooter
@@ -192,206 +148,62 @@ std::vector<String> wrapText(const String &text, int maxCharsPerLine) {
 ** Function name: displayRedStripe
 ** Description:   Display Red Stripe with information (supports multi-line text wrapping)
 ***************************************************************************************/
+// Ocho restyle (ui/dialogs.cpp): rounded card in the semantic colour of the legacy stripe colour, drawn
+// at once (tools refresh it in their loops); the text colour no longer matters.
 void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
-    // detect if not running in interactive mode -> show nothing onscreen and return immediately
-    // if (server || isSleeping || isScreenOff) return; // webui is running
-
-    int size;
-    if (fgcolor == bgcolor && fgcolor == TFT_WHITE) fgcolor = TFT_BLACK;
-
-    // Calculate max chars per line based on font size
-    int maxCharsFM = (tftWidth - 2 * BORDER_PAD_X) / (LW * FM);
-    int maxCharsFP = (tftWidth - 2 * BORDER_PAD_X) / (LW * FP);
-
-    // Determine if we need to wrap the text
-    std::vector<String> wrappedLines;
-
-    if (text.length() * LW * FM < (tftWidth - 2 * FM * LW)) {
-        // Text fits with FM font
-        size = FM;
-        wrappedLines = wrapText(text, maxCharsFM);
-    } else {
-        // Text needs FP font or larger
-        size = FP;
-        wrappedLines = wrapText(text, maxCharsFP);
-    }
-
-    // Line pitch must fit the actual glyph height at this size, or wrapped lines overlap.
-    int lineHeight = LH * size + 2;
-    int boxHeight = wrappedLines.size() * lineHeight + 8;
-
-    tft.drawPixel(0, 0, 0);
-    tft.fillRoundRect(
-        BORDER_PAD_X, tftHeight / 2 - boxHeight / 2, tftWidth - 2 * BORDER_PAD_X, boxHeight, 7, bgcolor
-    );
-    tft.setTextColor(fgcolor, bgcolor);
-    tft.setTextSize(size);
-
-    // Draw each line centered
-    int startY = tftHeight / 2 - (wrappedLines.size() * lineHeight) / 2;
-    for (size_t i = 0; i < wrappedLines.size(); i++) {
-        tft.drawCentreString(wrappedLines[i], tftWidth / 2, startY + i * lineHeight);
-    }
+    (void)fgcolor;
+    ui::notice(ui::toneForLegacyColor(bgcolor), text);
 }
 
-void drawButton(
-    int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color, const char *text, bool inverted = false
-) {
-    if (inverted) {
-        tft.fillRoundRect(x, y, w, h, 5, color);
-    } else {
-        tft.fillRoundRect(x, y, w, h, 5, TFT_BLACK);
-        tft.drawRoundRect(x, y, w, h, 5, color);
-    }
-    tft.setTextColor(inverted ? TFT_BLACK : color);
-    tft.drawString(text, x + w / 2, y + h);
-}
-
+// Ocho choice dialog (ui/dialogs.cpp). Returns the index of the chosen button among the non-null ones,
+// as before, or -1 on Esc.
 int8_t displayMessage(
     const char *message, const char *leftButton, const char *centerButton, const char *rightButton,
     uint16_t color
 ) {
-
-    uint8_t oldTextDatum = tft.getTextDatum();
-
-    tft.setTextColor(color);
-    tft.setTextSize(FM);
-    tft.setTextDatum(TC_DATUM);
-
-    // Handle newline characters in message
-    String msg = String(message);
-    int y = tftHeight / 2 - 20;
-    int start = 0;
-    int end = msg.indexOf('\n');
-
-    while (end != -1) {
-        tft.drawString(msg.substring(start, end), tftWidth / 2, y);
-        y += FM * LH;
-        start = end + 1;
-        end = msg.indexOf('\n', start);
-    }
-    tft.drawString(msg.substring(start), tftWidth / 2, y);
-
-    tft.setTextDatum(BC_DATUM);
-    int16_t buttonHeight = LH * FM + 4;
-    int16_t buttonY = tftHeight - buttonHeight - BORDER_OFFSET_FROM_SCREEN_EDGE;
-    int16_t buttonWidth = tftWidth / 3 - BORDER_PAD_X;
-
-    int8_t totalButtons = (leftButton ? 1 : 0) + (centerButton ? 1 : 0) + (rightButton ? 1 : 0);
-    int8_t selected = 0; // Start at first available button
-    bool redraw = true;
-
-    while (true) {
-        if (check(PrevPress) || check(EscPress)) {
-            selected = (selected - 1 + totalButtons) % totalButtons; // Cycle backward
-            redraw = true;
-        }
-        if (check(NextPress)) {
-            selected = (selected + 1) % totalButtons; // Cycle forward
-            redraw = true;
-        }
-        if (check(SelPress)) { break; }
-
-        // Draw buttons with selection highlighting
-        int8_t index = 0;
-
-        if (redraw) {
-            if (leftButton) {
-                drawButton(
-                    BORDER_OFFSET_FROM_SCREEN_EDGE,
-                    buttonY,
-                    buttonWidth,
-                    buttonHeight,
-                    color,
-                    leftButton,
-                    selected == index
-                );
-                index++;
-            }
-
-            if (centerButton) {
-                drawButton(
-                    tftWidth / 3 + BORDER_OFFSET_FROM_SCREEN_EDGE,
-                    buttonY,
-                    buttonWidth,
-                    buttonHeight,
-                    color,
-                    centerButton,
-                    selected == index
-                );
-                index++;
-            }
-
-            if (rightButton) {
-                drawButton(
-                    tftWidth * 2 / 3 + BORDER_OFFSET_FROM_SCREEN_EDGE,
-                    buttonY,
-                    buttonWidth,
-                    buttonHeight,
-                    color,
-                    rightButton,
-                    selected == index
-                );
-            }
-            redraw = false;
-        }
-
-        delay(10);
-    }
-
-    tft.setTextDatum(oldTextDatum);
-
-    return selected;
+    return ui::choice(message, leftButton, centerButton, rightButton, color);
 }
 
+// Toasts (ui/dialogs.cpp): the text is logged first, as before; the card stays at least 200 ms, then
+// waits for any key when waitKeyPress.
 void displayError(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt);
     Serial.println("ERR: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Error, txt, waitKeyPress);
 }
 
 void displayWarning(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, TFT_BLACK, TFT_YELLOW);
     Serial.println("WARN: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Warning, txt, waitKeyPress);
 }
 
 void displayInfo(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, TFT_WHITE, TFT_BLUE);
     Serial.println("INFO: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Info, txt, waitKeyPress);
 }
 
 void displaySuccess(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, TFT_WHITE, TFT_DARKGREEN);
     Serial.println("SUCCESS: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Success, txt, waitKeyPress);
 }
 
 void displayTextLine(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, getComplementaryColor2(bruceConfig.priColor), bruceConfig.priColor);
     Serial.println("MESSAGE: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Neutral, txt, waitKeyPress);
 }
 
 void setPadCursor(int16_t padx, int16_t pady) {
@@ -540,367 +352,18 @@ void padprintln(double n, int digits, int16_t padx) {
 
 /*********************************************************************
 **  Function: loopOptions
-**  Where you choose among the options in menu
+**  Where you choose among the options in menu. Submenus become a grid of tiles, any other list a pill
+**  list (ui/menus.h, which documents the contract). border and compact are ignored: both take the
+**  whole screen.
 **********************************************************************/
 int loopOptions(
     std::vector<Option> &options, uint8_t menuType, const char *subText, int index, bool interpreter,
     bool letterShortcuts, uint16_t pageJumpSize, bool border, bool compact
 ) {
-    if (options.empty()) return -1;
-
-    bool useTapToSelect = menuType == MENU_TYPE_REGULAR ||
-                          (bruceConfig.mainMenuStyle == MAIN_MENU_GRID && menuType == MENU_TYPE_MAIN);
-    if (menuType == MENU_TYPE_SUBMENU) {
-        useTapToSelect = false;
-        touchZoneOutsideFooterEnabled = true;
-    }
-
-    bool prevTouchZoneOutsideFooterEnabled = touchZoneOutsideFooterEnabled;
-    if (useTapToSelect) touchZoneOutsideFooterEnabled = false;
-
-    auto findFirstEnabled = [&]() -> int {
-        for (size_t i = 0; i < options.size(); i++) {
-            if (options[i].enabled) return static_cast<int>(i);
-        }
-        return -1;
-    };
-
-    auto findNextEnabled = [&](int start, int step) -> int {
-        if (options.empty()) return -1;
-        int size = static_cast<int>(options.size());
-        int idx = start;
-        for (int i = 0; i < size; i++) {
-            idx = (idx + step + size) % size;
-            if (options[idx].enabled) return idx;
-        }
-        return -1;
-    };
-
-    if (index < 0 || index >= static_cast<int>(options.size())) index = 0;
-    if (!options[index].enabled) {
-        int firstEnabled = findFirstEnabled();
-        if (firstEnabled < 0) return -1;
-        index = firstEnabled;
-    }
-
-    Opt_Coord coord;
-    bool redraw = true;
-    bool exit = false;
-    int menuSize = options.size();
-    int devModeCounter = 0;
-    static unsigned long _clock_bat_timer = millis();
-    if (options.size() > MAX_MENU_SIZE) { menuSize = MAX_MENU_SIZE; }
-    if (index > 0 && !compact) {
-        if (border)
-            tft.fillRoundRect(
-                tftWidth * 0.10,
-                tftHeight / 2 - menuSize * (FM * 8 + 4) / 2 - 5,
-                tftWidth * 0.8,
-                (FM * 8 + 4) * menuSize + 10,
-                5,
-                bruceConfig.bgColor
-            );
-        else
-            tft.fillRoundRect(
-                BORDER_OFFSET_FROM_SCREEN_EDGE,
-                BORDER_OFFSET_FROM_SCREEN_EDGE,
-                tftWidth - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE,
-                tftHeight - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE,
-                5,
-                bruceConfig.bgColor
-            );
-    }
-    if (index >= options.size()) index = 0;
-    bool firstRender = true;
-    unsigned long menuOpenTs =
-        0; // timestamp when this menu was first rendered (per-invocation, not shared across nested menus)
-#if defined(HAS_TOUCH)
-    bool showEscButton = useTapToSelect && menuType == MENU_TYPE_REGULAR;
-    const int escW = 5 * LW * FM + 4;
-    const int escH = LH * FM + 4;
-    const int escX = tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE - 2 - escW;
-    const int escY = BORDER_OFFSET_FROM_SCREEN_EDGE + 2;
-#endif
-    if (!compact) drawMainBorder();
-    while (1) {
-        // Check for shutdown before drawing menu to avoid drawing a black bar on the screen
-        if (exit) break;
-        if (menuType == MENU_TYPE_MAIN) {
-            checkReboot();
-            if (devModeCounter >= 5 && !bruceConfig.devMode) {
-                bruceConfig.setDevMode(true);
-                displayInfo("Dev Mode Enabled", true);
-            }
-            if (millis() - _clock_bat_timer > 30000) {
-                _clock_bat_timer = millis();
-                drawStatusBar(); // update clock and battery status each 30s
-            }
-        }
-
-        if (redraw) {
-            menuOptionType = menuType; // updates menutype to the remote controller
-            menuOptionLabel = subText;
-            // update the hovered
-            for (auto &opt : options) opt.hovered = false;
-            options[index].hovered = true;
-
-            bool renderedByLambda = false;
-            if (options[index].hover)
-                renderedByLambda = options[index].hover(options[index].hoverPointer, true);
-
-            if (!renderedByLambda) {
-                if (menuType == MENU_TYPE_SUBMENU) drawSubmenu(index, options, subText);
-                else
-                    coord = drawOptions(
-                        index,
-                        options,
-                        bruceConfig.priColor,
-                        bruceConfig.secColor,
-                        bruceConfig.bgColor,
-                        firstRender,
-                        border,
-                        compact
-                    );
-            }
-            if (firstRender) menuOpenTs = millis();
-            firstRender = false;
-            redraw = false;
-        }
-
-#if defined(HAS_TOUCH)
-        // Tap the "[ x ]" close button to fire EscPress, same as the top-left zone used to.
-        if (showEscButton && touchPoint.pressed && touchPoint.x >= escX && touchPoint.x < escX + escW &&
-            touchPoint.y >= escY && touchPoint.y < escY + escH) {
-            EscPress = true;
-            touchPoint.pressed = false;
-        }
-        // Grid page-up/page-down tap zone (right edge strip) — needed because tap-to-select can
-        // only ever reach cells that are actually on screen, unlike Prev/Next which auto-scroll.
-        if (useTapToSelect && touchPoint.pressed && menuType == MENU_TYPE_MAIN && mainMenuGridColumns > 1 &&
-            gridPageTapHandler) {
-            int newIndex;
-            if (gridPageTapHandler(touchPoint.x, touchPoint.y, index, newIndex)) {
-                index = newIndex;
-                redraw = true;
-                touchPoint.pressed = false;
-            }
-        }
-        if (touchPoint.pressed) {
-            if (s_pageUpVisible && touchPoint.x >= s_pageUpX && touchPoint.x < s_pageUpX + s_pageUpW &&
-                touchPoint.y >= s_pageUpY && touchPoint.y < s_pageUpY + s_pageUpH) {
-                index = s_pageUpTargetIndex;
-                redraw = true;
-                touchPoint.pressed = false;
-            } else if (
-                s_pageDownVisible && touchPoint.x >= s_pageDownX &&
-                touchPoint.x < s_pageDownX + s_pageDownW && touchPoint.y >= s_pageDownY &&
-                touchPoint.y < s_pageDownY + s_pageDownH
-            ) {
-                index = s_pageDownTargetIndex;
-                redraw = true;
-                touchPoint.pressed = false;
-            }
-        }
-        // Tap-to-select: a tap on a different item just selects it (redraw); a second tap on the
-        // item that's already selected fires SelPress to execute it, same as the physical button.
-        if (useTapToSelect && touchPoint.pressed) {
-            for (size_t i = 0; i < options.size(); i++) {
-                if (options[i].enabled && options[i].contain(touchPoint.x, touchPoint.y)) {
-                    if (static_cast<int>(i) == index) SelPress = true;
-                    else {
-                        index = static_cast<int>(i);
-                        redraw = true;
-                    }
-                    break;
-                }
-            }
-            touchPoint.pressed = false;
-        }
-#endif
-
-        // handleSerialCommands(); // always use serial task for it
-#ifdef HAS_KEYBOARD
-        if (menuType == MENU_TYPE_MAIN && checkShortcutPress()) break;
-
-        if (letterShortcuts) {
-            char pressed_letter = checkLetterShortcutPress();
-            if (pressed_letter > 0) {
-                char pl = tolower(pressed_letter);
-                int size = static_cast<int>(options.size());
-                // start right after the current item so repeated presses cycle through duplicates
-                int start = (tolower(options[index].label.c_str()[0]) == pl) ? index + 1 : 0;
-                for (int i = 0; i < size; i++) {
-                    int idx = (start + i) % size;
-                    if (options[idx].enabled && tolower(options[idx].label.c_str()[0]) == pl) {
-                        index = idx;
-                        redraw = true;
-                        break;
-                    }
-                }
-            }
-        }
-#endif
-
-        if (pageJumpSize > 0) {
-            if (check(NextPagePress)) {
-                index += pageJumpSize;
-                if (index >= static_cast<int>(options.size())) index = static_cast<int>(options.size()) - 1;
-                redraw = true;
-            }
-            if (check(PrevPagePress)) {
-                index -= pageJumpSize;
-                if (index < 0) index = 0;
-                redraw = true;
-            }
-        }
-
-        if (menuType == MENU_TYPE_REGULAR) {
-            String txt = options[index].label;
-            displayScrollingText(txt, coord, true);
-        }
-#ifdef HAS_3_BUTTONS
-        if (EscPress && PrevPress) EscPress = false;
-#endif
-        if (menuType != MENU_TYPE_MAIN && check(EscPress)) {
-            index = -1;
-            break;
-        }
-        if (menuType == MENU_TYPE_MAIN && mainMenuGridColumns > 1 &&
-            mainMenuGridColumns < static_cast<int>(options.size())) {
-            int rowStep = 0;
-            if (check(UpPress)) rowStep = -1;
-            else if (check(DownPress)) rowStep = 1;
-
-            if (rowStep != 0) {
-                int size = static_cast<int>(options.size());
-                int cols = mainMenuGridColumns;
-                int rows = (size + cols - 1) / cols;
-                int col = index % cols;
-                int row = index / cols + rowStep;
-
-                if (row < 0) row = rows - 1;
-                else if (row >= rows) row = 0;
-
-                int idx = row * cols + col;
-                if (idx >= size) idx = size - 1; // the last row can be shorter than the others
-                if (options[idx].enabled) index = idx;
-
-                devModeCounter = 0;
-                redraw = true;
-            }
-        }
-
-#ifdef HAS_ENCODER
-        int32_t rotarySteps = drainRotarySteps();
-        if (rotarySteps != 0) {
-            check(PrevPress);
-            check(NextPress);
-            check(UpPress);
-            check(DownPress);
-            devModeCounter = 0;
-            while (rotarySteps > 0) {
-                int prevEnabled = findNextEnabled(index, -1);
-                if (prevEnabled < 0) break;
-                index = prevEnabled;
-                rotarySteps--;
-                redraw = true;
-            }
-            while (rotarySteps < 0) {
-                int nextEnabled = findNextEnabled(index, +1);
-                if (nextEnabled < 0) break;
-                if (!bruceConfig.devMode && nextEnabled <= index) devModeCounter++;
-                index = nextEnabled;
-                rotarySteps++;
-                redraw = true;
-            }
-            vTaskDelay(4 / portTICK_PERIOD_MS);
-            PrevPress = false;
-            NextPress = false;
-            UpPress = false;
-            DownPress = false;
-        } else
-#endif
-        {
-            if (PrevPress || check(UpPress)) {
-                devModeCounter = 0;
-#ifdef HAS_KEYBOARD
-                check(PrevPress);
-                int prevEnabled = findNextEnabled(index, -1);
-                if (prevEnabled >= 0) index = prevEnabled;
-                redraw = true;
-#else
-                long _tmp = millis();
-#ifndef HAS_ENCODER // T-Embed doesn't need it
-                LongPress = true;
-                while (PrevPress && menuType != MENU_TYPE_MAIN) {
-                    if (millis() - _tmp > 200)
-                        tft.drawArc(
-                            tftWidth / 2,
-                            tftHeight / 2,
-                            25,
-                            15,
-                            0,
-                            360 * (millis() - (_tmp + 200)) / 500,
-                            getColorVariation(bruceConfig.priColor),
-                            bruceConfig.bgColor
-                        );
-                    vTaskDelay(10 / portTICK_RATE_MS);
-                }
-                tft.drawArc(
-                    tftWidth / 2, tftHeight / 2, 25, 15, 0, 360, bruceConfig.bgColor, bruceConfig.bgColor
-                );
-                LongPress = false;
-#endif
-                if (millis() - _tmp > 700) { // longpress detected to exit
-                    index = -1;
-                    break;
-                } else {
-                    check(PrevPress);
-                    int prevEnabled = findNextEnabled(index, -1);
-                    if (prevEnabled >= 0) index = prevEnabled;
-                    redraw = true;
-                }
-#endif
-            }
-            /* DW Btn to next item */
-            if (check(NextPress) || check(DownPress)) {
-                int nextEnabled = findNextEnabled(index, +1);
-                if (nextEnabled >= 0) {
-                    if (!bruceConfig.devMode && nextEnabled <= index) devModeCounter++;
-                    index = nextEnabled;
-                }
-                redraw = true;
-            }
-            vTaskDelay(10 / portTICK_PERIOD_MS);
-        }
-
-        /* Select and run function
-        forceMenuOption is set by a SerialCommand to force a selection within the menu
-        */
-        // Prevent immediate selection if the SEL button was already being held when the menu opened.
-        // Allow a short grace period for the user to release the button first.
-        static const unsigned long MENU_SELECT_IGNORE_MS = 600; // ms to ignore SEL after menu opens
-
-        if (forceMenuOption >= 0 || (millis() - menuOpenTs > MENU_SELECT_IGNORE_MS && check(SelPress))) {
-            uint16_t chosen = index;
-            if (forceMenuOption >= 0) {
-                chosen = forceMenuOption;
-                forceMenuOption = -1; // reset SerialCommand navigation option
-                Serial.print("Forcely ");
-            }
-            if (chosen >= options.size() || !options[chosen].enabled) continue;
-            Serial.println("Selected: " + String(options[chosen].label));
-            options[chosen].operation();
-            break;
-        }
-        // interpreter_start -> running the interpreter
-        // interpreter -> loopOptions helper inside the Javascript
-        if (interpreter_state > 0 && !interpreter) { break; }
-    }
-
-    RotaryNetSteps = 0; // reset rotary steps to avoid unexpected jumps in the next menu
-    touchZoneOutsideFooterEnabled = prevTouchZoneOutsideFooterEnabled;
-    return index;
+    (void)border;
+    (void)compact;
+    if (menuType == MENU_TYPE_SUBMENU) return ui::runTileMenu(options, subText, index, interpreter);
+    return ui::runPillList(options, subText, index, letterShortcuts, pageJumpSize, interpreter);
 }
 
 /***************************************************************************************
@@ -909,364 +372,7 @@ int loopOptions(
 ** Dependencia: prog_handler =>>    0 - Flash, 1 - LittleFS
 ***************************************************************************************/
 void progressHandler(int progress, size_t total, const String &message) {
-    int barHeight = LH * FP + 5;
-    int barY = tftHeight - barHeight - BORDER_PAD_Y;
-    int barWidth = map(progress, 0, total, 0, tftWidth - 4 * BORDER_PAD_X);
-    if (barWidth < 3) {
-        tft.fillRect(
-            BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
-            STATUS_BAR_HEIGHT - 3,
-            tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
-            tftHeight - STATUS_BAR_HEIGHT - BORDER_OFFSET_FROM_SCREEN_EDGE,
-            bruceConfig.bgColor
-        );
-        tft.drawRect(
-            2 * BORDER_PAD_X, barY - 2, tftWidth - 4 * BORDER_PAD_X, barHeight + 4, bruceConfig.priColor
-        );
-        displayRedStripe(message, TFT_WHITE, bruceConfig.priColor);
-    }
-    tft.fillRect(2 * BORDER_PAD_X, barY, barWidth, barHeight, bruceConfig.priColor);
-}
-
-/***************************************************************************************
-** Function name: drawOptions
-** Description:   Função para desenhar e mostrar as opçoes de contexto
-***************************************************************************************/
-Opt_Coord drawOptions(
-    int index, std::vector<Option> &options, uint16_t fgcolor, uint16_t selcolor, uint16_t bgcolor,
-    bool firstRender, bool border, bool compact
-) {
-    static int last_index = 0;
-    static int last_init = -1;
-
-    Opt_Coord coord;
-
-    int rowHeightPx = FM * LH + 4;
-    int32_t margin = 10; // matches Launcher's tftHeight-20 (10px top+bottom) for both border states
-    int fitRows = (tftHeight - 2 * margin) / rowHeightPx;
-    // Compact context menus sit over their caller's screen; keep them small
-    // even when there are many actions. The existing paging handles the rest.
-    if (compact && fitRows > 5) fitRows = 5;
-    if (fitRows < 1) fitRows = 1;
-
-    int arraySize = static_cast<int>(options.size());
-    bool needsPaging = arraySize > fitRows;
-#if defined(HAS_TOUCH)
-    bool touchPaging = needsPaging;
-#else
-    bool touchPaging = false;
-#endif
-
-    struct SubmenuPage {
-        int start;
-        int count;
-        bool pageUp;
-        bool pageDown;
-    };
-    std::vector<SubmenuPage> pages;
-    int maxRowsAcrossPages = 0;
-    if (needsPaging) {
-        int remaining = arraySize;
-        int pageStart = 0;
-        while (remaining > 0) {
-            bool hasUp = touchPaging && !pages.empty();
-            int maxOptions = fitRows - (hasUp ? 1 : 0);
-            if (maxOptions < 1) maxOptions = 1;
-            int count = remaining < maxOptions ? remaining : maxOptions;
-            bool hasDown = false;
-            if (touchPaging) {
-                hasDown = remaining > count;
-                if (hasDown) {
-                    int maxWithDown = fitRows - (hasUp ? 1 : 0) - 1;
-                    if (maxWithDown < 1) maxWithDown = 1;
-                    count = count < maxWithDown ? count : maxWithDown;
-                    if (count >= remaining) hasDown = false;
-                }
-            }
-            pages.push_back({pageStart, count, hasUp, hasDown});
-            int rowsForThisPage = count + (hasUp ? 1 : 0) + (hasDown ? 1 : 0);
-            if (rowsForThisPage > maxRowsAcrossPages) maxRowsAcrossPages = rowsForThisPage;
-            pageStart += count;
-            remaining -= count;
-        }
-    }
-    if (pages.empty()) pages.push_back({0, arraySize < fitRows ? arraySize : fitRows, false, false});
-
-    int currentPage = 0;
-    for (size_t p = 0; p < pages.size(); ++p) {
-        currentPage = static_cast<int>(p);
-        if (index >= pages[p].start && index < pages[p].start + pages[p].count) break;
-    }
-    int init = pages[currentPage].start;
-    int menuSize = pages[currentPage].count;
-    if (menuSize < 1) menuSize = 1;
-    bool showPageUp = pages[currentPage].pageUp;
-    bool showPageDown = pages[currentPage].pageDown;
-
-#if defined(HAS_TOUCH)
-    s_pageUpVisible = false;
-    s_pageDownVisible = false;
-    if (showPageUp) s_pageUpTargetIndex = pages[currentPage - 1].start;
-    if (showPageDown) s_pageDownTargetIndex = pages[currentPage + 1].start;
-#endif
-
-    int totalRows = needsPaging ? maxRowsAcrossPages : menuSize;
-    if (totalRows < 1) totalRows = 1;
-    int32_t boxX = border ? tftWidth * 0.10 : BORDER_OFFSET_FROM_SCREEN_EDGE;
-    int32_t boxW = border ? tftWidth * 0.8 : tftWidth - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE;
-    int32_t contentTopY = border ? tftHeight / 2 - totalRows * rowHeightPx / 2 : margin;
-    int32_t boxTopY = border ? contentTopY - BORDER_OFFSET_FROM_SCREEN_EDGE : BORDER_OFFSET_FROM_SCREEN_EDGE;
-    int32_t boxH = border ? rowHeightPx * totalRows + 10 : tftHeight - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE;
-
-    // Uncomment to update the statusBar (causes flickering)
-    // drawStatusBar();
-
-    tft.drawPixel(0, 0, bruceConfig.bgColor);
-    if (firstRender) {
-        tft.fillRoundRect(boxX, boxTopY, boxW, boxH, 5, bgcolor);
-        tft.drawRoundRect(boxX, boxTopY, boxW, boxH, 5, fgcolor);
-    } else if (init != last_init) {
-        tft.fillRect(boxX + 2, contentTopY, boxW - 4, totalRows * rowHeightPx, bgcolor);
-    }
-    last_init = init;
-    tft.setTextColor(fgcolor, bgcolor);
-    tft.setTextSize(FM);
-    tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, contentTopY);
-
-    int i = 0;
-    int cont = 1;
-
-    // check if cycling from last item to first
-    if (abs(index - last_index) >= menuSize) {
-        if (index > last_index) last_index = init; // from first to last
-        else last_index = menuSize - 1;            // from last to first
-    }
-
-    // Scrolled-out items keep a stale tap rect otherwise; clear before repopulating the visible ones.
-    for (auto &opt : options) {
-        opt.w = 0;
-        opt.h = 0;
-    }
-
-#if defined(HAS_TOUCH)
-    if (showPageUp) {
-        int16_t cursorY = tft.getCursorY();
-        tft.fillRect(boxX + 2, cursorY, boxW - 4, FM * LH + 4, bgcolor);
-        tft.setTextColor(getColorVariation(fgcolor), bgcolor);
-        tft.drawCentreString("-- Page Up --", boxX + boxW / 2, cursorY + 4, 1);
-        s_pageUpVisible = true;
-        s_pageUpX = boxX;
-        s_pageUpY = cursorY;
-        s_pageUpW = boxW;
-        s_pageUpH = FM * LH + 4;
-        tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, cursorY + FM * LH + 4);
-        tft.setTextColor(fgcolor, bgcolor);
-    }
-#endif
-
-    cont = 1;
-    for (i = 0; i < options.size(); i++) {
-        if (i >= init) {
-            int16_t cursorY = tft.getCursorY();
-            options[i].x = boxX;
-            options[i].y = cursorY;
-            options[i].w = boxW;
-            options[i].h = FM * LH + 4;
-            // Erase previously highlited element,
-            if (i == last_index) {
-                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, bruceConfig.bgColor);
-            }
-            if (i == index) {
-                uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
-                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, highlightColor);
-            }
-
-            if (options[i].selected) tft.setTextColor(selcolor, bgcolor); // if selected, change Text color
-            else if (options[i].hasColor) tft.setTextColor(options[i].color, bgcolor);
-            else tft.setTextColor(fgcolor, bgcolor);
-            if (!options[i].enabled) tft.setTextColor(TFT_DARKGREY, bgcolor);
-
-            String text = "";
-            if (i == index) {
-                text += ">";
-                coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + FM * LW;
-                coord.y = tft.getCursorY() + 4;
-                coord.size = (boxW - 10) / (LW * FM) - 1;
-                coord.fgcolor = options[i].hasColor ? options[i].color : fgcolor;
-                coord.bgcolor = bgcolor;
-            } else text += " ";
-            text += String(options[i].label) + "                                                      ";
-            tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, tft.getCursorY() + 4);
-
-            // Draw text with appropriate colors for selection
-            if (i == index) {
-                uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
-                tft.setTextColor(bgcolor, highlightColor);
-            }
-            tft.println(text.substring(0, (boxW - 10) / (LW * FM) - 1));
-
-            // Reset text color for next item
-            tft.setTextColor(fgcolor, bgcolor);
-
-            cont++;
-        }
-        if (cont > menuSize) break;
-    }
-#if defined(HAS_TOUCH)
-    if (showPageDown) {
-        int16_t cursorY = tft.getCursorY();
-        tft.fillRect(boxX + 2, cursorY, boxW - 4, FM * LH + 4, bgcolor);
-        tft.setTextColor(getColorVariation(fgcolor), bgcolor);
-        tft.drawCentreString("-- Page Down --", boxX + boxW / 2, cursorY + 4, 1);
-        s_pageDownVisible = true;
-        s_pageDownX = boxX;
-        s_pageDownY = cursorY;
-        s_pageDownW = boxW;
-        s_pageDownH = FM * LH + 4;
-        tft.setTextColor(fgcolor, bgcolor);
-    }
-#endif
-    int rowsDrawnThisPage = menuSize + (showPageUp ? 1 : 0) + (showPageDown ? 1 : 0);
-    for (int r = rowsDrawnThisPage; r < totalRows; r++) {
-        int16_t cursorY = tft.getCursorY();
-        tft.fillRect(boxX + 2, cursorY, boxW - 4, rowHeightPx, bgcolor);
-        tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, cursorY + rowHeightPx);
-    }
-    // update history
-    last_index = index;
-#if defined(HAS_TOUCH)
-    int escW = 5 * LW * FM + 4;
-    int escX = tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE - 2 - escW;
-    tft.setTextColor(getColorVariation(bruceConfig.priColor), bgcolor);
-    tft.setTextSize(FM);
-    tft.drawString("[ x ]", escX, BORDER_OFFSET_FROM_SCREEN_EDGE + 2, 1);
-    TouchFooter();
-#endif
-    return coord;
-}
-
-/***************************************************************************************
-** Function name: drawSubmenu
-** Description:   Função para desenhar e mostrar as opçoes de contexto
-***************************************************************************************/
-void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
-    drawStatusBar();
-    int menuSize = options.size();
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    tft.setTextSize(FP);
-    tft.drawPixel(0, 0, 0);
-    tft.fillRect(
-        BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
-        STATUS_BAR_HEIGHT,
-        tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
-        LH * FP,
-        bruceConfig.bgColor
-    );
-    tft.drawString(title, BORDER_PAD_X, STATUS_BAR_HEIGHT);
-
-    int selectedTextSize = options[index].label.length() <= tftWidth / (LW * FG) - 1 ? FG : FM;
-    int selectedTextH = selectedTextSize * LH;
-    int neighborTextH = FM * LH;
-    int rowGap = FP * (LH / 2);
-    int rowPitch = FG * LH + rowGap;
-    int rowClearH = FG * LH + rowGap;
-
-    // Keep the title row intact and center the selected option in the remaining content area.
-    int contentTop = STATUS_BAR_HEIGHT + LH * FP + 4;
-    int contentBottom = tftHeight - BORDER_OFFSET_FROM_SCREEN_EDGE - 1;
-    int middle = contentTop + (contentBottom - contentTop) / 2;
-
-    tft.fillRect(
-        BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
-        contentTop,
-        tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
-        contentBottom - contentTop,
-        bruceConfig.bgColor
-    );
-
-    int spaceAbove = middle - contentTop - neighborTextH / 2;
-    int spaceBelow = contentBottom - middle - neighborTextH / 2;
-    int neighborSpaceEachSide = spaceAbove < spaceBelow ? spaceAbove : spaceBelow;
-    int maxNeighbors = neighborSpaceEachSide > 0 ? neighborSpaceEachSide / rowPitch : 0;
-    int maxByList = (menuSize - 1) / 2;
-    int neighbors = maxNeighbors < maxByList ? maxNeighbors : maxByList;
-    if (neighbors < 0) neighbors = 0;
-
-    tft.setTextSize(FM);
-    for (int k = neighbors; k >= 1; k--) {
-        int idx = ((index - k) % menuSize + menuSize) % menuSize;
-        int itemCenterY = middle - k * rowPitch;
-        int y = itemCenterY - neighborTextH / 2;
-        tft.setTextColor(options[idx].enabled ? bruceConfig.secColor : TFT_DARKGREY);
-        tft.fillRect(
-            BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
-            itemCenterY - rowClearH / 2,
-            tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
-            rowClearH,
-            bruceConfig.bgColor
-        );
-        tft.drawCentreString(options[idx].label, tftWidth / 2, y, SMOOTH_FONT);
-    }
-
-    // Selected item
-    tft.setTextSize(selectedTextSize);
-    tft.setTextColor(options[index].enabled ? bruceConfig.priColor : TFT_DARKGREY);
-    tft.fillRect(
-        BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
-        middle - rowClearH / 2,
-        tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
-        rowClearH,
-        bruceConfig.bgColor
-    );
-    tft.drawCentreString(options[index].label, tftWidth / 2, middle - selectedTextH / 2, SMOOTH_FONT);
-    tft.drawFastHLine(
-        tftWidth / 2 - strlen(options[index].label.c_str()) * selectedTextSize * LW / 2,
-        middle + selectedTextH / 2 + 1,
-        strlen(options[index].label.c_str()) * selectedTextSize * LW,
-        bruceConfig.priColor
-    );
-
-    tft.setTextSize(FM);
-    for (int k = 1; k <= neighbors; k++) {
-        int idx = (index + k) % menuSize;
-        int itemCenterY = middle + k * rowPitch;
-        int y = itemCenterY - neighborTextH / 2;
-        tft.setTextColor(options[idx].enabled ? bruceConfig.secColor : TFT_DARKGREY);
-        tft.fillRect(
-            BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
-            itemCenterY - rowClearH / 2,
-            tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
-            rowClearH,
-            bruceConfig.bgColor
-        );
-        tft.drawCentreString(options[idx].label, tftWidth / 2, y, SMOOTH_FONT);
-    }
-
-    tft.fillRect(
-        tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE,
-        0,
-        BORDER_OFFSET_FROM_SCREEN_EDGE,
-        tftHeight,
-        bruceConfig.bgColor
-    );
-    tft.fillRect(
-        tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE,
-        index * tftHeight / menuSize,
-        BORDER_OFFSET_FROM_SCREEN_EDGE,
-        tftHeight / menuSize,
-        bruceConfig.priColor
-    );
-
-#if defined(HAS_TOUCH)
-    tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
-    // Top-right, matching the "[ x ]" loopOptions()/drawOptions() draw for regular lists, and matching
-    // where touchHeatMap() (utils.cpp) now maps the EscPress zone.
-    int escW = 5 * LW * FM + 4;
-    tft.drawString(
-        "[ x ]", tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE - 2 - escW, BORDER_OFFSET_FROM_SCREEN_EDGE + 2, 1
-    );
-    TouchFooter();
-#endif
+    ui::progress(progress, total, message); // Ocho progress screen (ui/dialogs.cpp)
 }
 
 void drawStatusBar() {

@@ -104,12 +104,6 @@ void BruceConfigPins::fromJson(JsonObject obj) {
         log_e("Fail");
     }
 
-    if (!root["rfidModule"].isNull()) {
-        rfidModule = root["rfidModule"].as<int>();
-    } else {
-        count++;
-        log_e("Fail");
-    }
 
     if (!root["iButton"].isNull()) {
         int val = root["iButton"].as<int>();
@@ -150,17 +144,6 @@ void BruceConfigPins::fromJson(JsonObject obj) {
         count++;
         log_e("Fail");
     }
-    if (!root["PN532_Pins"].isNull()) {
-        SPIPins def = PN532_bus;
-        PN532_bus.fromJson(root["PN532_Pins"].as<JsonObject>());
-        if (PN532_bus.sck == GPIO_NUM_NC && def.sck != GPIO_NUM_NC) {
-            PN532_bus = def;
-            count++;
-        }
-    } else {
-        count++;
-        log_e("Fail");
-    }
 
     if (!root["SDCard_Pins"].isNull()) {
         SPIPins def = SDCARD_bus;
@@ -193,17 +176,6 @@ void BruceConfigPins::fromJson(JsonObject obj) {
         log_e("Fail");
     }
 
-    if (!root["ST25R_Pins"].isNull()) {
-        SPIPins def = ST25R_bus;
-        ST25R_bus.fromJson(root["ST25R_Pins"].as<JsonObject>());
-        if (ST25R_bus.sck == GPIO_NUM_NC && def.sck != GPIO_NUM_NC) {
-            ST25R_bus = def;
-            count++;
-        }
-    } else {
-        count++;
-        log_e("Fail");
-    }
 #endif
     // DO NOT UPDATE THESE VALIES, THEY ARE USED INTERNALLY BY THE SYSTEM,
     // THEY NEVER CHANGE EXCEPT FOR CARDPUTER/CARDPUTER ADV environment
@@ -283,7 +255,6 @@ void BruceConfigPins::toJson(JsonObject obj) const {
     root["rfFxdFreq"] = rfFxdFreq;
     root["rfScanRange"] = rfScanRange;
     root["bleName"] = bleName;
-    root["rfidModule"] = rfidModule;
     root["gpsBaudrate"] = gpsBaudrate;
     root["iButton"] = iButton;
 
@@ -292,9 +263,6 @@ void BruceConfigPins::toJson(JsonObject obj) const {
 
     JsonObject _NRF = root["NRF24_Pins"].to<JsonObject>();
     NRF24_bus.toJson(_NRF);
-
-    JsonObject _PN532 = root["PN532_Pins"].to<JsonObject>();
-    PN532_bus.toJson(_PN532);
 
     JsonObject _SD = root["SDCard_Pins"].to<JsonObject>();
     SDCARD_bus.toJson(_SD);
@@ -305,9 +273,6 @@ void BruceConfigPins::toJson(JsonObject obj) const {
 
     JsonObject _LoRa = root["LoRa_Pins"].to<JsonObject>();
     LoRa_bus.toJson(_LoRa);
-
-    JsonObject _ST25R = root["ST25R_Pins"].to<JsonObject>();
-    ST25R_bus.toJson(_ST25R);
 #endif
     JsonObject _si2c = root["sys_i2c"].as<JsonObject>();
     sys_i2c.toJson(_si2c);
@@ -424,16 +389,13 @@ void BruceConfigPins::validateConfig() {
     validateRotationValue();
     validateRfScanRangeValue();
     validateRfModuleValue();
-    validateRfidModuleValue();
     validateGpsBaudrateValue();
 #if !defined(LITE_VERSION)
-    validateSpiPins(ST25R_bus);
     validateSpiPins(LoRa_bus);
     validateSpiPins(W5500_bus);
 #endif
     validateSpiPins(CC1101_bus);
     validateSpiPins(NRF24_bus);
-    validateSpiPins(PN532_bus);
     validateSpiPins(SDCARD_bus);
     validateI2CPins(sys_i2c);
     validateI2CPins(i2c_bus);
@@ -455,11 +417,6 @@ void BruceConfigPins::setW5500Pins(SPIPins value) {
     validateSpiPins(W5500_bus);
     saveFile();
 }
-void BruceConfigPins::setSR25RPins(SPIPins value) {
-    ST25R_bus = value;
-    validateSpiPins(ST25R_bus);
-    saveFile();
-}
 #endif
 void BruceConfigPins::setCC1101Pins(SPIPins value) {
     CC1101_bus = value;
@@ -470,12 +427,6 @@ void BruceConfigPins::setCC1101Pins(SPIPins value) {
 void BruceConfigPins::setNrf24Pins(SPIPins value) {
     NRF24_bus = value;
     validateSpiPins(NRF24_bus);
-    saveFile();
-}
-
-void BruceConfigPins::setPn532Pins(SPIPins value) {
-    PN532_bus = value;
-    validateSpiPins(PN532_bus);
     saveFile();
 }
 
@@ -588,24 +539,6 @@ void BruceConfigPins::setRfScanRange(int value, int fxdFreq) {
 
 void BruceConfigPins::validateRfScanRangeValue() {
     if (rfScanRange < 0 || rfScanRange > 3) rfScanRange = 3;
-}
-
-void BruceConfigPins::setRfidModule(RFIDModules value) {
-    rfidModule = value;
-    validateRfidModuleValue();
-    saveFile();
-}
-
-void BruceConfigPins::validateRfidModuleValue() {
-    if (
-        rfidModule != M5_RFID2_MODULE && rfidModule != PN532_I2C_MODULE && rfidModule != PN532_SPI_MODULE &&
-        rfidModule != RC522_SPI_MODULE && rfidModule != PN532_I2C_SPI_MODULE
-#if !defined(LITE_VERSION)
-        && rfidModule != ST25R3916_SPI_MODULE && rfidModule != ST25R3916_I2C_MODULE
-#endif
-    ) {
-        rfidModule = M5_RFID2_MODULE;
-    }
 }
 
 void BruceConfigPins::setiButtonPin(int value) {

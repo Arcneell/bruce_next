@@ -1162,7 +1162,9 @@ void runSessionUiLoop(const String &title) {
         if (check(SelPress)) {
             String message = keyboard("", 76, title + " Command:");
 
-            if (message == "cls" || message == "clear") {
+            if (message == "\x1B") {
+                // cancelled: nothing is sent
+            } else if (message == "cls" || message == "clear") {
                 appendSessionCommandToLog(message);
                 resetClientScreen(title.c_str());
             } else {

@@ -6,6 +6,7 @@
 */
 #if !defined(LITE_VERSION)
 #include "sniffer.h"
+#include "ocho/ocho_service.h"
 /* include all necessary libraries */
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -433,7 +434,10 @@ void saveHandshake(const wifi_promiscuous_pkt_t *packet, bool beacon, FS &Fs, co
         f.close();
         eapol4WayBuffer.erase(apKey);
 
-        if (handshakeReadyBssids.find(apKey) == handshakeReadyBssids.end()) { num_HS++; }
+        if (handshakeReadyBssids.find(apKey) == handshakeReadyBssids.end()) {
+            num_HS++;
+            ocho_svc::award(ocho::Event::WifiHandshake); // once per newly completed handshake (per AP)
+        }
         markHandshakeReady(apKey);
         return;
     }

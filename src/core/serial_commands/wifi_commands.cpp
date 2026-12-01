@@ -1,13 +1,13 @@
 #include "wifi_commands.h"
 #include "core/wifi/webInterface.h"
 #include "core/wifi/wifi_common.h" //to return MAC addr
+#include <modules/wifi/ARPScanner.h>
 #include <globals.h>
 #if !defined(LITE_VERSION)
 #include "esp_netif.h"
 #include "esp_netif_net_stack.h"
 #include "modules/wifi/sniffer.h"
 #include "modules/wifi/tcp_utils.h"
-#include <modules/ethernet/ARPScanner.h>
 // #include "modules/wifi/responder.h"
 #endif
 uint32_t wifiCallback(cmd *c) {

@@ -11,31 +11,15 @@
 #define BORDER_PAD_X (LW * FP + 4)
 #define STATUS_BAR_HEIGHT (LH * FM + 14)
 #define BORDER_PAD_Y (STATUS_BAR_HEIGHT - 2)
+// Menu types, also reported to the remote controller (menuOptionType): MAIN is the Ocho home screen,
+// SUBMENU a tile grid, REGULAR a pill list (see loopOptions()).
 #define MENU_TYPE_MAIN 0
 #define MENU_TYPE_SUBMENU 1
 #define MENU_TYPE_REGULAR 2
 
-// Columns of the main menu grid layout, set by MainMenu::begin().
-// 0 means the carousel layout is active and navigation stays linear.
-extern uint8_t mainMenuGridColumns;
-
-// Set once by MainMenu's constructor. Lets loopOptions() offer a page-up/page-down tap zone for
-// the grid without display.cpp depending on MainMenu's header. Returns true and writes newIndex
-// when (x, y) landed in the page zone (only meaningful when mainMenuGridColumns > 1).
-extern bool (*gridPageTapHandler)(int x, int y, int currentIndex, int &newIndex);
-
 void panelSleep(bool on);
 void turnOffDisplay();
 bool wakeUpScreen();
-
-struct Opt_Coord {
-    uint16_t x = 0;
-    uint16_t y = 0;
-    uint16_t size = 10;
-    uint16_t fgcolor = bruceConfig.priColor;
-    uint16_t bgcolor = bruceConfig.bgColor;
-};
-void displayScrollingText(const String &text, Opt_Coord &coord, bool highlight = false);
 
 #if !defined(LITE_VERSION)
 
@@ -175,7 +159,9 @@ void padprintln(long long n, int base = DEC, int16_t padx = 1);
 void padprintln(unsigned long long n, int base = DEC, int16_t padx = 1);
 void padprintln(double n, int digits, int16_t padx = 1);
 
-// loopOptions will now return the last index used in the function
+// Runs a menu until an option is chosen: returns its index after running its operation(), or -1 on Esc.
+// MENU_TYPE_SUBMENU shows a tile grid, any other type a pill list; border and compact are ignored.
+// Contract details (hidden "Back" options, hover, remote control): ui/menus.h.
 int loopOptions(
     std::vector<Option> &options, uint8_t menuType, const char *subText, int index = 0,
     bool interpreter = false, bool letterShortcuts = false, uint16_t pageJumpSize = 0, bool border = true,
@@ -187,13 +173,6 @@ inline int loopOptions(std::vector<Option> &options, int _index) {
 inline int loopOptions(std::vector<Option> &options) {
     return loopOptions(options, MENU_TYPE_REGULAR, "", 0, false);
 }
-
-Opt_Coord drawOptions(
-    int index, std::vector<Option> &options, uint16_t fgcolor, uint16_t selcolor, uint16_t bgcolor,
-    bool firstRender = true, bool border = true, bool compact = false
-);
-
-void drawSubmenu(int index, std::vector<Option> &options, const char *title);
 
 void drawStatusBar();
 void drawMainBorder(bool clear = true);

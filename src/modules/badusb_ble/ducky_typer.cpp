@@ -5,6 +5,7 @@
 #include "core/radio_mem.h"
 #include "core/sd_functions.h"
 #include "core/utils.h"
+#include "ocho/ocho_service.h"
 #include "esp_mac.h"
 #include "modules/ble/ble_common.h"
 #include <NimBLEDevice.h>
@@ -1018,6 +1019,7 @@ void key_input(FS fs, const String &bad_script, HIDInterface *_hid) {
     }
 
     printStatusBadUSBBLE("Finished");
+    ocho_svc::award(ocho::Event::BadUsbRun); // script ran to its end (not via EXIT/abort)
 
 EXIT:
     tft.setTextSize(FP);
@@ -1272,7 +1274,8 @@ void MediaCommands(HIDInterface *hid, bool ble) {
         addOptionToMainMenu();
         index = loopOptions(options, index);
         hid->releaseAll();
-        if (!returnToMenu) goto reMenu;
+        // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+        if (!returnToMenu && index >= 0) goto reMenu;
     }
 
     safeCleanupDuckyBLE(hid);

@@ -26,8 +26,6 @@ void calibrateTouch();
 
 void setUIColor();
 
-void setMainMenuStyleMenu();
-
 bool setCustomUIColorMenu();
 
 void setCustomUIColorChoiceMenu(int colorType);
@@ -64,7 +62,6 @@ void setRFModuleMenu();
 
 void setRFFreqMenu();
 
-void setRFIDModuleMenu();
 
 void addMifareKeyMenu();
 
@@ -125,10 +122,6 @@ void setMacAddressMenu();
 
 #if !defined(LITE_VERSION)
 void enableBLEAPI();
-
-bool appStoreInstalled();
-
-void installAppStoreJS();
 #endif
 
 #endif

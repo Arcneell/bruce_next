@@ -17,6 +17,7 @@
 #include "evil_portal.h"
 #include "karma_attack.h"
 #include "sniffer.h"
+#include "ocho/ocho_service.h"
 #include "vector"
 #include <Arduino.h>
 #include <globals.h>
@@ -263,7 +264,8 @@ void wifi_atk_menu() {
         {"Enhanced Deauth", [=]() { enhancedDeauthMenu(); }},
     };
     addOptionToMainMenu();
-    loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0) return;
     if (!returnToMenu) {
         if (!wifi_atk_setWifi()) return;
     }
@@ -271,6 +273,7 @@ void wifi_atk_menu() {
         int nets;
         displayTextLine("Scanning..");
         nets = WiFi.scanNetworks(false, showHiddenNetworks);
+        if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
         ap_records.clear();
         options = {};
         for (int i = 0; i < nets; i++) {
@@ -342,6 +345,7 @@ void deauthFloodAttack() {
 ScanNets:
     displayTextLine("Scanning..");
     nets = WiFi.scanNetworks(false, showHiddenNetworks);
+    if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
     ap_records.clear();
     for (int i = 0; i < nets; i++) {
         wifi_ap_record_t record;
@@ -658,8 +662,9 @@ AGAIN:
     };
     addOptionToMainMenu();
 
-    loopOptions(options);
-    if (!returnToMenu) goto AGAIN;
+    const int choice = loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (!returnToMenu && choice >= 0) goto AGAIN;
 }
 
 void target_atk(const String &tssid, const String &mac, uint8_t channel) {
@@ -826,7 +831,7 @@ void beaconAttack() {
     resetGlobalState();
     if (!wifi_atk_setWifi()) return;
 
-    int BeaconMode;
+    int BeaconMode = 0;
     String txt = "";
     String singleSSID = "";
     for (int i = 0; i < 32; i++) emptySSID[i] = ' ';
@@ -860,7 +865,11 @@ void beaconAttack() {
 #endif
     };
     addOptionToMainMenu();
-    loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0 || returnToMenu) {
+        wifi_atk_unsetWifi();
+        return;
+    }
 
     wifiConnected = true;
     String beaconFile = "";

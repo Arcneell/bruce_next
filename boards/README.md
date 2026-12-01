@@ -138,7 +138,7 @@ What goes where:
 - **`-D` flags** — hard wiring that can never change at runtime: display, backlight,
   buttons, LEDs, battery ADC.
 - **`bruceConfigPins.*` in `_setup_gpio()`** — everything the user may re-map from
-  *Config > Set Device pins*: SD card, CC1101, NRF24, PN532/RC522/ST25R, W5500, LoRa, I2C,
+  *Config > Set Device pins*: SD card, CC1101, NRF24, W5500, LoRa, I2C,
   UART, GPS, IR, one-pin RF, speaker, microphone, buzzer. What you assign here is only the
   **default**; from the second boot on, `/brucePins.conf` wins. Boards that must re-apply
   wiring *after* storage in `_post_setup_gpio()` (e.g. the Cardputer ADV CC1101/NRF24
@@ -210,7 +210,6 @@ When in doubt, copy from a board that already does the same thing:
 | Resistive touch (XPT2046) on the display SPI | `boards/phantom` |
 | Capacitive touch (GT911) | `boards/lilygo-t-deck` |
 | Capacitive touch (CST8xx) | `boards/lilygo-t-display-s3` (`-touch` env) |
-| I2C device behind a dedicated bus preset (ST25R3916 on sys_i2c) | `boards/m5stack-stackchan` |
 | Physical keyboard | `boards/m5stack-cardputer`, `boards/lilygo-t-lora-pager` |
 | Several envs from one folder | `boards/lilygo-t-display-s3`, `boards/lilygo-t-embed-cc1101` |
 | A fully worked, heavily commented `.ini` | `boards/ESP-General/ESP-General.ini` |

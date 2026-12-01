@@ -8,6 +8,7 @@
 #include "protocols/rf_registry.h"
 #include "protocols/rf_protocol_engine.h"
 #include "rf_utils.h"
+#include "ocho/ocho_service.h"
 
 #define CLOSE_MENU 3
 #define MAIN_MENU 4
@@ -21,6 +22,29 @@ uint16_t num_steps_keeloq = 1;
 uint8_t num_signal_repeat = 4;
 String filepath = "";
 FS *filesystem = NULL;
+
+// While an RfAwardBatch is alive, sends are only counted; it awards one SubGhzReplay on exit if any
+// signal really transmitted (a whole .sub file / key list, not each repeat).
+static bool rfBatchSending = false;
+static int rfBatchOk = 0;
+
+namespace {
+struct RfAwardBatch {
+    RfAwardBatch() {
+        rfBatchSending = true;
+        rfBatchOk = 0;
+    }
+    ~RfAwardBatch() {
+        rfBatchSending = false;
+        if (rfBatchOk > 0) ocho_svc::award(ocho::Event::SubGhzReplay);
+    }
+};
+} // namespace
+
+static void rfAwardSent() {
+    if (rfBatchSending) rfBatchOk++;
+    else ocho_svc::award(ocho::Event::SubGhzReplay);
+}
 
 void sendCustomRF() {
     // interactive menu part only
@@ -191,6 +215,7 @@ void loopEmulate(RfCodes &data) {
             blinkLed();
 
             if (data.serial == 0) {
+                RfAwardBatch awardBatch;
                 for (int i = 0; uint64_t key : keyList) {
                     data.Bit = bitList[i++];
                     data.key = key;
@@ -337,9 +362,11 @@ static bool transmitDecoded(const RfCodes &code, bool hideDefaultUI) {
 bool txSubFile(RfCodes &selected_code, bool hideDefaultUI) {
     if (!selected_code.decodedFile.isEmpty()) {
         if (!transmitDecoded(selected_code, hideDefaultUI)) return false;
+        rfAwardSent();
         addToRecentCodes(selected_code);
         return true;
     }
+    RfAwardBatch awardBatch; // one SubGhzReplay for the whole file (real sends only), on every exit path
     int sent = 0;
 
     int total = keyList.size() + rawDataList.size();
@@ -390,7 +417,7 @@ bool txSubFile(RfCodes &selected_code, bool hideDefaultUI) {
 
 void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
     if (!rfcode.decodedFile.isEmpty() && rfcode.protocol != "RAW") {
-        transmitDecoded(rfcode, hideDefaultUI);
+        if (transmitDecoded(rfcode, hideDefaultUI)) rfAwardSent();
         return;
     }
     uint32_t frequency = rfcode.frequency;
@@ -477,6 +504,7 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
         initRfModule("tx", frequency / 1000000.0);
     }
 
+    bool sent = true; // cleared when no encoder/protocol could transmit
     if (protocol == "RAW") {
         // count the number of elements of RAW_Data
         int buff_size = 0;
@@ -488,25 +516,29 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
         // alloc buffer for transmittimings
         int *transmittimings =
             (int *)calloc(sizeof(int), buff_size + 1); // should be smaller the data.length()
-        size_t transmittimings_idx = 0;
+        if (!transmittimings) {
+            sent = false; // allocation failed: nothing transmitted
+        } else {
+            size_t transmittimings_idx = 0;
 
-        // split data into words, convert to int, and store them in transmittimings
-        int startIndex = 0;
-        index = 0;
-        for (transmittimings_idx = 0; transmittimings_idx < buff_size; transmittimings_idx++) {
-            index = data.indexOf(' ', startIndex);
-            if (index == -1) {
-                transmittimings[transmittimings_idx] = data.substring(startIndex).toInt();
-            } else {
-                transmittimings[transmittimings_idx] = data.substring(startIndex, index).toInt();
+            // split data into words, convert to int, and store them in transmittimings
+            int startIndex = 0;
+            index = 0;
+            for (transmittimings_idx = 0; transmittimings_idx < buff_size; transmittimings_idx++) {
+                index = data.indexOf(' ', startIndex);
+                if (index == -1) {
+                    transmittimings[transmittimings_idx] = data.substring(startIndex).toInt();
+                } else {
+                    transmittimings[transmittimings_idx] = data.substring(startIndex, index).toInt();
+                }
+                startIndex = index + 1;
             }
-            startIndex = index + 1;
-        }
-        transmittimings[transmittimings_idx] = 0; // termination
+            transmittimings[transmittimings_idx] = 0; // termination
 
-        // send rf command
-        rfTransmitRawTimings(transmittimings);
-        free(transmittimings);
+            // send rf command
+            rfTransmitRawTimings(transmittimings);
+            free(transmittimings);
+        }
     } else if (protocol == "BinRAW") {
         // transform from "00 01 02 ... FF" into "00000000 00000001 00000010 .... 11111111"
         rfcode.data = hexStrToBinStr(rfcode.data);
@@ -536,16 +568,21 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
         if (def != nullptr) {
             std::vector<int> pulses;
             if (rf_protocol_encode(rfcode, num_signal_repeat, pulses)) rf_tx_durations(pulses);
-            else if (!hideDefaultUI) displayError("No compatible encoder", true);
+            else {
+                sent = false;
+                if (!hideDefaultUI) displayError("No compatible encoder", true);
+            }
         } else {
             Serial.print("unsupported protocol: ");
             Serial.println(protocol);
+            sent = false;
             if (!hideDefaultUI) displayError("Unsupported protocol", true);
         }
     }
 
     // digitalWrite(bruceConfigPins.rfTx, LED_OFF);
     deinitRfModule();
+    if (sent) rfAwardSent(); // one per user-initiated send, not per repeat
 }
 
 // Transmit `data` (`bits` long) using a classic OOK protocol NUMBER. Thin

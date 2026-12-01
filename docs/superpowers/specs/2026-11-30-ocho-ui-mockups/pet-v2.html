@@ -1,0 +1,122 @@
+<style>
+  .scr{width:480px;height:270px;border:3px solid #333;border-radius:10px;position:relative;overflow:hidden;font-family:'Courier New',monospace;color:#e6e6e6;margin:0 auto}
+  .bar{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;padding:0 8px;font-size:12px;box-sizing:border-box;gap:4px}
+  .chip{padding:1px 6px;border-radius:6px;font-size:11px}
+  .meter{height:7px;border-radius:4px;background:#ffffff18;overflow:hidden;margin:2px 0 6px}
+  .meter i{display:block;height:100%}
+  .key{display:inline-block;padding:0 5px;border-radius:4px;color:#0b0e14;font-weight:bold;margin-right:3px}
+  .lbl{font-size:11px;opacity:.85}
+  canvas{image-rendering:pixelated}
+</style>
+
+<h2>Style A, en couleurs — et trois pets originaux</h2>
+<p class="subtitle">Même mise en page que A (pet en grand + bulle), avec les couleurs de B. Chaque pet a sa palette ; dis-moi lequel tu adoptes (ou mélange).</p>
+
+<div class="cards">
+
+  <div class="card" data-choice="blip" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111">
+      <div class="scr" style="background:radial-gradient(circle at 25% 60%,#123a4a,#0a1220 70%)">
+        <div class="bar" style="top:0">
+          <span class="chip" style="background:#2ecc7133;color:#58e08f">433.92</span>
+          <span class="chip" style="background:#b26bff33;color:#cfa3ff">LoRa</span>
+          <span class="chip" style="background:#ffffff14;color:#777">2.4G</span>
+          <span style="flex:1"></span><span>21:42 · 78%</span>
+        </div>
+        <canvas id="c-blip" width="16" height="16" style="position:absolute;left:30px;top:52px;width:144px;height:144px"></canvas>
+        <div style="position:absolute;left:196px;top:44px;width:264px">
+          <div style="background:linear-gradient(90deg,#5ef2ff,#7aa8ff);color:#0a1220;padding:8px 10px;border-radius:12px 12px 12px 2px;font-size:13px;font-weight:bold">Bzzt ! 12 signaux attrapés aujourd'hui ⚡</div>
+          <div style="margin-top:12px;color:#5ef2ff;font-size:13px">Blip · niv. 7 · <span style="color:#ffd34d">curieux</span></div>
+          <div class="lbl" style="margin-top:4px">Humeur</div><div class="meter"><i style="width:80%;background:linear-gradient(90deg,#ff5ca8,#ffd34d)"></i></div>
+          <div class="lbl">XP</div><div class="meter"><i style="width:62%;background:linear-gradient(90deg,#5ef2ff,#7aa8ff)"></i></div>
+        </div>
+        <div class="bar" style="bottom:2px;justify-content:space-between;font-size:11px">
+          <span><span class="key" style="background:#5ef2ff">OK</span>Outils</span>
+          <span><span class="key" style="background:#58e08f">S</span><span class="key" style="background:#cfa3ff">L</span><span class="key" style="background:#7aa8ff">N</span>Raccourcis</span>
+          <span><span class="key" style="background:#ffd34d">Fn</span>Stats</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Blip — l'esprit radio</h3>
+      <p>Un petit fantôme électrique avec une antenne sur la tête. La boule de l'antenne s'allume de la couleur de la radio active (vert Sub-GHz, violet LoRa, bleu NRF24).</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="axo" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111">
+      <div class="scr" style="background:radial-gradient(circle at 25% 60%,#4a1838,#140a1a 70%)">
+        <div class="bar" style="top:0">
+          <span class="chip" style="background:#2ecc7133;color:#58e08f">433.92</span>
+          <span class="chip" style="background:#b26bff33;color:#cfa3ff">LoRa</span>
+          <span class="chip" style="background:#ffffff14;color:#777">2.4G</span>
+          <span style="flex:1"></span><span>21:42 · 78%</span>
+        </div>
+        <canvas id="c-axo" width="16" height="16" style="position:absolute;left:30px;top:52px;width:144px;height:144px"></canvas>
+        <div style="position:absolute;left:196px;top:44px;width:264px">
+          <div style="background:linear-gradient(90deg,#ff8fc7,#ffb86b);color:#2a0a1a;padding:8px 10px;border-radius:12px 12px 12px 2px;font-size:13px;font-weight:bold">Mes branchies frétillent… y'a du LoRa dans l'air ~</div>
+          <div style="margin-top:12px;color:#ff8fc7;font-size:13px">Axo · niv. 7 · <span style="color:#7dffcf">détendu</span></div>
+          <div class="lbl" style="margin-top:4px">Humeur</div><div class="meter"><i style="width:80%;background:linear-gradient(90deg,#ff4f9a,#ffb86b)"></i></div>
+          <div class="lbl">XP</div><div class="meter"><i style="width:62%;background:linear-gradient(90deg,#7dffcf,#5ef2ff)"></i></div>
+        </div>
+        <div class="bar" style="bottom:2px;justify-content:space-between;font-size:11px">
+          <span><span class="key" style="background:#ff8fc7">OK</span>Outils</span>
+          <span><span class="key" style="background:#58e08f">S</span><span class="key" style="background:#cfa3ff">L</span><span class="key" style="background:#7aa8ff">N</span>Raccourcis</span>
+          <span><span class="key" style="background:#ffb86b">Fn</span>Stats</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Axo — l'axolotl à antennes</h3>
+      <p>Un axolotl dont les branchies sont des antennes : elles ondulent quand il capte quelque chose. Plus doux et mignon.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="lumi" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111">
+      <div class="scr" style="background:radial-gradient(circle at 25% 60%,#2a1f4a,#0c0a1a 70%)">
+        <div class="bar" style="top:0">
+          <span class="chip" style="background:#2ecc7133;color:#58e08f">433.92</span>
+          <span class="chip" style="background:#b26bff33;color:#cfa3ff">LoRa</span>
+          <span class="chip" style="background:#ffffff14;color:#777">2.4G</span>
+          <span style="flex:1"></span><span>21:42 · 78%</span>
+        </div>
+        <canvas id="c-lumi" width="16" height="16" style="position:absolute;left:30px;top:52px;width:144px;height:144px"></canvas>
+        <div style="position:absolute;left:196px;top:44px;width:264px">
+          <div style="background:linear-gradient(90deg,#b26bff,#5ef2ff);color:#0c0a1a;padding:8px 10px;border-radius:12px 12px 12px 2px;font-size:13px;font-weight:bold">Je sens un réseau WiFi… on va voir ? ✨</div>
+          <div style="margin-top:12px;color:#cfa3ff;font-size:13px">Lumi · niv. 7 · <span style="color:#ffd34d">aventurière</span></div>
+          <div class="lbl" style="margin-top:4px">Humeur</div><div class="meter"><i style="width:80%;background:linear-gradient(90deg,#b26bff,#ff5ca8)"></i></div>
+          <div class="lbl">XP</div><div class="meter"><i style="width:62%;background:linear-gradient(90deg,#5ef2ff,#58e08f)"></i></div>
+        </div>
+        <div class="bar" style="bottom:2px;justify-content:space-between;font-size:11px">
+          <span><span class="key" style="background:#cfa3ff">OK</span>Outils</span>
+          <span><span class="key" style="background:#58e08f">S</span><span class="key" style="background:#cfa3ff">L</span><span class="key" style="background:#7aa8ff">N</span>Raccourcis</span>
+          <span><span class="key" style="background:#5ef2ff">Fn</span>Stats</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Lumi — la phalène des ondes</h3>
+      <p>Une phalène attirée par les signaux comme par la lumière, avec des antennes plumeuses. Ses ailes changent de teinte selon son humeur.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const pets = {
+    blip: { pal:{k:'#0d3b4a',b:'#5ef2ff',e:'#0a1220',w:'#ffffff',p:'#ff5ca8',m:'#0a1220',a:'#ffd34d',A:'#58e08f'},
+      map:["......AAAA......","......AAAA......",".......aa.......",".......aa.......","....kkkkkkkk....","...kbbbbbbbbk...","..kbbbbbbbbbbk..","..kbbeebbeebbk..","..kbbewbbewbbk..","..kpbbbbbbbbpk..","..kbbbbmmbbbbk..","..kbbbbbbbbbbk..","..kbbbbbbbbbbk..","..kbbbbbbbbbbk..","..kbk.kbbk.kbk..","...k...kk...k..."]},
+    axo: { pal:{g:'#ff4f9a',k:'#7a1f4a',b:'#ff8fc7',e:'#2a0a1a',w:'#ffffff',p:'#ff4f9a',m:'#7a1f4a',l:'#ffd1e8',t:'#ff8fc7'},
+      map:["................","gg............gg",".gg..kkkkkk..gg.","gg.kkbbbbbbkk.gg",".ggkbbbbbbbbkgg.","...kbeebbeebk...","...kbewbbewbk...","...kpbbmmbbpk...","....kbbbbbbk....","...kbllllllbk...","..kbbllllllbbk..","..kbbllllllbbk..","...kbbbbbbbbkttt","...kbk...kbk.ttt","...kk.....kk..t.","................"]},
+    lumi: { pal:{a:'#ffd34d',U:'#b26bff',V:'#5ef2ff',o:'#ff5ca8',k:'#2a1f4a',f:'#f5e6c8',e:'#0c0a1a',m:'#ff5ca8'},
+      map:["..a..........a..","...a........a...","....a......a....",".....a....a.....","UUU...kkkk...UUU","UUUU.kffffk.UUUU","UUUUUkeffekUUUUU","UUoUUkfmmfkUUoUU","UUUUUkffffkUUUUU",".UUUUkffffkUUUU.","..VVVkffffkVVV..",".VVVVVkffkVVVVV.",".VVoVVkffkVVoVV.","..VVVV.kk.VVVV..","...VV......VV...","................"]}
+  };
+  for (const id in pets){
+    const c=document.getElementById('c-'+id); if(!c) continue;
+    const x=c.getContext('2d'); const p=pets[id];
+    p.map.forEach((row,y)=>[...row].forEach((ch,i)=>{ if(p.pal[ch]){x.fillStyle=p.pal[ch];x.fillRect(i,y,1,1);} }));
+  }
+})();
+</script>

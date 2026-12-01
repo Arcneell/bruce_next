@@ -377,7 +377,8 @@ int rf_raw_record_options(bool saved) {
     } else {
         options.insert(options.begin() + 1, {"Discard", [&]() { option = 3; }});
     }
-    loopOptions(options);
+    // Esc (-1) leaves like "Exit" instead of reopening this menu.
+    if (loopOptions(options) < 0) option = 4;
 
     return option;
 }

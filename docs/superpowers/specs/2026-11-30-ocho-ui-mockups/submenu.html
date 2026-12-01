@@ -1,0 +1,78 @@
+<style>
+  .scr{width:480px;height:270px;border:3px solid #333;border-radius:10px;position:relative;overflow:hidden;font-family:'Courier New',monospace;color:#e6e6e6;margin:0 auto;background:radial-gradient(circle at 85% 110%,#163a2a,#0a0f14 65%);outline:none}
+  .scr:focus{border-color:#58e08f}
+  .bar{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;padding:0 8px;font-size:12px;box-sizing:border-box;gap:6px}
+  .key{display:inline-block;padding:0 5px;border-radius:4px;color:#0b0e14;font-weight:bold;margin-right:3px;background:#58e08f}
+  .ico{display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:bold;color:#0b0e14}
+  .tr{transition:all .16s ease-out}
+  canvas{image-rendering:pixelated}
+</style>
+
+<h2>À l'intérieur d'un outil (exemple : Sub-GHz)</h2>
+<p class="subtitle">Clique sur un écran et utilise les flèches. Chaque outil prend sa couleur (vert pour Sub-GHz). Le troisième écran montre une action en cours, pour te donner une idée.</p>
+
+<div class="cards">
+  <div class="card" data-choice="pill" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111"><div class="scr" id="s-pill" tabindex="0"></div></div>
+    <div class="card-body"><h3>A · Liste à pastille</h3><p>Une liste aérée où une pastille colorée glisse d'une ligne à l'autre. La ligne choisie affiche une courte explication. Ocho, en petit dans le coin, surveille.</p></div>
+  </div>
+  <div class="card" data-choice="tiles" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111"><div class="scr" id="s-tiles" tabindex="0"></div></div>
+    <div class="card-body"><h3>B · Tuiles d'actions</h3><p>Les actions en grille de 3×2, avec de grandes icônes. Tout est visible sans défiler, mais il y a moins de place pour le texte.</p></div>
+  </div>
+  <div class="card" data-choice="running" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111"><div class="scr" id="s-run" tabindex="0"></div></div>
+    <div class="card-body"><h3>Exemple · capture en cours</h3><p>L'écran d'une action : un graphique en direct, les infos clés en gros, Ocho en mode chasse dans le coin, avec son tentacule vert allumé.</p></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const C='#58e08f';
+  const A=[
+    {n:'Capturer',i:'●',d:'Enregistre un signal sur la fréquence choisie'},
+    {n:'Rejouer',i:'▶',d:'Renvoie un fichier .sub depuis la carte SD'},
+    {n:'Scanner',i:'⌕',d:'Trouve automatiquement la fréquence active'},
+    {n:'Spectre',i:'▁▃▅',d:'Affiche l\'activité radio en temps réel'},
+    {n:'Brouilleur',i:'≈',d:'Brouille une fréquence (usage légal uniquement)'},
+    {n:'Config',i:'⚙',d:'Fréquence, modulation, broches'}
+  ];
+  const N=A.length, mod=a=>((a%N)+N)%N;
+  const head=`<div class="bar" style="top:0"><span class="ico" style="width:18px;height:18px;border-radius:5px;background:${C};font-size:12px">≋</span><span style="color:${C};font-weight:bold">Sub-GHz</span><span style="opacity:.6">› 433.92 MHz</span><span style="flex:1"></span><span>21:42 · 78%</span></div>`;
+  const foot=(h)=>`<div class="bar" style="bottom:2px;justify-content:space-between;font-size:11px">${h}</div>`;
+  const mini=`<div style="position:absolute;right:10px;bottom:28px;width:40px;height:30px;border-radius:20px 20px 6px 6px;background:#120e20;border:2px solid #b26bff"></div><div style="position:absolute;right:30px;bottom:44px;width:7px;height:3px;background:#ffd34d;transform:skewY(12deg)"></div><div style="position:absolute;right:19px;bottom:44px;width:7px;height:3px;background:#ffd34d;transform:skewY(-12deg)"></div>`;
+
+  (function(){ const s=document.getElementById('s-pill'); let sel=0;
+    function draw(){ let h=head+'<div style="position:absolute;left:12px;top:32px;width:400px">';
+      h+=`<div class="tr" style="position:absolute;left:0;top:${sel*34}px;width:330px;height:30px;border-radius:15px;background:linear-gradient(90deg,${C}55,${C}11);border:1px solid ${C}"></div>`;
+      A.forEach((a,i)=>{ const on=i===sel; h+=`<div style="position:relative;height:30px;margin-bottom:4px;display:flex;align-items:center;gap:10px;padding-left:12px"><span style="width:22px;text-align:center;color:${on?C:'#777'}">${a.i}</span><span style="font-size:14px;color:${on?'#fff':'#aaa'};font-weight:${on?'bold':'normal'}">${a.n}</span></div>`; });
+      h+='</div>'+mini;
+      h+=foot(`<span style="opacity:.8;color:${C}">${A[sel].d}</span>`);
+      s.innerHTML=h; }
+    s.addEventListener('keydown',e=>{ if(e.key==='ArrowDown'){sel=mod(sel+1);draw();e.preventDefault();} if(e.key==='ArrowUp'){sel=mod(sel-1);draw();e.preventDefault();} }); draw(); })();
+
+  (function(){ const s=document.getElementById('s-tiles'); let sel=0;
+    function draw(){ let h=head+'<div style="position:absolute;left:10px;right:10px;top:32px;bottom:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">';
+      A.forEach((a,i)=>{ const on=i===sel; h+=`<div class="tr" style="border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:${on?C:C+'1a'};color:${on?'#0b0e14':C};box-shadow:${on?'0 0 16px '+C+'88':'none'};transform:scale(${on?1.04:1})"><span style="font-size:22px">${a.i}</span><span style="font-size:13px;font-weight:bold">${a.n}</span></div>`; });
+      h+='</div>'+foot(`<span><span class="key">↑↓←→</span>choisir</span><span><span class="key">OK</span>lancer</span><span><span class="key">Esc</span>retour</span>`);
+      s.innerHTML=h; }
+    s.addEventListener('keydown',e=>{ const m={ArrowRight:1,ArrowLeft:-1,ArrowDown:3,ArrowUp:-3}[e.key]; if(m){sel=mod(sel+m);draw();e.preventDefault();} }); draw(); })();
+
+  (function(){ const s=document.getElementById('s-run');
+    s.innerHTML=head.replace('› 433.92 MHz','› Capturer')+`
+      <div style="position:absolute;left:12px;top:32px;font-size:30px;font-weight:bold;color:#fff">433.92<span style="font-size:14px;color:${C}"> MHz</span></div>
+      <div style="position:absolute;left:14px;top:72px;font-size:12px;opacity:.75">AM650 · RSSI <span id="rssi" style="color:${C}">-62</span> dBm</div>
+      <div style="position:absolute;right:12px;top:36px;padding:4px 10px;border-radius:10px;background:#ff5ca833;color:#ff5ca8;font-size:12px"><span id="rec">●</span> REC</div>
+      <canvas id="wave" width="456" height="110" style="position:absolute;left:12px;top:96px;width:456px;height:110px;image-rendering:auto"></canvas>
+      <div style="position:absolute;left:14px;top:212px;font-size:12px;color:${C}">3 signaux capturés</div>`+mini+
+      foot(`<span><span class="key">OK</span>sauver</span><span><span class="key">Esc</span>stop</span>`);
+    const cv=document.getElementById('wave'), x=cv.getContext('2d'); const data=Array(114).fill(0); let t=0;
+    setInterval(()=>{ t++; data.shift(); const burst=(t%40)<12; data.push(burst? (Math.random()>.5?1:0.1) : Math.random()*0.15);
+      x.clearRect(0,0,456,110); x.strokeStyle='#ffffff14'; for(let gy=0;gy<110;gy+=22){x.beginPath();x.moveTo(0,gy);x.lineTo(456,gy);x.stroke();}
+      x.strokeStyle=C; x.lineWidth=2; x.shadowColor=C; x.shadowBlur=8; x.beginPath(); data.forEach((v,i)=>{const px=i*4, py=100-v*85; i?x.lineTo(px,py):x.moveTo(px,py);}); x.stroke(); x.shadowBlur=0;
+      const r=document.getElementById('rssi'); if(r) r.textContent=burst?-41-Math.floor(Math.random()*5):-78-Math.floor(Math.random()*6);
+      const rc=document.getElementById('rec'); if(rc) rc.style.opacity=(t%10<5)?1:.2;
+    },60);
+  })();
+})();
+</script>

@@ -1,0 +1,110 @@
+<style>
+  .scr{width:480px;height:270px;border:3px solid #333;border-radius:10px;position:relative;overflow:hidden;font-family:'Courier New',monospace;color:#e6e6e6;margin:0 auto;background:radial-gradient(circle at 50% 120%,#2a1f4a,#0c0a1a 70%);outline:none}
+  .scr:focus{border-color:#cfa3ff}
+  .bar{position:absolute;left:0;right:0;height:24px;display:flex;align-items:center;padding:0 8px;font-size:12px;box-sizing:border-box;gap:6px}
+  .key{display:inline-block;padding:0 5px;border-radius:4px;color:#0b0e14;font-weight:bold;margin-right:3px;background:#cfa3ff}
+  .ico{display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:bold;color:#0b0e14}
+  .tr{transition:all .18s ease-out}
+</style>
+
+<h2>Le menu des outils (quand tu appuies sur OK)</h2>
+<p class="subtitle">Trois façons de choisir un outil. <b>Clique sur un écran puis utilise les flèches du clavier</b> pour sentir la fluidité. Dans les trois cas, les lettres (S, L, N, F…) lancent l'outil directement sans passer par ce menu.</p>
+
+<div class="cards">
+  <div class="card" data-choice="carousel" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111"><div class="scr" id="s-car" tabindex="0"></div></div>
+    <div class="card-body"><h3>A · Carrousel</h3><p>Un gros outil au centre, ses voisins plus petits sur les côtés. ← → fait glisser. Très lisible, façon Flipper. Une ligne d'aide décrit l'outil.</p></div>
+  </div>
+  <div class="card" data-choice="list" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111"><div class="scr" id="s-list" tabindex="0"></div></div>
+    <div class="card-body"><h3>B · Liste + aperçu</h3><p>Liste verticale colorée à gauche et, à droite, un aperçu de l'outil avec ta dernière action. ↑ ↓ fait défiler en douceur.</p></div>
+  </div>
+  <div class="card" data-choice="ring" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:14px;background:#111"><div class="scr" id="s-ring" tabindex="0"></div></div>
+    <div class="card-body"><h3>C · Les tentacules d'Ocho</h3><p>Ocho reste en bas et ses tentacules pointent vers les outils disposés en arc au-dessus. ← → fait tourner l'arc et le tentacule de l'outil choisi s'allume.</p></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const T=[
+    {n:'Sub-GHz',k:'S',c:'#58e08f',i:'≋',d:'CC1101 · capturer, rejouer, scanner',last:'433.92 MHz · il y a 3 min'},
+    {n:'LoRa',k:'L',c:'#cfa3ff',i:'◎',d:'SX1262 · écoute, Meshtastic, chat',last:'2 nœuds vus'},
+    {n:'NRF24',k:'N',c:'#7aa8ff',i:'⌁',d:'2.4 GHz · scanner, mousejack',last:'canal 76'},
+    {n:'NFC',k:'F',c:'#ffd34d',i:'▣',d:'ST25R3916 · lire, émuler, cloner',last:'badge MIFARE'},
+    {n:'WiFi',k:'W',c:'#ffb86b',i:'◠',d:'scan, evil portal, handshakes',last:'14 réseaux'},
+    {n:'BLE',k:'B',c:'#5ef2ff',i:'ᛒ',d:'scan, spam, HID',last:'—'},
+    {n:'IR',k:'I',c:'#ff5ca8',i:'◉',d:'télécommandes, TV-B-Gone',last:'TV salon'},
+    {n:'GPS',k:'G',c:'#7dffcf',i:'⌖',d:'position, wardriving',last:'fix 7 sat.'},
+    {n:'BadUSB',k:'U',c:'#ff6b6b',i:'⌨',d:'clavier USB, scripts ducky',last:'—'},
+    {n:'Réglages',k:'⚙',c:'#8a93a6',i:'⚙',d:'thème, Ocho, radios, système',last:''}
+  ];
+  const N=T.length, mod=(a)=>((a%N)+N)%N;
+  const top='<div class="bar" style="top:0"><span style="color:#b26bff">◢ OCHO</span><span style="flex:1"></span><span>21:42 · 78%</span></div>';
+  function bottom(h){return `<div class="bar" style="bottom:2px;justify-content:space-between;font-size:11px">${h}</div>`;}
+
+  // A carousel
+  (function(){
+    const s=document.getElementById('s-car'); let sel=0;
+    function draw(){
+      let h=top;
+      for(let o=-2;o<=2;o++){ const t=T[mod(sel+o)], big=o===0, sz=big?96:(Math.abs(o)===1?60:40), x=240+o*120-sz/2, y=big?52:52+(96-sz)/2, op=big?1:(Math.abs(o)===1?.55:.2);
+        h+=`<div class="ico tr" style="position:absolute;left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${t.c};opacity:${op};font-size:${sz*.5}px;box-shadow:${big?'0 0 24px '+t.c+'88':'none'}">${t.i}</div>`; }
+      const t=T[sel];
+      h+=`<div style="position:absolute;top:160px;left:0;right:0;text-align:center;font-size:18px;font-weight:bold;color:${t.c}">${t.n}</div>`;
+      h+=`<div style="position:absolute;top:186px;left:0;right:0;text-align:center;font-size:12px;opacity:.75">${t.d}</div>`;
+      h+=`<div style="position:absolute;top:212px;left:0;right:0;display:flex;justify-content:center;gap:5px">${T.map((x,i)=>`<i style="width:${i===sel?14:6}px;height:6px;border-radius:3px;background:${i===sel?x.c:'#ffffff33'}" class="tr"></i>`).join('')}</div>`;
+      h+=bottom(`<span><span class="key">←→</span>choisir</span><span><span class="key">OK</span>ouvrir</span><span><span class="key" style="background:${t.c}">${t.k}</span>accès direct</span>`);
+      s.innerHTML=h;
+    }
+    s.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'){sel=mod(sel+1);draw();e.preventDefault();} if(e.key==='ArrowLeft'){sel=mod(sel-1);draw();e.preventDefault();} });
+    draw();
+  })();
+
+  // B list
+  (function(){
+    const s=document.getElementById('s-list'); let sel=0;
+    function draw(){
+      let h=top+'<div style="position:absolute;left:8px;top:30px;width:190px;height:208px;overflow:hidden">';
+      const off=Math.max(0,Math.min(sel-2,N-5));
+      h+=`<div class="tr" style="transform:translateY(${-off*42}px)">`;
+      T.forEach((t,i)=>{ const on=i===sel;
+        h+=`<div class="tr" style="height:36px;margin-bottom:6px;border-radius:10px;display:flex;align-items:center;gap:8px;padding:0 8px;background:${on?t.c+'33':'transparent'};border-left:4px solid ${on?t.c:'transparent'}">
+          <span class="ico" style="width:24px;height:24px;border-radius:7px;background:${t.c};font-size:14px">${t.i}</span>
+          <span style="flex:1;font-size:14px;color:${on?'#fff':'#bbb'}">${t.n}</span><span style="font-size:11px;color:${t.c}">${t.k}</span></div>`; });
+      h+='</div></div>';
+      const t=T[sel];
+      h+=`<div class="tr" style="position:absolute;left:210px;top:34px;width:258px;height:200px;border-radius:14px;background:linear-gradient(160deg,${t.c}33,#00000000);border:1px solid ${t.c}55;padding:14px;box-sizing:border-box">
+        <div class="ico" style="width:56px;height:56px;background:${t.c};font-size:30px;box-shadow:0 0 20px ${t.c}77">${t.i}</div>
+        <div style="margin-top:10px;font-size:18px;font-weight:bold;color:${t.c}">${t.n}</div>
+        <div style="font-size:12px;opacity:.8;margin-top:4px">${t.d}</div>
+        ${t.last?`<div style="font-size:11px;margin-top:12px;opacity:.6">Dernier : ${t.last}</div>`:''}</div>`;
+      h+=bottom(`<span><span class="key">↑↓</span>choisir</span><span><span class="key">OK</span>ouvrir</span><span><span class="key">Esc</span>Ocho</span>`);
+      s.innerHTML=h;
+    }
+    s.addEventListener('keydown',e=>{ if(e.key==='ArrowDown'){sel=mod(sel+1);draw();e.preventDefault();} if(e.key==='ArrowUp'){sel=mod(sel-1);draw();e.preventDefault();} });
+    draw();
+  })();
+
+  // C ring
+  (function(){
+    const s=document.getElementById('s-ring'); let sel=0;
+    function draw(){
+      let h=top; const cx=240, cy=300, R=200;
+      const svgL=[];
+      for(let o=-3;o<=3;o++){ const t=T[mod(sel+o)], a=-Math.PI/2+o*0.36, x=cx+R*Math.cos(a), y=cy+R*Math.sin(a), on=o===0, sz=on?58:40;
+        h+=`<div class="ico tr" style="position:absolute;left:${x-sz/2}px;top:${y-sz/2}px;width:${sz}px;height:${sz}px;border-radius:50%;background:${on?t.c:t.c+'44'};color:${on?'#0b0e14':t.c};font-size:${sz*.45}px;box-shadow:${on?'0 0 22px '+t.c:'none'}">${t.i}</div>`;
+        const tx=cx+(R-sz/2-6)*Math.cos(a), ty=cy+(R-sz/2-6)*Math.sin(a);
+        svgL.push(`<path d="M ${cx+(o*10)} 236 Q ${cx+o*40} ${200} ${tx} ${ty}" stroke="${on?t.c:'#b26bff55'}" stroke-width="${on?5:3}" fill="none" stroke-linecap="round"/>`); }
+      h+=`<svg width="480" height="270" style="position:absolute;left:0;top:0">${svgL.join('')}</svg>`;
+      h+=`<div style="position:absolute;left:200px;top:222px;width:80px;height:60px;border-radius:40px 40px 10px 10px;background:#120e20;border:2px solid #b26bff;"></div>`;
+      h+=`<div style="position:absolute;left:222px;top:238px;width:12px;height:4px;background:#ffd34d;transform:skewY(12deg)"></div><div style="position:absolute;left:246px;top:238px;width:12px;height:4px;background:#ffd34d;transform:skewY(-12deg)"></div>`;
+      const t=T[sel];
+      h+=`<div style="position:absolute;top:150px;left:0;right:0;text-align:center;font-size:17px;font-weight:bold;color:${t.c}">${t.n}</div><div style="position:absolute;top:172px;left:0;right:0;text-align:center;font-size:11px;opacity:.75">${t.d}</div>`;
+      s.innerHTML=h;
+    }
+    s.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'){sel=mod(sel+1);draw();e.preventDefault();} if(e.key==='ArrowLeft'){sel=mod(sel-1);draw();e.preventDefault();} });
+    draw();
+  })();
+})();
+</script>

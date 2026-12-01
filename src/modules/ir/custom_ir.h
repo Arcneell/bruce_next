@@ -38,6 +38,13 @@ struct IRCode {
 };
 
 // Custom IR
+// RAII: groups several sendIRCommand() calls into a single Ocho IrSend award (only if one transmitted).
+class IrAwardBatch {
+  public:
+    IrAwardBatch();
+    ~IrAwardBatch();
+};
+
 void sendIRCommand(IRCode *code, bool hideDefaultUI = false);
 void sendRawCommand(uint16_t frequency, String rawData, bool hideDefaultUI = false);
 void sendNECCommand(String address, String command, bool hideDefaultUI = false);
