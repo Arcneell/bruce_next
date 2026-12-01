@@ -3,15 +3,19 @@
 #include "core/utils.h"
 #include "modules/lora/LoRaRF.h"
 
-void LoRaMenu::optionsMenu() {
-    options = {
-        {"Chat",             []() { lorachat(); }      },
-        {"Change username",  []() { changeusername(); }},
-        {"Change Frequency", []() { chfreq(); }        },
+void LoRaMenu::optionsMenu() { ui::runToolMenu(tree()); }
+
+// A single category: its three actions are the tool's top level.
+ui::ToolTree LoRaMenu::tree() {
+    return {
+        ui::ToolId::Lora,
+        {
+         {"Messagerie",
+             {{"Chat", []() { lorachat(); }},
+              {"Pseudo", []() { changeusername(); }},
+              {"Fréquence", []() { chfreq(); }}}},
+         }
     };
-    addOptionToMainMenu();
-    String txt = "LoRa";
-    loopOptions(options, MENU_TYPE_SUBMENU, txt.c_str());
 }
 
 void LoRaMenu::drawIcon(float scale) {

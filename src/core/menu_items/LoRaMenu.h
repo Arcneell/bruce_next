@@ -11,12 +11,10 @@ public:
     LoRaMenu() : MenuItemInterface("LoRa") {}
 
     void optionsMenu(void);
+    ui::ToolTree tree() override;
     void drawIcon(float scale);
     bool hasTheme() { return bruceConfig.theme.lora; }
     const String& themePath() override { return bruceConfig.theme.paths.lora; }
-
-private:
-    void configMenu(void);
 };
 
 #endif

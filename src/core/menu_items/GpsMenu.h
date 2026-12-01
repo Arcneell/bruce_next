@@ -8,13 +8,10 @@ public:
     GpsMenu() : MenuItemInterface("GPS") {}
 
     void optionsMenu(void);
-    void wardrivingMenu(void);
+    ui::ToolTree tree() override;
     void drawIcon(float scale);
     bool hasTheme() { return bruceConfig.theme.gps; }
     const String& themePath() override { return bruceConfig.theme.paths.gps; }
-
-private:
-    void configMenu(void);
 };
 
 #endif
