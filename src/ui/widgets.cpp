@@ -1,3 +1,9 @@
+// The firmware builds with -Os: per-pixel code then gets divide instructions for its constant
+// divisions (lerp565's / 255) and no loop optimisation. These widgets draw most pixels of the shell.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("O2")
+#endif
+
 #include "widgets.h"
 
 #include <TFT_eSPI.h>
@@ -44,12 +50,6 @@ bool clipCols(const Canvas &c, int x, int w, int &x0, int &x1) {
     return x0 < x1;
 }
 
-inline void blendPixel(TFT_eSprite &s, int x, int sy, uint16_t color, uint8_t a) {
-    if (a == 0) return;
-    if (a == 255) s.drawPixel(x, sy, color);
-    else s.drawPixel(x, sy, ocho::lerp565(s.readPixel(x, sy), color, a));
-}
-
 // Coverage (0..255) of pixel (i, j) of a w x h rounded rectangle; 255 outside the corner squares.
 uint8_t cornerCoverage(int i, int j, int w, int h, const Radii &r) {
     int rad;
@@ -73,8 +73,12 @@ uint8_t cornerCoverage(int i, int j, int w, int h, const Radii &r) {
     } else {
         return 255;
     }
-    const float dx = i + 0.5f - cx, dy = j + 0.5f - cy;
-    const float cov = rad + 0.5f - sqrtf(dx * dx + dy * dy);
+    // Coverage = rad + 0.5 - distance; the square root is only taken on the antialiased edge.
+    const float dx = i + 0.5f - cx, dy = j + 0.5f - cy, d2 = dx * dx + dy * dy;
+    const float outer = rad + 0.5f, inner = rad - 0.5f;
+    if (d2 >= outer * outer) return 0;
+    if (inner > 0.0f && d2 <= inner * inner) return 255;
+    const float cov = outer - sqrtf(d2);
     if (cov <= 0.0f) return 0;
     if (cov >= 1.0f) return 255;
     return static_cast<uint8_t>(cov * 255.0f);
@@ -177,19 +181,87 @@ std::vector<std::string> bubbleLines(int w, const std::string &text, Font f) {
     return ocho::wrap(text, w - 2 * kBubblePadX, 2, [f](const std::string &s) { return textWidth(f, s); });
 }
 
+// TFT_eSPI::alphaBlend(), the blend of its smooth fonts, kept bit for bit so text looks the same.
+inline uint16_t glyphBlend(uint8_t alpha, uint16_t fgc, uint16_t bgc) {
+    uint32_t rxb = bgc & 0xF81F;
+    rxb += ((fgc & 0xF81F) - rxb) * (alpha >> 2) >> 6;
+    uint32_t xgx = bgc & 0x07E0;
+    xgx += ((fgc & 0x07E0) - xgx) * alpha >> 8;
+    return static_cast<uint16_t>((rxb & 0xF81F) | (xgx & 0x07E0));
+}
+
+// TFT_eSPI::decodeUTF8(): 1 to 3 byte sequences; any other byte stands for itself.
+uint16_t nextCode(const std::string &s, size_t &i) {
+    const size_t remaining = s.size() - i;
+    const uint16_t c = static_cast<uint8_t>(s[i++]);
+    if ((c & 0x80) == 0) return c;
+    if ((c & 0xE0) == 0xC0 && remaining > 1) return ((c & 0x1F) << 6) | (static_cast<uint8_t>(s[i++]) & 0x3F);
+    if ((c & 0xF0) == 0xE0 && remaining > 2) {
+        const uint16_t hi = ((c & 0x0F) << 12) | ((static_cast<uint8_t>(s[i++]) & 0x3F) << 6);
+        return hi | (static_cast<uint8_t>(s[i++]) & 0x3F);
+    }
+    return c;
+}
+
+// Clipped opaque horizontal line (screen coordinates).
+void hLine(const Canvas &c, int x, int y, int w, uint16_t color) {
+    int x0, x1, y0, y1;
+    if (!clipRows(c, y, 1, y0, y1) || !clipCols(c, x, w, x0, x1)) return;
+    uint16_t *p = c.row(y);
+    const uint16_t v = swap565(color);
+    for (int i = x0; i < x1; i++) p[i] = v;
+}
+
 } // namespace
 
 void drawText(Canvas &c, Font f, int x, int baseline, const std::string &s, uint16_t color) {
     const FontBox b = fontBox(f);
     if (s.empty() || !c.hits(baseline - b.above, b.above + b.below)) return;
-    // Text wholly left or right of the clip (partial render): skip it, and the font switch with it.
+    // Text wholly left or right of the clip (partial render): skip it.
     const Rect &k = c.clip();
     if (x >= k.x + k.w || (x < k.x && x + textWidth(f, s) <= k.x)) return;
-    TFT_eSprite &spr = c.spr();
-    useFont(spr, f);
-    spr.setTextColor(color, color); // fg == bg: TFT_eSprite blends glyph edges with the pixels below
-    spr.setTextDatum(L_BASELINE);
-    spr.drawString(s.c_str(), x, baseline - c.oy());
+    // Straight from the embedded VLW data into the sprite pixels, with the placement and blending of
+    // TFT_eSprite::drawString() (L_BASELINE, text colour == background colour): the same pixels, without
+    // TFT_eSPI's font loading (it re-reads every glyph record on each font switch).
+    const uint16_t fg = swap565(color);
+    const int space = fontSpaceWidth(f);
+    int cursor = x;
+    size_t i = 0;
+    while (i < s.size()) {
+        const uint16_t code = nextCode(s, i);
+        if (code == 0x20) {
+            cursor += space;
+            continue;
+        }
+        if (code == '\n') continue; // single lines only
+        Glyph g;
+        if (!findGlyph(f, code, g)) { // TFT_eSPI outlines a box and moves on
+            const int h = fontAscent(f), top = baseline - h;
+            hLine(c, cursor, top, space, color);
+            hLine(c, cursor, top + h - 1, space, color);
+            for (int y = top + 1; y < top + h - 1; y++) {
+                hLine(c, cursor, y, 1, color);
+                hLine(c, cursor + space - 1, y, 1, color);
+            }
+            cursor += space + 1;
+            continue;
+        }
+        if (cursor == 0) cursor -= g.dx; // as TFT_eSPI: a glyph at x = 0 is kept inside the screen
+        const int gx = cursor + g.dx, gy = baseline - g.dy;
+        int x0, x1, y0, y1;
+        if (clipRows(c, gy, g.h, y0, y1) && clipCols(c, gx, g.w, x0, x1)) {
+            for (int y = y0; y < y1; y++) {
+                const uint8_t *src = g.bits + (y - gy) * g.w - gx;
+                uint16_t *dst = c.row(y);
+                for (int px = x0; px < x1; px++) {
+                    const uint8_t a = pgm_read_byte(src + px);
+                    if (a == 0) continue;
+                    dst[px] = a == 0xFF ? fg : swap565(glyphBlend(a, color, swap565(dst[px])));
+                }
+            }
+        }
+        cursor += g.advance;
+    }
 }
 
 int keyCapWidth(const char *key) { return widthS(key) + 4; }
@@ -212,28 +284,33 @@ void fillRoundRectEx(
     r.tr = std::min(r.tr, maxR);
     r.br = std::min(r.br, maxR);
     r.bl = std::min(r.bl, maxR);
-    TFT_eSprite &s = c.spr();
     const bool grad = c0 != c1;
+    // The gradient only depends on the column: one colour per clipped column, shared by every row.
+    uint16_t cols[kScreenW];
+    if (grad)
+        for (int px = xa; px < xb; px++)
+            cols[px - xa] = ocho::lerp565(c0, c1, w > 1 ? (px - x) * 255 / (w - 1) : 0);
+    const uint16_t solid = swap565(c0);
     for (int sy = y0; sy < y1; sy++) {
         const int j = sy - y;
-        const int ry = sy - c.oy();
         const int leftR = j < r.tl ? r.tl : (j >= h - r.bl ? r.bl : 0);
         const int rightR = j < r.tr ? r.tr : (j >= h - r.br ? r.br : 0);
         int px = xa;
         if (!grad && alpha == 255) {
-            // Opaque solid row: per-pixel only inside the corners, one line in between.
+            // Opaque solid row: per-pixel only inside the corners, a plain fill in between.
             const int ma = std::max(xa, x + leftR), mb = std::min(xb, x + w - rightR);
-            for (; px < ma; px++) blendPixel(s, px, ry, c0, cornerCoverage(px - x, j, w, h, r));
-            if (mb > ma) s.drawFastHLine(ma, ry, mb - ma, c0);
+            for (; px < ma; px++) blendAt(c, px, sy, c0, cornerCoverage(px - x, j, w, h, r));
+            uint16_t *row = c.row(sy);
+            for (int i = ma; i < mb; i++) row[i] = solid;
             px = std::max(px, mb);
         }
         for (; px < xb; px++) {
             const int i = px - x;
             const uint8_t cov = (i < leftR || i >= w - rightR) ? cornerCoverage(i, j, w, h, r) : 255;
             if (cov == 0) continue;
-            const uint16_t color = grad ? ocho::lerp565(c0, c1, w > 1 ? i * 255 / (w - 1) : 0) : c0;
+            const uint16_t color = grad ? cols[px - xa] : c0;
             const uint8_t a = cov == 255 ? alpha : static_cast<uint8_t>(cov * alpha / 255);
-            blendPixel(s, px, ry, color, a);
+            blendAt(c, px, sy, color, a);
         }
     }
 }
@@ -248,20 +325,14 @@ void drawBackground(Canvas &c, uint16_t inner, uint16_t outer) {
     );
     int y0, y1, x0, x1;
     if (!clipRows(c, 0, kScreenH, y0, y1) || !clipCols(c, 0, kScreenW, x0, x1)) return;
-    uint16_t pal[kSteps + 1];
-    for (int k = 0; k <= kSteps; k++) pal[k] = ocho::lerp565(inner, outer, k * 255 / kSteps);
-    TFT_eSprite &s = c.spr();
+    uint16_t pal[kSteps + 1]; // in the sprite byte order
+    for (int k = 0; k <= kSteps; k++) pal[k] = swap565(ocho::lerp565(inner, outer, k * 255 / kSteps));
     uint8_t lv[kScreenW];
+    const int n = x1 - x0;
     for (int y = y0; y < y1; y++) {
         ocho::radialRow(steps, y, x0, x1, fx, fy, lv);
-        const int n = x1 - x0;
-        int start = 0;
-        for (int i = 1; i <= n; i++) {
-            if (i == n || pal[lv[i]] != pal[lv[start]]) {
-                s.drawFastHLine(x0 + start, y - c.oy(), i - start, pal[lv[start]]);
-                start = i;
-            }
-        }
+        uint16_t *p = c.row(y) + x0;
+        for (int i = 0; i < n; i++) p[i] = pal[lv[i]];
     }
 }
 
@@ -392,11 +463,10 @@ void drawToolIcon(Canvas &c, ToolId id, int cx, int cy, int size, bool filled, b
     const int gx = cx - g / 2, gy = cy - g / 2;
     int y0, y1, x0, x1;
     if (!clipRows(c, gy, g, y0, y1) || !clipCols(c, gx, g, x0, x1)) return;
-    TFT_eSprite &s = c.spr();
     for (int sy = y0; sy < y1; sy++) {
         const int srcY = (sy - gy) * 16 / g;
         for (int px = x0; px < x1; px++)
-            if (iconBit(id, (px - gx) * 16 / g, srcY)) blendPixel(s, px, sy - c.oy(), glyph, alpha);
+            if (iconBit(id, (px - gx) * 16 / g, srcY)) blendAt(c, px, sy, glyph, alpha);
     }
 }
 

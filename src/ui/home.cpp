@@ -1,6 +1,7 @@
 #include "shell.h"
 
 #include <TFT_eSPI.h>
+#include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <ctime>
@@ -35,9 +36,18 @@ constexpr uint16_t kBubbleEnd = rgb565(0xffb86b);
 constexpr uint16_t kBubbleInk = rgb565(0x2a1a00);
 constexpr uint16_t kXpEnd = rgb565(0x58e08f);
 
-constexpr uint32_t kFrameMs = 50;      // ~20 fps
-constexpr uint32_t kRefreshMs = 10000; // full redraw at least this often (battery, status chips)
-constexpr int kPerfFrames = 60;
+constexpr uint32_t kFrameMs = 33;      // ~30 fps
+constexpr uint32_t kRefreshMs = 10000; // whole screen refreshed this often (battery), one band per image
+constexpr int kRefreshBands = (kScreenH + kBandH - 1) / kBandH;
+constexpr int kPerfFrames = 360; // ~12 s: the timing log covers one band refresh
+
+// Screen areas of the widgets fed by HomeView (font boxes included: accents above, descenders below).
+constexpr int kColW = kScreenW - kColX;
+constexpr Rect kStatusRect{0, 0, kScreenW, kStatusBarH};
+constexpr Rect kTitleRect{kColX, kTitleBaseline - 16, kColW, 16 + 5}; // font M
+constexpr Rect kStateRect{kColX, kStateBaseline - 13, kColW, 13 + 4}; // font S
+constexpr Rect kMoodRect{kColX, kMoodY - 3, kMeterW, 19};             // see drawMeter
+constexpr Rect kXpRect{kColX, kXpY - 3, kMeterW, 19};
 
 const std::vector<Hint> kHomeHints = {
     {"OK",    "Outils",       col::kYellow}, // Ombre: OK in the eye yellow, Fn in the rim violet
@@ -45,8 +55,8 @@ const std::vector<Hint> kHomeHints = {
     {"Fn",    "Stats",        col::kViolet},
 };
 
-// Everything on the home screen except Ocho: a change triggers a full redraw, otherwise only the
-// part of Ocho that moved is redrawn.
+// Everything on the home screen except Ocho. A change redraws only the widgets it feeds (dirtyArea),
+// and every image redraws the part of Ocho that moved.
 struct HomeView {
     std::string bubble;
     std::string level; // " · niv. N"
@@ -54,12 +64,32 @@ struct HomeView {
     uint8_t mood = 0, xp = 0;
     ocho::CapType cap = ocho::CapType::None;
     long minute = -1; // status bar clock
-
-    bool operator==(const HomeView &o) const {
-        return bubble == o.bubble && level == o.level && anim == o.anim && mood == o.mood && xp == o.xp &&
-               cap == o.cap && minute == o.minute;
-    }
 };
+
+Rect unite(const Rect &a, const Rect &b) {
+    if (a.w <= 0 || a.h <= 0) return b;
+    const int x0 = std::min(a.x, b.x), y0 = std::min(a.y, b.y);
+    const int x1 = std::max(a.x + a.w, b.x + b.w), y1 = std::max(a.y + a.h, b.y + b.h);
+    return Rect{x0, y0, x1 - x0, y1 - y0};
+}
+
+// Right column area to redraw from `was` to `now` (w = 0: nothing); the status bar is reported apart.
+Rect dirtyArea(const HomeView &was, const HomeView &now, bool &status) {
+    status = was.cap != now.cap || was.minute != now.minute;
+    Rect r{0, 0, 0, 0};
+    if (was.bubble != now.bubble) {
+        // The bubble may shrink from two lines to one: cover the taller of both.
+        const int h = std::max(
+            bubbleHeight(kBubbleW, was.bubble, Font::S), bubbleHeight(kBubbleW, now.bubble, Font::S)
+        );
+        r = unite(r, Rect{kColX, kBubbleY, kBubbleW, h});
+    }
+    if (was.level != now.level) r = unite(r, kTitleRect);
+    if (was.anim != now.anim) r = unite(r, kStateRect);
+    if (was.mood != now.mood) r = unite(r, kMoodRect);
+    if (was.xp != now.xp) r = unite(r, kXpRect);
+    return r;
+}
 
 HomeView currentView() {
     HomeView v;
@@ -81,8 +111,6 @@ void ochoLayer(Canvas &c, const uint8_t *px) {
 
 void homeScene(Canvas &c, const HomeView &v, const uint8_t *px) {
     ochoLayer(c, px);
-    // Every font S text first, font M last: at most one font switch per band (a switch reloads the
-    // glyph metrics).
     drawStatusBar(c, nullptr);
     drawBubble(c, kColX, kBubbleY, kBubbleW, v.bubble, col::kYellow, kBubbleEnd, kBubbleInk, Font::S);
     drawText(c, Font::S, kColX, kStateBaseline, ochoStateLabel(v.anim), col::kText);
@@ -123,12 +151,15 @@ ToolId homeScreen() {
 
     uint8_t *const shown = ochoFrameBuffers().shown; // Ocho as currently on screen
     uint8_t *const px = ochoFrameBuffers().px;
+    // One-time timing log (hardware check): images, their render time and the longest one.
     static bool perfLogged = false;
-    uint32_t perfFrames = 0, perfFull = 0, fullUs = 0, partUs = 0, perfFirstUs = 0;
+    uint32_t perfFrames = 0, perfFull = 0, fullUs = 0, partUs = 0, partMaxUs = 0, perfFirstUs = 0;
+    uint32_t prevStart = 0, gapMaxMs = 0;
 
     HomeView last;
     bool full = true, wasOff = false;
-    uint32_t lastFull = 0;
+    uint32_t lastRefresh = 0;
+    int refreshBand = -1; // band of the periodic refresh drawn by the next image, -1: none under way
     Keys keys;
 
     while (true) {
@@ -171,13 +202,31 @@ ToolId homeScreen() {
         if (!perfLogged && perfFrames == 0) perfFirstUs = t0;
         ocho::renderOcho(ochoPose(frameStart), px);
         const HomeView v = currentView();
-        const bool redrawAll = full || !(v == last) || frameStart - lastFull >= kRefreshMs;
+        auto scene = [&](Canvas &c) { homeScene(c, v, px); };
+        const bool redrawAll = full; // another screen was shown: everything goes
         if (redrawAll) {
-            Frame::get().render([&](Canvas &c) { homeScene(c, v, px); });
-            last = v;
-            lastFull = frameStart;
+            Frame::get().render(scene);
             full = false;
+            lastRefresh = frameStart;
+            refreshBand = -1;
         } else {
+            // Only the widgets whose data changed, then at most one band of the periodic refresh (it
+            // keeps the battery current and repairs anything drawn over the screen), then Ocho.
+            bool status;
+            const Rect dirty = dirtyArea(last, v, status);
+            if (status) Frame::get().render(scene, kStatusRect);
+            if (dirty.w > 0) Frame::get().render(scene, dirty);
+            if (refreshBand < 0 && frameStart - lastRefresh >= kRefreshMs) {
+                refreshBand = 0;
+                lastRefresh = frameStart;
+            }
+            Rect band{0, 0, 0, 0};
+            if (refreshBand >= 0) {
+                const int y = refreshBand * kBandH;
+                band = Rect{0, y, kScreenW, std::min(kBandH, kScreenH - y)};
+                Frame::get().render(scene, band);
+                if (++refreshBand == kRefreshBands) refreshBand = -1;
+            }
             int x0, y0, x1, y1;
             if (ocho::spriteDiff(shown, px, x0, y0, x1, y1)) {
                 const Rect r{
@@ -186,9 +235,12 @@ ToolId homeScreen() {
                     (x1 - x0) * kOchoScale,
                     (y1 - y0) * kOchoScale
                 };
-                Frame::get().render([&](Canvas &c) { ochoLayer(c, px); }, r);
+                // A refresh band holding these rows already drew the new Ocho.
+                if (band.h == 0 || r.y < band.y || r.y + r.h > band.y + band.h)
+                    Frame::get().render([&](Canvas &c) { ochoLayer(c, px); }, r);
             }
         }
+        last = v;
         memcpy(shown, px, kOchoPixels);
 
         if (!perfLogged) {
@@ -198,33 +250,42 @@ ToolId homeScreen() {
                 perfFull++;
             } else {
                 partUs += us;
+                partMaxUs = std::max(partMaxUs, us);
             }
+            if (perfFrames > 0) gapMaxMs = std::max(gapMaxMs, frameStart - prevStart);
+            prevStart = frameStart;
             if (++perfFrames == kPerfFrames) {
                 perfLogged = true;
                 const uint32_t parts = kPerfFrames - perfFull;
-                // Average interval between frame starts: ~50 ms when the loop is paced at 20 fps.
+                // Average interval between image starts: ~33 ms when the loop is paced at 30 fps.
                 const uint32_t intervalUs = (t0 - perfFirstUs) / (kPerfFrames - 1);
                 Serial.printf(
-                    "[ui] home: %lu us/frame, 1 image / %lu.%lu ms (complète %lu us x%lu, partielle %lu us "
-                    "x%lu, %s)\n",
+                    "[ui] home: %lu us/frame, 1 image / %lu.%lu ms, max %lu ms (complète %lu us x%lu, "
+                    "partielle %lu us x%lu, max %lu us, %s)\n",
                     static_cast<unsigned long>((fullUs + partUs) / kPerfFrames),
                     static_cast<unsigned long>(intervalUs / 1000),
                     static_cast<unsigned long>(intervalUs % 1000 / 100),
+                    static_cast<unsigned long>(gapMaxMs),
                     static_cast<unsigned long>(perfFull ? fullUs / perfFull : 0),
                     static_cast<unsigned long>(perfFull),
                     static_cast<unsigned long>(parts ? partUs / parts : 0),
                     static_cast<unsigned long>(parts),
+                    static_cast<unsigned long>(partMaxUs),
                     Frame::get().bandMode() ? "bandes" : "plein écran"
                 );
             }
         }
 
-        // Pace the animation while still collecting key presses.
-        do {
+        // Pace the animation while still collecting key presses: the next image starts kFrameMs after
+        // this one did, and the other tasks get at least one tick.
+        for (bool slept = false;; slept = true) {
             pollKeys(keys);
             if (keys.sel || keys.fn || keys.tool != ToolId::Count) break;
-            vTaskDelay(pdMS_TO_TICKS(5));
-        } while (millis() - frameStart < kFrameMs);
+            const uint32_t elapsed = millis() - frameStart;
+            if (slept && elapsed >= kFrameMs) break;
+            const uint32_t wait = elapsed >= kFrameMs ? 1 : std::min<uint32_t>(5, kFrameMs - elapsed);
+            vTaskDelay(std::max<TickType_t>(1, pdMS_TO_TICKS(wait)));
+        }
     }
 }
 

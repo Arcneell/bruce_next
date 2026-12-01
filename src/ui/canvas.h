@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
+#include <ocho_color.h>
 
 class TFT_eSprite;
 
@@ -29,13 +31,29 @@ public:
     const Rect &clip() const;
     // True when screen rows [y, y + rows) overlap the clip; lets widgets skip work in other bands.
     bool hits(int y, int rows) const;
+    // Direct access to the sprite pixels of screen row y: RGB565 with its two bytes swapped, as
+    // TFT_eSprite stores them (see swap565). Nothing is clipped: callers stay inside clip().
+    uint16_t *row(int y) const { return img_ + (y - oy_) * stride_; }
 
 private:
     TFT_eSprite &spr_;
     int oy_;
     int h_;
     Rect clip_;
+    uint16_t *img_;
+    int stride_;
 };
+
+// RGB565 <-> the byte order of the sprite buffer.
+inline uint16_t swap565(uint16_t c) { return static_cast<uint16_t>(c >> 8 | c << 8); }
+
+// Screen pixel (x, y), which must lie inside the canvas clip: set to `color` (a == 255) or blended
+// over what is already drawn (ocho::lerp565); a == 0 leaves it untouched.
+inline void blendAt(const Canvas &c, int x, int y, uint16_t color, uint8_t a) {
+    if (a == 0) return;
+    uint16_t &p = c.row(y)[x];
+    p = swap565(a == 255 ? color : ocho::lerp565(swap565(p), color, a));
+}
 
 // The single off-screen frame. render() tries a 240x135x16 sprite first and falls back to one reusable
 // 240x45 band, replaying the scene once per band. A scene must therefore draw the same picture each

@@ -1,3 +1,9 @@
+// The firmware builds with -Os: per-pixel code then gets divide instructions for its constant
+// divisions (lerp565's / 255) and no loop optimisation. The tentacles blend pixels by the thousand.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("O2")
+#endif
+
 #include "shell.h"
 
 #include <TFT_eSPI.h>
@@ -41,8 +47,8 @@ constexpr float kLineFade = 0.5f; // tentacles fade out between offsets 3 and 3.
 constexpr float kMaxPhase = 3.0f; // key repeat cannot pile up more than 3 slots of travel
 constexpr int kMaxSlots = 8;      // integer offsets within +-3.5 of the phase
 
-constexpr uint32_t kTurnMs = 160;     // one rotation step
-constexpr uint32_t kFrameMs = 50;     // idle pace, ~20 fps (Ocho's animation only)
+constexpr uint32_t kTurnMs = 200;     // one rotation step
+constexpr uint32_t kFrameMs = 33;     // idle pace, ~30 fps (Ocho's animation only)
 constexpr uint32_t kTurnFrameMs = 16; // while turning: one image as soon as the previous one is out
 constexpr uint32_t kStatusMs = 10000; // status bar refresh (battery)
 constexpr int kPerfFrames = 40;
@@ -117,12 +123,6 @@ RingView buildView(int sel, float phase) {
     return v;
 }
 
-inline void blendPixel(TFT_eSprite &s, int x, int sy, uint16_t color, uint8_t a) {
-    if (a == 0) return;
-    if (a == 255) s.drawPixel(x, sy, color);
-    else s.drawPixel(x, sy, ocho::lerp565(s.readPixel(x, sy), color, a));
-}
-
 // Antialiased segment with round ends, `width` px wide, blended at opacity `alpha` over what is already
 // drawn. Walks the major axis, a few pixels per step, and only inside the canvas clip.
 void drawLineEx(
@@ -137,18 +137,25 @@ void drawLineEx(
     const int y0 = std::max(k.y, static_cast<int>(floorf(std::min(ay, by) - reach)));
     const int y1 = std::min(k.y + k.h, static_cast<int>(ceilf(std::max(ay, by) + reach)) + 1);
     if (x0 >= x1 || y0 >= y1) return;
-    TFT_eSprite &s = c.spr();
     const float len = sqrtf(len2);
+    // Coverage = outer - distance: none at or past `outer`, full within `inner`. The squared distance
+    // settles both cases; the square root is only taken on the antialiased fringe.
+    const float outer = hw + 0.5f, inner = hw - 0.5f;
+    const float outer2 = outer * outer, inner2 = inner > 0.0f ? inner * inner : -1.0f;
     auto plot = [&](int x, int y) {
         const float px = x + 0.5f, py = y + 0.5f;
         float t = ((px - ax) * dx + (py - ay) * dy) / len2;
         t = std::min(1.0f, std::max(0.0f, t));
         const float ex = ax + t * dx - px, ey = ay + t * dy - py;
-        const float cover = hw + 0.5f - sqrtf(ex * ex + ey * ey);
-        if (cover <= 0.0f) return;
-        const uint8_t a =
-            cover >= 1.0f ? alpha : static_cast<uint8_t>(static_cast<float>(alpha) * cover + 0.5f);
-        blendPixel(s, x, y - c.oy(), color, a);
+        const float d2 = ex * ex + ey * ey;
+        if (d2 >= outer2) return;
+        uint8_t a = alpha;
+        if (d2 > inner2) {
+            const float cover = outer - sqrtf(d2);
+            if (cover <= 0.0f) return;
+            if (cover < 1.0f) a = static_cast<uint8_t>(static_cast<float>(alpha) * cover + 0.5f);
+        }
+        blendAt(c, x, y, color, a);
     };
     if (fabsf(dy) >= fabsf(dx)) { // steep: a short run of columns per row
         const float half = reach * len / fabsf(dy);
@@ -200,7 +207,6 @@ void ringScene(Canvas &c, const RingView &v, const uint8_t *px) {
         drawToolIcon(c, s.id, cx, cy, s.size, true, !s.available);
     }
     drawOchoPixels(c, px, kOchoX, kOchoY, 1, ochoPalette());
-    // Font L first, then every font S text: at most two font switches per band.
     drawText(c, Font::L, v.nameX, kNameBaseline, tool(v.tool).name, toolColor(v.tool, v.available));
     if (!v.available) drawText(c, Font::S, v.absentX, kNameBaseline, kCapAbsent, col::kTextDim);
     drawText(c, Font::S, v.descX, kDescBaseline, v.desc, col::kTextDim);
@@ -243,8 +249,8 @@ struct Perf {
     bool logged = false, turnLogged = false;
     uint32_t frames = 0, firstUs = 0;
     uint32_t turnFrames = 0, turnUs = 0, idleFrames = 0, idleUs = 0;
-    // Current turn: images and time from the key press to the image at rest.
-    uint32_t stepImages = 0, stepUs = 0;
+    // Current turn: images and time from the key press to the image at rest, longest image.
+    uint32_t stepImages = 0, stepUs = 0, stepMaxUs = 0;
     bool stepClean = false;
 };
 
@@ -319,6 +325,7 @@ ToolId ringScreen(ToolId initial) {
             perf.stepClean = !turning;
             perf.stepImages = 0;
             perf.stepUs = 0;
+            perf.stepMaxUs = 0;
             turning = true;
             keys.steps = 0;
             markHovered(sel);
@@ -349,8 +356,10 @@ ToolId ringScreen(ToolId initial) {
             if (ocho::spriteDiff(shown, px, x0, y0, x1, y1))
                 Frame::get().render(scene, Rect{kOchoX + x0, kOchoY + y0, x1 - x0, y1 - y0});
         }
-        if (!full && statusDue) Frame::get().render(scene, kStatusArea);
-        if (full || statusDue) {
+        // The status bar waits for the end of a turn: one render pass per image while turning.
+        const bool statusNow = statusDue && !turning;
+        if (!full && statusNow) Frame::get().render(scene, kStatusArea);
+        if (full || statusNow) {
             lastMinute = minute;
             lastStatus = frameStart;
         }
@@ -361,15 +370,17 @@ ToolId ringScreen(ToolId initial) {
         if (turning) {
             perf.stepImages++;
             perf.stepUs += us;
+            perf.stepMaxUs = std::max(perf.stepMaxUs, us);
         }
         if (lastTurnImage) {
             turning = false;
             if (perf.stepClean && !perf.turnLogged) {
                 perf.turnLogged = true;
                 Serial.printf(
-                    "[ui] ring: rotation de %lu ms en %lu images (%lu us/image)\n",
+                    "[ui] ring: rotation de %lu ms en %lu images (%lu us/image, max %lu us)\n",
                     static_cast<unsigned long>(kTurnMs), static_cast<unsigned long>(perf.stepImages),
-                    static_cast<unsigned long>(perf.stepUs / perf.stepImages)
+                    static_cast<unsigned long>(perf.stepUs / perf.stepImages),
+                    static_cast<unsigned long>(perf.stepMaxUs)
                 );
             }
         }
@@ -383,7 +394,7 @@ ToolId ringScreen(ToolId initial) {
             }
             if (++perf.frames == kPerfFrames) {
                 perf.logged = true;
-                // Average interval between frame starts: ~50 ms at rest, the image time while turning.
+                // Average interval between frame starts: ~33 ms at rest, the image time while turning.
                 const uint32_t intervalUs = (t0 - perf.firstUs) / (kPerfFrames - 1);
                 Serial.printf(
                     "[ui] ring: %lu us/frame, 1 image / %lu.%lu ms (arc %lu us x%lu, repos %lu us x%lu, "
@@ -400,13 +411,17 @@ ToolId ringScreen(ToolId initial) {
             }
         }
 
-        // Pace: ~20 fps at rest, back-to-back images while turning; key presses are still collected.
+        // Pace: ~30 fps at rest, back-to-back images while turning; key presses are still collected.
         const uint32_t target = turning ? kTurnFrameMs : kFrameMs;
-        do {
+        // At least one tick of sleep per image, so the other tasks run between back-to-back images.
+        for (bool slept = false;; slept = true) {
             pollKeys(keys);
             if (keys.any()) break;
-            vTaskDelay(turning ? 1 : pdMS_TO_TICKS(5));
-        } while (millis() - frameStart < target);
+            const uint32_t elapsed = millis() - frameStart;
+            if (slept && elapsed >= target) break;
+            const uint32_t wait = elapsed >= target ? 1 : std::min<uint32_t>(5, target - elapsed);
+            vTaskDelay(std::max<TickType_t>(1, pdMS_TO_TICKS(wait)));
+        }
     }
 }
 

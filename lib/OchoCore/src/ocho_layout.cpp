@@ -1,3 +1,9 @@
+// The firmware builds with -Os; radialRow() runs for every background pixel the shell draws, so this
+// file is built for speed.
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("O2")
+#endif
+
 #include "ocho_layout.h"
 
 namespace ocho {

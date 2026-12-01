@@ -1,6 +1,6 @@
 #include "fonts.h"
 
-#include <TFT_eSPI.h>
+#include <pgmspace.h>
 
 #include "fonts/font_l.h"
 #include "fonts/font_m.h"
@@ -26,51 +26,85 @@ uint32_t readBE32(const uint8_t *p) {
            (uint32_t(pgm_read_byte(p + 2)) << 8) | uint32_t(pgm_read_byte(p + 3));
 }
 
+constexpr int kMaxGlyphs = 200; // every embedded font holds 200 glyphs (tools/fonts/gen_vlw.py)
+
 struct Metrics {
     bool built = false;
     uint16_t count = 0;
     int px = 0;
+    int ascent = 0;
     int spaceWidth = 0; // TFT_eSPI: (ascent + descent) * 2 / 7
     const uint8_t *table = nullptr; // glyph records, 28 bytes each, sorted by code point
+    const uint8_t *bitmaps = nullptr; // glyph bitmaps, in table order
+    // Offset of each glyph bitmap from `bitmaps` (every font is < 64 KB); built on the first draw.
+    bool offsetsBuilt = false;
+    uint16_t offsets[kMaxGlyphs];
 };
 
 Metrics gMetrics[4];
 
-const Metrics &metrics(Font f) {
+Metrics &metrics(Font f) {
     Metrics &m = gMetrics[int(f)];
     if (!m.built) {
         const uint8_t *d = fontData(f);
         m.count = uint16_t(readBE32(d));
         m.px = int(readBE32(d + 8));
-        m.spaceWidth = (int(readBE32(d + 16)) + int(readBE32(d + 20))) * 2 / 7;
+        m.ascent = int(readBE32(d + 16));
+        m.spaceWidth = (m.ascent + int(readBE32(d + 20))) * 2 / 7;
         m.table = d + 24;
+        m.bitmaps = m.table + m.count * 28;
         m.built = true;
     }
     return m;
 }
 
-// Binary search by code point; returns xAdvance or -1 when the glyph is missing.
-int advanceOf(const Metrics &m, uint32_t cp) {
+// Binary search by code point; returns the glyph index or -1 when the glyph is missing.
+int indexOf(const Metrics &m, uint32_t cp) {
     int lo = 0, hi = int(m.count) - 1;
     while (lo <= hi) {
         int mid = (lo + hi) / 2;
-        const uint8_t *rec = m.table + mid * 28;
-        uint32_t u = readBE32(rec);
-        if (u == cp) return int(readBE32(rec + 12));
+        uint32_t u = readBE32(m.table + mid * 28);
+        if (u == cp) return mid;
         if (u < cp) lo = mid + 1;
         else hi = mid - 1;
     }
     return -1;
 }
 
+// xAdvance, or -1 when the glyph is missing.
+int advanceOf(const Metrics &m, uint32_t cp) {
+    const int i = indexOf(m, cp);
+    return i < 0 ? -1 : int(readBE32(m.table + i * 28 + 12));
+}
+
 } // namespace
 
-void useFont(TFT_eSprite &spr, Font f) {
-    // Self-validating: the sprite itself records whether a font is loaded and from which array.
-    const uint8_t *data = fontData(f);
-    if (spr.fontLoaded && spr.gFont.gArray == data) return;
-    spr.loadFont(data);
+bool findGlyph(Font f, uint32_t cp, Glyph &g) {
+    Metrics &m = metrics(f);
+    if (!m.offsetsBuilt) { // same running sum as TFT_eSPI::loadMetrics()
+        m.offsetsBuilt = true;
+        uint32_t off = 0;
+        for (int i = 0; i < m.count && i < kMaxGlyphs; i++) {
+            m.offsets[i] = uint16_t(off);
+            off += readBE32(m.table + i * 28 + 4) * readBE32(m.table + i * 28 + 8);
+        }
+    }
+    const int i = indexOf(m, cp);
+    if (i < 0 || i >= kMaxGlyphs) return false;
+    const uint8_t *rec = m.table + i * 28;
+    // Same truncations as TFT_eSPI: u8 height / width / advance, i16 dY, i8 dX.
+    g.h = uint8_t(readBE32(rec + 4));
+    g.w = uint8_t(readBE32(rec + 8));
+    g.advance = uint8_t(readBE32(rec + 12));
+    g.dy = int16_t(readBE32(rec + 16));
+    g.dx = int8_t(readBE32(rec + 20));
+    g.bits = m.bitmaps + m.offsets[i];
+    return true;
 }
+
+int fontAscent(Font f) { return metrics(f).ascent; }
+
+int fontSpaceWidth(Font f) { return metrics(f).spaceWidth; }
 
 int textWidth(Font f, const std::string &s) {
     const Metrics &m = metrics(f);

@@ -8,10 +8,12 @@
 namespace ui {
 
 Canvas::Canvas(TFT_eSprite &spr, int originY)
-    : spr_(spr), oy_(originY), h_(spr.height()), clip_{0, originY, kScreenW, spr.height()} {}
+    : Canvas(spr, originY, Rect{0, originY, kScreenW, spr.height()}) {}
 
+// The Frame sprite is 16-bit and never rotated: row r starts at pixel r * width().
 Canvas::Canvas(TFT_eSprite &spr, int originY, const Rect &clip)
-    : spr_(spr), oy_(originY), h_(spr.height()), clip_(clip) {}
+    : spr_(spr), oy_(originY), h_(spr.height()), clip_(clip),
+      img_(static_cast<uint16_t *>(spr.getPointer())), stride_(spr.width()) {}
 
 TFT_eSprite &Canvas::spr() { return spr_; }
 
