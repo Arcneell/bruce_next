@@ -147,7 +147,7 @@ void view(const String &title, const String &text) {
 }
 bool response(const String &json, JsonDocument &doc, bool quiet = false) {
     if (deserializeJson(doc, json.c_str()) || !(doc["ok"] | false)) {
-        if (!quiet) displayError(doc["error"] | "Protocol engine failed", true);
+        if (!quiet) displayError(doc["error"] | "Échec du moteur de protocole", true);
         return false;
     }
     return true;
@@ -193,24 +193,24 @@ class ProtoPirate {
     }
     void save(const String &data, const char *name) {
         if (data.isEmpty()) {
-            displayError("No data to save", true);
+            displayError("Aucune donnée à sauver", true);
             return;
         }
         FS *fs = nullptr;
         if (!getFsStorage(fs)) return;
         File file = createNewFile(fs, "/BruceRF/ProtoPirate", String(name) + ".sub");
         if (!file) {
-            displayError("Cannot create file", true);
+            displayError("Impossible de créer le fichier", true);
             return;
         }
         String path = file.path();
         size_t written = file.print(data);
         file.close();
         if (written != data.length()) {
-            displayError("Incomplete write", true);
+            displayError("Écriture incomplète", true);
             return;
         }
-        displaySuccess("Saved", false);
+        displaySuccess("Sauvé", false);
         view("Saved file", path);
     }
     void drawCaptureBackground(const Entry *entry = nullptr) {
@@ -235,21 +235,21 @@ class ProtoPirate {
     }
     bool transmit(const String &raw, const Entry *entry = nullptr) {
         if (raw.isEmpty()) {
-            displayError("No RAW waveform", true);
+            displayError("Aucune onde RAW", true);
             return false;
         }
         if (field(raw, "Bruce_Buffer_Full") == "1") {
-            displayError("Capture is truncated", true);
+            displayError("Capture tronquée", true);
             return false;
         }
         drawCaptureBackground(entry);
         if (choose("Transmit signal?", {"Cancel", "Transmit"}, 0, MENU_TYPE_REGULAR) != 1) return false;
-        displayInfo("Transmitting...", false);
+        displayInfo("Émission…", false);
         if (!rf_protocol_transmit_raw(raw.c_str())) {
-            displayError("Transmission failed", true);
+            displayError("Échec de la transmission", true);
             return false;
         }
-        displaySuccess("Waveform sent", true);
+        displaySuccess("Onde envoyée", true);
         return true;
     }
     uint32_t selectButton(const Entry &entry, uint32_t original) {
@@ -275,7 +275,7 @@ class ProtoPirate {
     }
     void emulate(Entry &entry) {
         if (!entry.encoder) {
-            displayError("No compatible encoder", true);
+            displayError("Aucun encodeur compatible", true);
             return;
         }
         const char *counterField = field(entry.data, "Cnt").isEmpty() ? "Counter" : "Cnt";
@@ -351,7 +351,7 @@ class ProtoPirate {
             long long pulse;
             while (values >> pulse) {
                 if (!pulse || pulse < -1000000 || pulse > 1000000 || count >= 16384) {
-                    displayError("Invalid RAW durations", true);
+                    displayError("Durées RAW invalides", true);
                     return;
                 }
                 int duration = pulse < 0 ? -pulse : pulse;
@@ -365,12 +365,12 @@ class ProtoPirate {
                 if (bins.count(bucket) || bins.size() < 128) bins[bucket]++;
             }
             if (!values.eof()) {
-                displayError("Malformed RAW data", true);
+                displayError("Données RAW mal formées", true);
                 return;
             }
         }
         if (!count) {
-            displayError("No RAW durations", true);
+            displayError("Aucune durée RAW", true);
             return;
         }
         String text = "Durations: " + String(count) + "\nHIGH / LOW: " + String(high) + " / " + String(low) +
@@ -390,12 +390,12 @@ class ProtoPirate {
         const String &data = entry.rawData().isEmpty() ? entry.data : entry.rawData();
         uint32_t hz = 0;
         if (!number(field(data, "Frequency"), hz)) {
-            displayError("Missing frequency", true);
+            displayError("Fréquence manquante", true);
             return;
         }
         if (!((hz >= 300000000 && hz <= 348000000) || (hz >= 387000000 && hz <= 464000000) ||
               (hz >= 779000000 && hz <= 928000000))) {
-            displayError("Invalid frequency", true);
+            displayError("Fréquence invalide", true);
             return;
         }
         String presetName = field(data, "Bruce_RX_Preset");
@@ -405,7 +405,7 @@ class ProtoPirate {
         for (int i = 0; preset && i < 4; i++)
             if (String(preset->name) == presets[i]) pi = i;
         if (pi < 0) {
-            displayError("Unsupported receive preset", true);
+            displayError("Préréglage de réception non géré", true);
             return;
         }
         if (frequencies.size() > 6) frequencies.pop_back();
@@ -525,7 +525,7 @@ class ProtoPirate {
     }
     void receive() {
         if (bruceConfigPins.rfModule != CC1101_SPI_MODULE) {
-            displayError("Select CC1101 RF module", true);
+            displayError("Sélectionnez le module CC1101", true);
             return;
         }
         RfReceiveSession receiveSession;
@@ -578,7 +578,7 @@ class ProtoPirate {
             if (EscPress) continue; // preserve Back for the list's exit handler
             if (!raw.isEmpty()) {
                 if (field(raw, "Bruce_RX_Preset") != presets[pi]) {
-                    displayError("Receive profile mismatch", true);
+                    displayError("Profil de réception incompatible", true);
                     return;
                 }
                 Entry unknown;
@@ -609,19 +609,19 @@ class ProtoPirate {
             File file = fs->open(path, FILE_READ);
             if (!file) {
                 file.close();
-                displayError("Cannot open SubGhz file", true);
+                displayError("Impossible d'ouvrir le fichier SubGHz", true);
                 continue;
             }
             const size_t expected = file.size();
             if (expected > RF_DECODE_MAX_FILE_BYTES) {
                 file.close();
-                displayError("File exceeds 1 MiB import limit", true);
+                displayError("Fichier au-delà de 1 Mo", true);
                 continue;
             }
             String input;
             if (!input.reserve(expected + 1)) {
                 file.close();
-                displayError("Not enough memory to load file", true);
+                displayError("Mémoire insuffisante", true);
                 continue;
             }
             // Read in bounded blocks and check the byte count rather than
@@ -639,7 +639,7 @@ class ProtoPirate {
             }
             file.close();
             if (!complete || input.length() != expected || strlen(input.c_str()) != expected) {
-                displayError("Incomplete or invalid text file", true);
+                displayError("Fichier texte incomplet ou invalide", true);
                 continue;
             }
             Entry unused;
@@ -698,7 +698,7 @@ public:
             else if (action == 1) browse();
             else if (action == 2) {
                 if (history.empty()) {
-                    displayInfo("No captures this session", true);
+                    displayInfo("Aucune capture cette session", true);
                     continue;
                 }
                 std::vector<String> names;

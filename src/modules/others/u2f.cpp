@@ -606,10 +606,10 @@ private:
         tft.setTextSize(2);
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
         tft.setCursor(6, 94);
-        tft.print("Confirm now");
+        tft.print("Confirmez maintenant");
         tft.setTextSize(1);
         tft.setCursor(6, 118);
-        tft.print("Press center button");
+        tft.print("Appuyez sur le bouton central");
 
         auto isSelectPressedRaw = []() -> bool {
             bool pressed = false;
@@ -1725,28 +1725,28 @@ void drawU2fStatusScreen() {
     tft.setTextSize(FM);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE + 1, u2fTitleY);
-    tft.print("USB U2F");
+    tft.print("Clé U2F USB");
 
     tft.setTextSize(FP);
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE + 1, u2fBodyStartY);
-    tft.print("Ready for registration/login");
+    tft.print("Prêt pour enregistrement/connexion");
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE + 1, u2fBodyStartY + u2fLineStep);
-    tft.print("Press center when prompted");
+    tft.print("Appuyez au centre quand demandé");
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE + 1, u2fBodyStartY + 2 * u2fLineStep);
-    tft.print("ESC: Back");
+    tft.print("Esc : retour");
 }
 
 void updateU2fRuntimeInfo(const U2fHidDevice &device) {
     tft.fillRect(0, u2fRuntimeY, tftWidth, tftHeight - u2fRuntimeY, bruceConfig.bgColor);
     tft.setTextSize(FM);
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE + 1, u2fRuntimeY + BORDER_PAD_X);
-    tft.print(device.waitingForPresence() ? "Confirm now" : "Waiting...");
+    tft.print(device.waitingForPresence() ? "Confirmez maintenant" : "Attente…");
     tft.setTextSize(1);
     tft.setCursor(6, 124);
     tft.print("RX: "); tft.print(device.rxPackets());
     tft.print(" TX: "); tft.print(device.txPackets());
     tft.setCursor(6, 138);
-    tft.print("TX errors: "); tft.print(device.txFailures());
+    tft.print("Erreurs TX : "); tft.print(device.txFailures());
     tft.setTextSize(FP);
 }
 
@@ -1755,7 +1755,7 @@ void updateU2fRuntimeInfo(const U2fHidDevice &device) {
 void u2f_setup() {
     U2fHidDevice &device = u2fDevice();
     if (!device.begin()) {
-        displayError("FIDO HID registration failed. Restart device.");
+        displayError("Échec d'enregistrement FIDO HID. Redémarrez.");
         return;
     }
     drawU2fStatusScreen();

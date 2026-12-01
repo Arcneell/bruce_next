@@ -9,6 +9,7 @@ public:
     BadUsbMenu() : MenuItemInterface("BadUSB") {}
 
     void optionsMenu(void);
+    ui::ToolTree tree() override;
     void drawIcon(float scale);
 
     bool hasTheme() { return bruceConfig.theme.others; }

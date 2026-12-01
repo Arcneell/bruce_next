@@ -4,6 +4,7 @@
 #include <cmath>
 #include <globals.h>
 
+#include "screen.h"
 #include "widgets.h"
 
 namespace ui {
@@ -68,6 +69,8 @@ void flushKeys() {
 
 } // namespace
 
+void runActionDemo();
+
 void requestDemo() { gDemoRequested.store(true); }
 
 bool takeDemoRequest() { return gDemoRequested.exchange(false); }
@@ -103,10 +106,53 @@ void runDemo() {
         } while (!key && millis() - frameStart < 50);
         if (key) break;
     }
+    vTaskDelay(pdMS_TO_TICKS(200));
+    flushKeys();
+    runActionDemo();
     // Let the key go so the menu underneath does not act on it.
     vTaskDelay(pdMS_TO_TICKS(200));
     flushKeys();
     Frame::get().releaseBuffers();
+}
+
+// Second demo screen: a Sub-GHz capture on the action screen frame, live values and graph.
+void runActionDemo() {
+    ActionScreen s(ToolId::SubGhz, "Capture");
+    s.setContext("› 433,92 MHz · OOK");
+    s.setKeyValue("En écoute…");
+    s.setHunting(true);
+    s.addLine("RSSI", "-71 dBm");
+    s.addLine("Protocole", "—");
+    s.addLine("Signaux reçus", "0");
+    s.setHints({{"OK", "sauver", col::kYellow}, {"Esc", "retour", tool(ToolId::SubGhz).color}});
+    std::vector<uint8_t> bars(48, 0);
+    s.setGraph(bars);
+    s.render();
+    const uint32_t start = millis();
+    uint32_t frames = 0, busyUs = 0, lastValue = 0;
+    while (!check(AnyKeyPress)) {
+        const uint32_t now = millis();
+        if (now - lastValue >= 120) {
+            lastValue = now;
+            const float t = (now - start) / 1000.0f;
+            for (size_t i = 0; i < bars.size(); i++)
+                bars[i] = static_cast<uint8_t>(50 + 45 * sinf(t * 3.0f + i * 0.35f));
+            s.setGraph(bars);
+            s.setLine(0, "RSSI", std::to_string(-70 + static_cast<int>(15 * sinf(t))) + " dBm");
+            s.setLine(2, "Signaux reçus", std::to_string((now - start) / 2000));
+            const uint32_t us = micros();
+            s.renderValue();
+            busyUs += micros() - us;
+            if (++frames == 20) {
+                Serial.printf(
+                    "[ui] écran d'action: %lu us par rendu de zone\n", static_cast<unsigned long>(busyUs / frames)
+                );
+            }
+        } else {
+            s.animate();
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
 }
 
 } // namespace ui

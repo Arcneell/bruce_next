@@ -29,4 +29,15 @@ RadialSteps radialSteps(int radius, int steps);
 // Same result as radialRow for pixels x0..x1-1 of row y only: out[0] is pixel x0.
 void radialRow(const RadialSteps &, int y, int x0, int x1, int fx, int fy, uint8_t *out);
 
+// Data zone of an action screen (ui::ActionScreen), between the tool header (rows 0..13) and the hint
+// bar (rows 121..134): secondary lines start at kActionLineTop, one every kActionLinePitch rows; an
+// optional live graph takes rows kActionGraphTop..kActionDataBottom.
+constexpr int kActionLineTop = 62;
+constexpr int kActionLinePitch = 12;
+constexpr int kActionGraphTop = 95;
+constexpr int kActionDataBottom = 119;
+
+// Secondary lines that fit, capped at lineCount (never negative).
+int actionRows(int lineCount, bool hasGraph);
+
 } // namespace ocho

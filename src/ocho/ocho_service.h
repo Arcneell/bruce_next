@@ -15,7 +15,9 @@ int level();
 ocho::Anim anim();           // current anim (LevelUp window 2.5 s, Satisfied window 3 s)
 // Order: SubGhz, Nrf24, Lora, Wifi, Ble, Ir. Absent if !toolAvailable; Active: Wifi/Ble when connected.
 void plugs(ocho::Plug out[6]);
-void setTimeTrusted();       // called on NTP / manual clock set (not persisted)
+void setTimeTrusted();       // legacy: manual/NTP clock set (not persisted)
+void setClockSource(ocho::ClockTrust src); // mark NTP / GPS / manual as a trusted source
+ocho::ClockTrust clockTrust();             // best available source (None = no trusted clock)
 bool timeTrusted();
 std::string bubbleLine();    // French line for the current anim (cap line first after boot)
 

@@ -217,7 +217,7 @@ bool copyToFs(FS from, FS to, String path, bool draw) {
     int prog = 0;
 
     if (&to == &LittleFS && (LittleFS.totalBytes() - LittleFS.usedBytes()) < tot) {
-        displayError("Not enought space", true);
+        displayError("Espace insuffisant", true);
         return false;
     }
     const int bufSize = 1024;
@@ -252,7 +252,7 @@ bool copyToFs(FS from, FS to, String path, bool draw) {
     }
     if (prog == tot) result = true;
     else {
-        displayError("Fail Copying File", true);
+        displayError("Échec de copie du fichier", true);
         free(buff);
         return false;
     }
@@ -396,7 +396,7 @@ String readSmallFile(FS &fs, const String &filepath) {
 
     size_t fileSize = file.size();
     if (fileSize > SAFE_STACK_BUFFER_SIZE || fileSize > ESP.getFreeHeap()) {
-        displayError("File is too big", true);
+        displayError("Fichier trop volumineux", true);
         return "";
     }
     // TODO: if(psramFound()) -> use PSRAM instead
@@ -596,7 +596,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
     // flash for one frame).
     if (&fs == &SD) {
         if (!setupSdCard()) {
-            displayError("Fail Mounting SD", true);
+            displayError("Échec du montage de la SD", true);
             return "";
         }
     }
@@ -665,10 +665,10 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
         if (isBack) {
             if (longPressDetected) {
                 options = {
-                    {"New Folder", [=, &fs]() { createFolder(fs, Folder); }},
+                    {"Nouveau dossier", [=, &fs]() { createFolder(fs, Folder); }},
                 };
-                if (fileToCopy != "") options.push_back({"Paste", [=, &fs]() { pasteFile(fs, Folder); }});
-                options.push_back({"Close Menu", [&]() { yield(); }});
+                if (fileToCopy != "") options.push_back({"Coller", [=, &fs]() { pasteFile(fs, Folder); }});
+                options.push_back({"Fermer", [&]() { yield(); }});
                 options.push_back({"Main Menu", [&]() { exit = true; }});
                 loopOptions(options);
                 reload = true;
@@ -678,13 +678,13 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
         } else if (isFolder) {
             if (longPressDetected) {
                 options = {
-                    {"New Folder", [=, &fs]() { createFolder(fs, Folder); }},
-                    {"Rename",
+                    {"Nouveau dossier", [=, &fs]() { createFolder(fs, Folder); }},
+                    {"Renommer",
                      [=, &fs]() {
                          renameFile(fs, Folder + fileList[index].filename, fileList[index].filename);
                      }},
-                    {"Delete", [=, &fs]() { deleteFromSd(fs, Folder + "/" + fileList[index].filename); }},
-                    {"Close Menu", [&]() { yield(); }},
+                    {"Supprimer", [=, &fs]() { deleteFromSd(fs, Folder + "/" + fileList[index].filename); }},
+                    {"Fermer", [&]() { yield(); }},
                     {"Main Menu", [&]() { exit = true; }},
                 };
                 loopOptions(options);
@@ -702,18 +702,18 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
             sdOptions.clear(); // its parallel display list too
 
             options = {
-                {"View File",  [=, &fs]() { viewFile(fs, filepath); }            },
-                {"File Info",  [=, &fs]() { fileInfo(fs, filepath); }            },
-                {"Rename",     [=, &fs]() { renameFile(fs, filepath, filename); }},
-                {"Copy",       [=, &fs]() { copyFile(fs, filepath); }            },
-                {"Delete",     [=, &fs]() { deleteFromSd(fs, filepath); }        },
-                {"New Folder", [=, &fs]() { createFolder(fs, Folder); }          },
+                {"Voir le fichier", [=, &fs]() { viewFile(fs, filepath); }            },
+                {"Infos fichier", [=, &fs]() { fileInfo(fs, filepath); }            },
+                {"Renommer",     [=, &fs]() { renameFile(fs, filepath, filename); }},
+                {"Copier", [=, &fs]() { copyFile(fs, filepath); }            },
+                {"Supprimer", [=, &fs]() { deleteFromSd(fs, filepath); }        },
+                {"Nouveau dossier", [=, &fs]() { createFolder(fs, Folder); }          },
             };
-            if (fileToCopy != "") options.push_back({"Paste", [=, &fs]() { pasteFile(fs, Folder); }});
+            if (fileToCopy != "") options.push_back({"Coller", [=, &fs]() { pasteFile(fs, Folder); }});
             if (&fs == &SD)
-                options.push_back({"Copy->LittleFS", [=]() { copyToFs(SD, LittleFS, filepath); }});
+                options.push_back({"Copier -> LittleFS", [=]() { copyToFs(SD, LittleFS, filepath); }});
             if (&fs == &LittleFS && sdcardMounted)
-                options.push_back({"Copy->SD", [=]() { copyToFs(LittleFS, SD, filepath); }});
+                options.push_back({"Copier -> SD", [=]() { copyToFs(LittleFS, SD, filepath); }});
 
             // custom file formats commands added in front
             if (filepath.endsWith(".jpg") || filepath.endsWith(".gif") || filepath.endsWith(".bmp") ||
@@ -764,14 +764,14 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                  }});
             }
             if (filepath.endsWith(".txt")) {
-                options.push_back({"BadUSB Run", [&]() {
+                options.push_back({"Lancer BadUSB", [&]() {
                                        ducky_startKb(hid_usb, false);
                                        key_input(fs, filepath, hid_usb);
                                        delete hid_usb;
                                        hid_usb = nullptr;
                                        // TODO: reinit serial port
                                    }});
-                options.push_back({"USB HID Type", [&]() {
+                options.push_back({"Taper (USB HID)", [&]() {
                                        String t = readSmallFile(fs, filepath);
                                        displayRedStripe("Typing");
                                        key_input_from_string(t);
@@ -782,7 +782,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      String plaintext = readDecryptedFile(fs, filepath);
                                                      if (plaintext.length() == 0)
                                                          return displayError(
-                                                             "Decryption failed", true
+                                                             "Échec du déchiffrement", true
                                                          ); // file is too big or cannot read, or cancelled
                                                      // else
                                                      plaintext.trim(); // remove newlines
@@ -794,7 +794,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      String plaintext = readDecryptedFile(fs, filepath);
                                                      delay(200);
                                                      if (plaintext.length() == 0)
-                                                         return displayError("Decryption failed", true);
+                                                         return displayError("Échec du déchiffrement", true);
                                                      plaintext.trim(); // remove newlines
                                                                        // if(plaintext.length()<..)
                                                      displaySuccess(plaintext, true);
@@ -822,7 +822,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                        displaySuccess(md5File(fs, filepath), true);
                                    }});
             }
-            options.push_back({"Close Menu", [&]() { yield(); }});
+            options.push_back({"Fermer", [&]() { yield(); }});
             options.push_back({"Main Menu", [&]() { exit = true; }});
             loopOptions(options);
             reload = true;
@@ -853,7 +853,7 @@ void viewFile(FS &fs, const String &filepath) {
 **********************************************************************/
 bool checkLittleFsSize() {
     if ((LittleFS.totalBytes() - LittleFS.usedBytes()) < 4096) {
-        displayError("LittleFS is Full", true);
+        displayError("LittleFS est plein", true);
         return false;
     } else return true;
 }
@@ -900,7 +900,7 @@ void fileInfo(FS &fs, const String &filepath) {
         unit = "kB";
     }
 
-    drawMainBorderWithTitle("FILE INFO");
+    drawMainBorderWithTitle("INFOS FICHIER");
     padprintln("");
     padprintln("Path: " + filepath);
     padprintln("");

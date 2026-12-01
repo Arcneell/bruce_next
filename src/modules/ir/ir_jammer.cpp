@@ -234,7 +234,7 @@ void displayStats(JammerState &state, int x, int y) {
     float jps = state.runtime > 0 ? (float)state.jamCount / state.runtime : 0;
 
     // Display jam count
-    tft.print("Jams : ");
+    tft.print("Brouill. : ");
     tft.println(state.jamCount);
 
     // Display runtime in MM:SS format
@@ -435,7 +435,7 @@ void renderJammerUI(JammerState &state) {
     tft.setTextColor((state.settingIndex == 0) ? TFT_YELLOW : bruceConfig.priColor, bruceConfig.bgColor);
     padprint("STATUS: ");
     tft.setTextColor(state.jamming_active ? TFT_RED : TFT_WHITE, bruceConfig.bgColor);
-    tft.println(state.jamming_active ? "ACTIVE " : "PAUSED ");
+    tft.println(state.jamming_active ? "ACTIF  " : "PAUSE  ");
 
     // Display frequency setting
     curY += ySpacing + 10;
@@ -463,12 +463,12 @@ void renderJammerUI(JammerState &state) {
     tft.setCursor(10, instructionsY);
     tft.setTextSize(FP);
     tft.setTextColor(TFT_BLUE, bruceConfig.bgColor);
-    padprintln("[SEL] Change Set. | [NEXT/PREV] Adjust Val. ");
+    padprintln("[OK] changer | [Suiv./Préc.] ajuster ");
 
     // Display exit instruction in top-right corner
     tft.setTextColor(TFT_RED, bruceConfig.bgColor);
     tft.setCursor(tftWidth - 70, BORDER_PAD_Y);
-    tft.print("[ESC] Exit");
+    tft.print("[Esc] quitter");
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
 
     // Reset redraw flag now that UI is updated

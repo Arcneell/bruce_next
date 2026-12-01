@@ -95,7 +95,7 @@ void read_and_parse_file() {
     File file = SD.open("/wg.conf");
     if (!file) {
         Serial.println("Failed to open wg.conf file");
-        displayError("No wg.conf file on SD", true);
+        displayError("Aucun fichier wg.conf sur SD", true);
         return;
     }
 
@@ -118,11 +118,11 @@ void wg_setup() {
     printSubtitle("Connecting...");
     tft.setTextSize(FP);
     padprintln("");
-    padprintln("Syncing time...");
+    padprintln("Synchronisation de l'heure…");
 
     configTime(9 * 60 * 60, 0, "ntp.jst.mfeed.ad.jp", "ntp.nict.jp");
 
-    padprintln("Initializing tunnel...");
+    padprintln("Initialisation du tunnel…");
     wg.begin(local_ip, private_key, endpoint_address, public_key, endpoint_port);
 
     drawMainBorderWithTitle("WIREGUARD");
@@ -130,16 +130,16 @@ void wg_setup() {
     tft.setTextSize(FP);
     padprintln("");
     tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-    padprintln("Status: Connected");
+    padprintln("État : connecté");
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     padprintln("");
-    padprintln("Tunnel IP:");
+    padprintln("IP du tunnel :");
     tft.setTextColor(TFT_WHITE, bruceConfig.bgColor);
     padprintln(local_ip.toString());
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     padprintln("");
-    padprintln("Endpoint: " + String(endpoint_address));
-    padprintln("Port: " + String(endpoint_port));
+    padprintln("Point de terminaison : " + String(endpoint_address));
+    padprintln("Port : " + String(endpoint_port));
     padprintln("");
     printFootnote("Press any key to return");
 

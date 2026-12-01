@@ -279,7 +279,7 @@ static int mj_addTarget(const uint8_t *addr, uint8_t addrLen, uint8_t channel, M
 
 static bool mj_validateNrfMode() {
     if (!CHECK_NRF_SPI(mj_nrfMode)) {
-        displayError("MouseJack needs SPI mode", true);
+        displayError("MouseJack nécessite le mode SPI", true);
         return false;
     }
     return true;
@@ -602,7 +602,7 @@ static void mj_drawScanScreen(uint8_t currentCh, bool initial) {
     int listY = contentY + 14; // Below status line
     int listH = tftHeight - listY - footerH - 6;
 
-    if (initial) { drawMainBorderWithTitle("MOUSEJACK SCAN"); }
+    if (initial) { drawMainBorderWithTitle("SCAN MOUSEJACK"); }
 
     // Status line (below title, inside border)
     tft.setTextSize(FP);
@@ -635,7 +635,7 @@ static void mj_drawScanScreen(uint8_t currentCh, bool initial) {
     int footerY = tftHeight - BORDER_PAD_X - FP * LH - 2;
     tft.fillRect(7, footerY, tftWidth - 14, FP * LH, bruceConfig.bgColor);
     tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
-    tft.drawCentreString("[ESC] Stop", tftWidth / 2, footerY, 1);
+    tft.drawCentreString("[Esc] arrêter", tftWidth / 2, footerY, 1);
 }
 
 // ── Scanning function ───────────────────────────────────────────
@@ -646,7 +646,7 @@ static bool mj_scan() {
     if (!mj_validateNrfMode()) return false;
 
     if (!nrf_start(mj_nrfMode)) {
-        displayError("NRF24 not found", true);
+        displayError("NRF24 introuvable", true);
         return false;
     }
 
@@ -749,7 +749,7 @@ static void mj_attackString(int targetIndex) {
     String text = keyboard("", 200, "Inject text:");
     if (text.length() == 0 || text == "\x1B") return;
 
-    drawMainBorderWithTitle("INJECTING");
+    drawMainBorderWithTitle("INJECTION");
     tft.setTextSize(FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     int cy = tftHeight * 0.35;
@@ -758,7 +758,7 @@ static void mj_attackString(int targetIndex) {
     );
     cy += LH * FP + 8;
     tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-    tft.drawCentreString("Sending keystrokes...", tftWidth / 2, cy, 1);
+    tft.drawCentreString("Envoi des frappes…", tftWidth / 2, cy, 1);
     cy += LH * FP + 8;
 
     // Show first 30 chars of the text
@@ -770,7 +770,7 @@ static void mj_attackString(int targetIndex) {
     if (!mj_validateNrfMode()) return;
 
     if (!nrf_start(mj_nrfMode)) {
-        displayError("NRF24 not found", true);
+        displayError("NRF24 introuvable", true);
         return;
     }
 
@@ -789,7 +789,7 @@ static void mj_attackString(int targetIndex) {
     mj_typeString(target, text.c_str());
 
     NRFradio.powerDown();
-    displaySuccess("Injection complete", true);
+    displaySuccess("Injection terminée", true);
 }
 
 // ── Attack: DuckyScript from SD Card ────────────────────────────
@@ -799,7 +799,7 @@ static void mj_attackDucky(int targetIndex) {
     // File browser
     FS *fs = nullptr;
     if (!getFsStorage(fs)) {
-        displayError("No storage found");
+        displayError("Aucun stockage trouvé");
         delay(500);
         return;
     }
@@ -815,7 +815,7 @@ static void mj_attackDucky(int targetIndex) {
     );
     cy += LH * FP + 8;
     tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-    tft.drawCentreString("Running script...", tftWidth / 2, cy, 1);
+    tft.drawCentreString("Exécution du script…", tftWidth / 2, cy, 1);
     cy += LH * FP + 8;
 
     // Show filename
@@ -828,13 +828,13 @@ static void mj_attackDucky(int targetIndex) {
 
     File file = fs->open(filepath, FILE_READ);
     if (!file) {
-        displayError("Cannot open file", true);
+        displayError("Impossible d'ouvrir le fichier", true);
         return;
     }
 
     if (!nrf_start(mj_nrfMode)) {
         file.close();
-        displayError("NRF24 not found", true);
+        displayError("NRF24 introuvable", true);
         return;
     }
 
@@ -887,7 +887,7 @@ static void mj_attackDucky(int targetIndex) {
 
     file.close();
     NRFradio.powerDown();
-    displaySuccess("Script complete", true);
+    displaySuccess("Script terminé", true);
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -909,7 +909,7 @@ static void mj_attackMenu(int targetIndex) {
 
 static void mj_targetListMenu() {
     if (mj_targetCount == 0) {
-        displayWarning("No targets found", true);
+        displayWarning("Aucune cible trouvée", true);
         return;
     }
 
@@ -925,7 +925,7 @@ static void mj_targetListMenu() {
         options.push_back({"Rescan", [&]() { mj_scan(); }});
         options.push_back({"Back", [&]() { inList = false; }});
 
-        loopOptions(options, MENU_TYPE_SUBMENU, "Targets");
+        loopOptions(options, MENU_TYPE_SUBMENU, "Cibles");
         if (returnToMenu) return;
     }
 }
@@ -946,7 +946,7 @@ void nrf_mousejack() {
              if (mj_scan()) {
                  mj_targetListMenu();
              } else {
-                 displayInfo("No devices found", true);
+                 displayInfo("Aucun appareil trouvé", true);
              }
          }                                             },
         {"View Targets", [=]() { mj_targetListMenu(); }},

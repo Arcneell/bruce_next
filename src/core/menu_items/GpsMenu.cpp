@@ -6,36 +6,21 @@
 #include "modules/gps/wardriving.h"
 #include <math.h>
 
-void GpsMenu::optionsMenu() {
-    options = {
-        {"Wardriving",  [this]() { wardrivingMenu(); }},
-        {"GPS Tracker", [=]() { GPSTracker(); }       },
-        {"Config",      [this]() { configMenu(); }    },
+void GpsMenu::optionsMenu() { ui::runToolMenu(tree()); }
+
+// The GPS UART pins come from the cap detection (hw/cap_detect), so only the baud rate is editable.
+ui::ToolTree GpsMenu::tree() {
+    return {
+        ui::ToolId::Gps,
+        {
+         {"Wardriving",
+             {{"WiFi", []() { Wardriving(true, false); }},
+              {"BLE", []() { Wardriving(false, true); }},
+              {"Les deux", []() { Wardriving(true, true); }}}},
+         {"Position", {{"Tracker", []() { GPSTracker(); }}}},
+         {"Réglages", {{"Débit série", setGpsBaudrateMenu}}},
+         }
     };
-    addOptionToMainMenu();
-
-    String txt = "GPS (" + String(bruceConfigPins.gpsBaudrate) + " bps)";
-    loopOptions(options, MENU_TYPE_SUBMENU, txt.c_str());
-}
-
-void GpsMenu::wardrivingMenu() {
-    options = {
-        {"Scan WiFi Networks", []() { Wardriving(true, false); }},
-        {"Scan BLE Devices",   []() { Wardriving(false, true); }},
-        {"Scan Both",          []() { Wardriving(true, true); } },
-        {"Back",               [this]() { optionsMenu(); }      },
-    };
-
-    loopOptions(options, MENU_TYPE_SUBMENU, "Wardriving");
-}
-void GpsMenu::configMenu() {
-    options = {
-        {"Baudrate", setGpsBaudrateMenu                                 },
-        {"GPS Pins", [=]() { setUARTPinsMenu(bruceConfigPins.gps_bus); }},
-        {"Back",     [this]() { optionsMenu(); }                        },
-    };
-
-    loopOptions(options, MENU_TYPE_SUBMENU, "GPS Config");
 }
 
 void GpsMenu::drawIcon(float scale) {

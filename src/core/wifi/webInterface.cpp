@@ -308,7 +308,7 @@ void drawWebUiScreen(bool mode_ap) {
 
     tft.setTextColor(TFT_RED, bruceConfig.bgColor);
     tft.setTextSize(FP);
-    tft.drawCentreString("press Esc to stop", tftWidth / 2, tftHeight - 2 * LH * FP - 5, 1);
+    tft.drawCentreString("Esc pour arrêter", tftWidth / 2, tftHeight - 2 * LH * FP - 5, 1);
 
 }
 

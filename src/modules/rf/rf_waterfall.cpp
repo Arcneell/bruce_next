@@ -8,11 +8,11 @@ float m_rf_waterfall_end_freq = 435.0;
 
 void rf_waterfall() {
     if (bruceConfigPins.rfModule != CC1101_SPI_MODULE) {
-        displayError("Waterfall needs a CC1101!", true);
+        displayError("Le spectrogramme nécessite un CC1101 !", true);
         return;
     }
     if (!initRfModule("rx", m_rf_waterfall_start_freq)) {
-        displayError("CC1101 not found!", true);
+        displayError("CC1101 introuvable !", true);
         return;
     }
 
@@ -74,7 +74,7 @@ void rf_waterfall_boundary_freq(float &boundary) {
 void rf_waterfall_run() {
     SpectrumPlot plot;
     if (!plot.begin("RF Waterfall", /*sdrWaterfall=*/true)) { // SDR colourmap below
-        displayError("Out of memory", true);
+        displayError("Mémoire insuffisante", true);
         return;
     }
 
@@ -87,7 +87,7 @@ void rf_waterfall_run() {
         free(disp);
         free(envPeak);
         plot.end();
-        displayError("Out of memory", true);
+        displayError("Mémoire insuffisante", true);
         return;
     }
     memset(env, 0, plotW);

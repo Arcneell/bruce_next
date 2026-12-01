@@ -291,7 +291,7 @@ bool BLEStateManager::initBLE(const String &name, int powerLevel) {
     if (FORCE_RADIO_TEARDOWN_ON_SWITCH) {
         if (WiFi.getMode() != WIFI_MODE_NULL || wifiConnected) {
             if (wifiConnected) {
-                displayWarning("Board with no PSRAM, closing WiFi Stack");
+                displayWarning("Pas de PSRAM, fermeture de la pile WiFi");
                 vTaskDelay(700 / portTICK_PERIOD_MS);
             }
             wifiDisconnect();
@@ -300,7 +300,7 @@ bool BLEStateManager::initBLE(const String &name, int powerLevel) {
     }
 
     if (!radioHasMemForBle()) {
-        displayError("Low RAM: free WiFi/SD first", true);
+        displayError("RAM basse : libérez WiFi/SD d'abord", true);
         return false;
     }
 
@@ -2497,7 +2497,7 @@ bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
 
     if (success) {
         std::vector<String> lines = {
-            "BLE JAMMER ACTIVE",
+            "BROUILLEUR BLE ACTIF",
             "Mode: " + String(
                            bleMode == BLE_JAM_ADV_CHANNELS ? "Advertising Channels"
                            : bleMode == BLE_JAM_HOP_ADV    ? "Hopping Adv Channels"
@@ -2511,7 +2511,7 @@ bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
         showDeviceInfoScreen("BLE JAMMER", lines, TFT_ORANGE, TFT_WHITE);
         stopBLEJammer();
         cleanup.disable();
-        showAttackResult(true, "BLE jamming stopped");
+        showAttackResult(true, "Brouillage BLE arrêté");
         return true;
     }
     showAttackResult(false, "Failed to start BLE jamming");
@@ -3192,7 +3192,7 @@ String selectFileFromSD() {
     };
 
     int cursor = 0;
-    int chosen = bleListLoop("SD Files", fileCount, "SEL open  ESC back", row, &cursor);
+    int chosen = bleListLoop("Fichiers SD", fileCount, "OK ouvrir  Esc retour", row, &cursor);
     return (chosen < 0) ? String("") : files[chosen];
 }
 
@@ -3243,7 +3243,7 @@ String getScriptFromUser() {
     };
 
     int cursor = 0;
-    int chosen = bleListLoop("Select Script", scriptCount, "SEL run  ESC back", row, &cursor);
+    int chosen = bleListLoop("Choisir un script", scriptCount, "OK lancer  Esc retour", row, &cursor);
     if (chosen < 0 || chosen == scriptCount - 1) return ""; // cancelled
 
     if (scripts[chosen] == "Load from SD") {
@@ -3930,7 +3930,7 @@ void BLE_Sniffer() {
                 BLEStateManager::initBLE("BruceSniffer", ESP_PWR_LVL_P9);
                 pScan = NimBLEDevice::getScan();
                 if (!pScan) {
-                    displayError("Failed to init scanner");
+                    displayError("Échec d'init du scanner");
                     return;
                 }
                 pScan->setActiveScan(true);
@@ -3968,7 +3968,7 @@ void BLE_Sniffer() {
             drawMainBorderWithTitle("BLE SNIFFER");
             padprintln("");
             padprintln("Status: DONE");
-            padprintln("Captured: " + String(snifferPacketCount) + " packets");
+            padprintln("Capturé : " + String(snifferPacketCount) + " packets");
             padprintln("");
             padprintln("[SEL]  - view packets");
             padprintln("[NEXT] - save to SD/LittleFS");
@@ -3997,7 +3997,7 @@ void BLE_Sniffer() {
                     tft.setTextSize(FP);
                     tft.setTextColor(TFT_CYAN, bruceConfig.bgColor);
                     tft.setCursor(10, y);
-                    tft.println("Packets: " + String(snifferPacketCount));
+                    tft.println("Paquets : " + String(snifferPacketCount));
                     y += lineH;
 
                     for (int i = 0; i < visibleItems && (scrollOffset + i) < snifferPacketCount && i < 5;
@@ -4064,13 +4064,13 @@ void BLE_Sniffer() {
                     tft.setTextColor(TFT_WHITE, bruceConfig.bgColor);
 
                     tft.setCursor(10, dy);
-                    tft.println("Device: " + pkt.name);
+                    tft.println("Appareil : " + pkt.name);
                     dy += dlh;
-                    tft.println("Address: " + pkt.address);
+                    tft.println("Adresse : " + pkt.address);
                     dy += dlh;
                     tft.println("RSSI: " + String(pkt.rssi) + " dBm");
                     dy += dlh;
-                    tft.println("Channel: " + String(pkt.channel));
+                    tft.println("Canal : " + String(pkt.channel));
                     dy += dlh;
                     tft.println("Timestamp: " + pkt.timestamp + "s");
                     dy += dlh;
@@ -4143,10 +4143,10 @@ void BLE_Sniffer() {
                     file.close();
                     displaySuccess("Saved to " + storageType);
                 } else {
-                    displayError("Failed to save");
+                    displayError("Échec de sauvegarde");
                 }
             } else {
-                displayError("No storage available");
+                displayError("Aucun stockage disponible");
             }
             delay(1000);
             redraw = true; // main screen
@@ -4163,7 +4163,7 @@ void BLE_Sniffer() {
 String selectTargetFromScan(const char *title) {
     // Simple memory check - if heap is low, warn but continue
     if (heap_caps_get_free_size(MALLOC_CAP_DEFAULT) < 10000) {
-        displayError("Low memory, scan may be unstable", true);
+        displayError("Mémoire basse, scan instable possible", true);
         // Don't return - let the user decide
     }
 
@@ -4177,14 +4177,14 @@ String selectTargetFromScan(const char *title) {
 
     // FIX: Always call initBLE - it handles the case where stack was deinit'd
     if (!BLEStateManager::initBLE("Bruce-Scanner", ESP_PWR_LVL_P9)) {
-        displayError("Failed to init BLE");
+        displayError("Échec d'init BLE");
         return "";
     }
 
     if (g_pBLEScan == nullptr) {
         g_pBLEScan = NimBLEDevice::getScan();
         if (!g_pBLEScan) {
-            displayError("Failed to get scanner");
+            displayError("Échec d'accès au scanner");
             return "";
         }
         g_pBLEScan->setActiveScan(true);
@@ -4286,7 +4286,7 @@ String selectTargetFromScan(const char *title) {
             scannerData.addDevice(name, address, rssi, fastPair, hasHFP, deviceType);
         }
     } catch (...) {
-        displayError("BLE scan error");
+        displayError("Erreur de scan BLE");
         if (g_pBLEScan) { g_pBLEScan->clearResults(); }
         return "";
     }
@@ -4298,7 +4298,7 @@ String selectTargetFromScan(const char *title) {
 
     DeviceSnapshot *snapshot = scannerData.getSnapshot();
     if (!snapshot || snapshot->count == 0) {
-        displayWarning("No BLE devices in range", true);
+        displayWarning("Aucun appareil BLE à portée", true);
         return "";
     }
 
@@ -4464,7 +4464,7 @@ String selectMultipleTargetsFromScan(const char *title, std::vector<NimBLEAddres
     };
 
     for (;;) {
-        int chosen = bleListLoop(title, rowCount, "SEL toggle  ESC cancel", row, &cursor);
+        int chosen = bleListLoop(title, rowCount, "OK bascule  Esc annuler", row, &cursor);
         if (chosen < 0) {
             targets.clear();
             return "";
@@ -4839,7 +4839,7 @@ void BleSuiteMenu() {
 
     while (true) {
         int choice =
-            bleListLoop("BLE Suite", MENU_ITEMS, "SEL run  ESC back", bleTextRow(menuItems), &selected);
+            bleListLoop("BLE Suite", MENU_ITEMS, "OK lancer  Esc retour", bleTextRow(menuItems), &selected);
 
         if (choice < 0) {
             // Clear data when exiting the menu
@@ -5245,7 +5245,7 @@ void runUniversalAttack(NimBLEAddress target, SelectedDevice deviceInfo) {
 
     std::vector<String> lines = {
         "UNIVERSAL ATTACK CHAIN",
-        "Device: " + deviceInfo.name,
+        "Appareil : " + deviceInfo.name,
         "HFP: " + String(deviceInfo.hasHFP ? "YES" : "NO"),
         "FastPair: " + String(deviceInfo.hasFastPair ? "YES" : "NO")
     };
@@ -5333,7 +5333,7 @@ void runDeviceProfiling(NimBLEAddress target, SelectedDevice deviceInfo) {
 
     std::vector<String> lines;
     lines.push_back("DEVICE PROFILE REPORT");
-    lines.push_back("Address: " + profile.address);
+    lines.push_back("Adresse : " + profile.address);
     lines.push_back("Connected: " + String(profile.connected ? "YES" : "NO"));
 
     if (profile.connected) {
@@ -5341,7 +5341,7 @@ void runDeviceProfiling(NimBLEAddress target, SelectedDevice deviceInfo) {
         lines.push_back("FastPair: " + String(profile.hasFastPair ? "YES" : "NO"));
         lines.push_back("AVRCP: " + String(profile.hasAVRCP ? "YES" : "NO"));
         lines.push_back("HID: " + String(profile.hasHID ? "YES" : "NO"));
-        lines.push_back("Battery: " + String(profile.hasBattery ? "YES" : "NO"));
+        lines.push_back("Batterie : " + String(profile.hasBattery ? "YES" : "NO"));
         lines.push_back("Device Info: " + String(profile.hasDeviceInfo ? "YES" : "NO"));
 
         int writableCount = 0;
@@ -5583,7 +5583,7 @@ void runAudioControlTest(NimBLEAddress target) {
             tft.setCursor(20, tftHeight - 30);
             tft.print("SEL: Select  PREV/NEXT: Navigate");
             tft.setCursor(20, tftHeight - 20);
-            tft.print("ESC: Back");
+            tft.print("Esc : retour");
 
             lastSelected = selectedTest;
         }
@@ -5903,7 +5903,7 @@ void showDeviceInfoScreen(
             tft.fillRect(g.listL, g.footY, g.listW, 8 * FP, bruceConfig.bgColor);
             bool more = (int)rows.size() > perPage;
             tft.setTextColor(bleDim(), bruceConfig.bgColor);
-            tft.drawString(more ? "PREV/NEXT scroll  ESC back" : "SEL / ESC back", g.listL, g.footY, 1);
+            tft.drawString(more ? "Préc./Suiv. défiler  Esc retour" : "SEL / ESC back", g.listL, g.footY, 1);
             if (more) {
                 int last = std::min((int)rows.size(), off + perPage);
                 String pos = String(off + 1) + "-" + String(last) + "/" + String((int)rows.size());

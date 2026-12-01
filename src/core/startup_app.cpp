@@ -8,8 +8,10 @@
 
 #include "startup_app.h"
 
+#include "core/display.h" // displayWarning
 #include "core/settings.h" // clock
 #include "core/wifi/webInterface.h"
+#include "hw/cap_detect.h"
 #include "core/wifi/wifi_common.h"
 #include "modules/gps/gps_tracker.h"
 #include "modules/gps/wardriving.h"
@@ -24,7 +26,6 @@ StartupApp::StartupApp() {
     _startupApps["Brucegotchi"] = []() { brucegotchi_start(); };
     _startupApps["Sniffer"] = []() { sniffer_setup(); };
     _startupApps["GPS Tracker"] = []() { GPSTracker(); };
-    _startupApps["Clock"] = []() { runClockLoop(); };
     _startupApps["Custom SubGHz"] = []() { sendCustomRF(); };
 #if defined(SOC_USB_OTG_SUPPORTED)
     _startupApps["Mass Storage"] = []() { MassStorage(); };
@@ -40,6 +41,18 @@ bool StartupApp::startApp(const String &appName) const {
     auto it = _startupApps.find(appName);
     if (it == _startupApps.end()) {
         Serial.println("Invalid startup app: " + appName);
+        return false;
+    }
+
+    // A startup app that drives a cap radio must not run when its cap is absent (same gate as the
+    // tools, spec §5.1): tell the user to plug the cap instead of launching into a dead radio.
+    const ocho::CapType cap = hw::currentCap().type;
+    const bool needsRf = (appName == "Custom SubGHz");
+    const bool needsLora = (appName == "GPS Tracker" || appName == "Wardriving" ||
+                            appName == "WardrivingBTEOnly" || appName == "WardrivingWifiOnly" ||
+                            appName == "WardrivingNoRadio");
+    if ((needsRf && cap != ocho::CapType::RF) || (needsLora && cap != ocho::CapType::LoRa)) {
+        displayWarning(needsRf ? "Branche le Cap RF" : "Branche le Cap LoRa", true);
         return false;
     }
 

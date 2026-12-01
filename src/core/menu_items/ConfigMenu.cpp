@@ -28,39 +28,27 @@ static void redetectCap() {
 **  Function: optionsMenu
 **  Main Config menu entry point
 **********************************************************************/
-void ConfigMenu::optionsMenu() {
-    returnToMenu = false;
-    while (true) {
-        // Check if we need to exit to Main Menu (e.g., DevMode disabled)
-        if (returnToMenu) {
-            returnToMenu = false; // Reset flag
-            return;
-        }
+void ConfigMenu::optionsMenu() { ui::runToolMenu(tree()); }
 
-        std::vector<Option> localOptions = {
-            {"Display & UI",  [this]() { displayUIMenu(); }},
-            {"LED Config",    [this]() { ledMenu(); }      },
-            {"Audio Config",  [this]() { audioMenu(); }    },
-            {"System Config", [this]() { systemMenu(); }   },
-            {"Power",         [this]() { powerMenu(); }    },
-            {"Interface Web", loopOptionsWebUi             },
-            {"Stockage USB",  []() { MassStorage(); }      },
-            {"Redétecter le cap", []() { redetectCap(); }},
-        };
+ui::ToolTree ConfigMenu::tree() {
+    std::vector<ui::ToolAction> apropos{{"À propos", showDeviceInfo}};
+    if (bruceConfig.devMode) apropos.push_back({"Mode dev", [this]() { devMenu(); }});
 
-        if (bruceConfig.devMode) {
-            localOptions.push_back({"Dev Mode", [this]() { devMenu(); }});
-        }
-
-        localOptions.push_back({"About", showDeviceInfo});
-        localOptions.push_back({"Main Menu", []() {}});
-
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Config");
-
-        // Exit to Main Menu only if user pressed Back
-        if (selected == -1 || selected == localOptions.size() - 1) { return; }
-        // Otherwise rebuild Config menu after submenu returns
-    }
+    return {
+        ui::ToolId::Settings,
+        {
+         {"Affichage", {{"Affichage & interface", [this]() { displayUIMenu(); }}}},
+         {"Ocho", {{"Régler l'heure", []() { setClock(); }}}},
+         {"Système",
+             {{"LED", [this]() { ledMenu(); }},
+              {"Audio", [this]() { audioMenu(); }},
+              {"Système", [this]() { systemMenu(); }},
+              {"Alimentation", [this]() { powerMenu(); }}}},
+         {"Transfert", {{"Interface Web", loopOptionsWebUi}, {"Stockage USB", []() { MassStorage(); }}}},
+         {"Cap", {{"Redétecter le cap", []() { redetectCap(); }}}},
+         {"À propos", apropos},
+         }
+    };
 }
 
 /*********************************************************************
@@ -70,15 +58,15 @@ void ConfigMenu::optionsMenu() {
 void ConfigMenu::displayUIMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {"Brightness",  [this]() { setBrightnessMenu(); }               },
-            {"Dim Time",    [this]() { setDimmerTimeMenu(); }               },
+            {"Luminosité",  [this]() { setBrightnessMenu(); }               },
+            {"Mise en veille", [this]() { setDimmerTimeMenu(); }            },
             {"Orientation", [this]() { lambdaHelper(gsetRotation, true)(); }},
-            {"UI Color",    [this]() { setUIColor(); }                      },
-            {"UI Theme",    [this]() { setTheme(); }                        },
+            {"Couleur",     [this]() { setUIColor(); }                      },
+            {"Thème",       [this]() { setTheme(); }                        },
             {"Back",        []() {}                                         },
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Display & UI");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Affichage & interface");
 
         // Exit only if user pressed Back or ESC
         if (selected == -1 || selected == localOptions.size() - 1) { return; }
@@ -93,22 +81,22 @@ void ConfigMenu::displayUIMenu() {
 void ConfigMenu::ledMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {"LED Color",
+            {"Couleur LED",
              [this]() {
                  beginLed();
                  setLedColorConfig();
              }                                                                            },
-            {"LED Effect",
+            {"Effet LED",
              [this]() {
                  beginLed();
                  setLedEffectConfig();
              }                                                                            },
-            {"LED Brightness",
+            {"Luminosité LED",
              [this]() {
                  beginLed();
                  setLedBrightnessConfig();
              }                                                                            },
-            {String("LED Blink: ") + (bruceConfig.ledBlinkEnabled ? "ON" : "OFF"),
+            {String("Clignotement LED : ") + (bruceConfig.ledBlinkEnabled ? "oui" : "non"),
              [this]() {
                  // Toggle LED blink setting
                  bruceConfig.ledBlinkEnabled = !bruceConfig.ledBlinkEnabled;
@@ -117,7 +105,7 @@ void ConfigMenu::ledMenu() {
             {"Back",                                                               []() {}},
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "LED Config");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Config LED");
 
         // Exit only if user pressed Back or ESC
         if (selected == -1 || selected == localOptions.size() - 1) { return; }
@@ -131,17 +119,17 @@ void ConfigMenu::ledMenu() {
 void ConfigMenu::audioMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {String("Sound: ") + (bruceConfig.soundEnabled ? "ON" : "OFF"),
+            {String("Son : ") + (bruceConfig.soundEnabled ? "oui" : "non"),
                                                                 [this]() {
                  // Toggle sound setting
                  bruceConfig.soundEnabled = !bruceConfig.soundEnabled;
                  bruceConfig.saveFile();
              }                                                                            },
-            {"Sound Volume",                                                [this]() { setSoundVolume(); }},
+            {"Volume",                                                      [this]() { setSoundVolume(); }},
             {"Back",                                                        []() {}                       },
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Audio Config");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Config audio");
 
         // Exit only if user pressed Back or ESC
         if (selected == -1 || selected == localOptions.size() - 1) { return; }
@@ -156,27 +144,27 @@ void ConfigMenu::audioMenu() {
 void ConfigMenu::systemMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {String("InstaBoot: ") + (bruceConfig.instantBoot ? "ON" : "OFF"),
+            {String("Démarrage rapide : ") + (bruceConfig.instantBoot ? "oui" : "non"),
              [this]() {
                  // Toggle InstaBoot setting
                  bruceConfig.instantBoot = !bruceConfig.instantBoot;
                  bruceConfig.saveFile();
              }                                                                                                           },
-            {String("WiFi Startup: ") + (bruceConfig.wifiAtStartup ? "ON" : "OFF"),
+            {String("WiFi au démarrage : ") + (bruceConfig.wifiAtStartup ? "oui" : "non"),
              [this]() {
                  // Toggle WiFi at startup setting
                  bruceConfig.wifiAtStartup = !bruceConfig.wifiAtStartup;
                  bruceConfig.saveFile();
              }                                                                                                           },
-            {"Startup App",                                                         [this]() { setStartupApp(); }        },
-            {"Hide/Show Apps",                                                      [this]() { mainMenu.hideAppsMenu(); }},
+            {"App au démarrage",                                                    [this]() { setStartupApp(); }        },
+            {"Afficher/masquer apps",                                               [this]() { mainMenu.hideAppsMenu(); }},
             {"Clock",                                                               [this]() { setClock(); }             },
-            {String("Keyboard Language: ") + bruceConfig.keyboardLang,              [this]() { setKeyboardLanguage(); }  },
-            {"Advanced",                                                            [this]() { advancedMenu(); }         },
+            {String("Langue du clavier : ") + bruceConfig.keyboardLang,             [this]() { setKeyboardLanguage(); }  },
+            {"Avancé",                                                              [this]() { advancedMenu(); }         },
             {"Back",                                                                []() {}                              },
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "System Config");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Config système");
 
         // Exit only if user pressed Back or ESC
         if (selected == -1 || selected == localOptions.size() - 1) { return; }
@@ -191,24 +179,24 @@ void ConfigMenu::systemMenu() {
 void ConfigMenu::advancedMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {"Set Device pins", [this]() { pinsMenu(); }           },
-            {"Toggle BLE API",  [this]() { enableBLEAPI(); }       },
-            {"BadUSB/BLE",      [this]() { setBadUSBBLEMenu(); }   },
+            {"Broches appareil", [this]() { pinsMenu(); }          },
+            {"Basculer API BLE", [this]() { enableBLEAPI(); }      },
+            {"BadUSB / BLE",     [this]() { setBadUSBBLEMenu(); }  },
             {"BLE name",
              [this]() {
                  String name = keyboard(bruceConfigPins.bleName, 30, "BLE device name");
                  if (name.length() > 0 && name != "\x1B") bruceConfigPins.setBleName(name);
              }                                                     },
-            {"Network Creds",   [this]() { setNetworkCredsMenu(); }},
-            {"Factory Reset",
+            {"Identifiants réseau", [this]() { setNetworkCredsMenu(); }},
+            {"Réinit. usine",
              []() {
                  // Confirmation dialog for destructive action
                  drawMainBorder(true);
                  int8_t choice = displayMessage(
-                     "Are you sure you want\nto Factory Reset?\nAll data will be lost!",
-                     "No",
+                     "Confirmer la réinitialisation\nusine ?\nToutes les données seront perdues !",
+                     "Non",
                      nullptr,
-                     "Yes",
+                     "Oui",
                      TFT_RED
                  );
 
@@ -222,7 +210,7 @@ void ConfigMenu::advancedMenu() {
             {"Back",            []() {}                            },
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Advanced");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Avancé");
 
         // Exit to System Config menu
         if (selected == -1 || selected == localOptions.size() - 1) { return; }
@@ -236,21 +224,21 @@ void ConfigMenu::advancedMenu() {
 void ConfigMenu::powerMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {"Deep Sleep", goToDeepSleep          },
-            {"Sleep",      setSleepMode           },
-            {"Restart",    []() { ESP.restart(); }},
-            {"Power Off",
+            {"Veille profonde", goToDeepSleep     },
+            {"Veille",      setSleepMode          },
+            {"Redémarrer",  []() { ESP.restart(); }},
+            {"Éteindre",
              []() {
                  // Confirmation dialog for power off
                  drawMainBorder(true);
-                 int8_t choice = displayMessage("Power Off Device?", "No", nullptr, "Yes", TFT_RED);
+                 int8_t choice = displayMessage("Éteindre l'appareil ?", "Non", nullptr, "Oui", TFT_RED);
 
                  if (choice == 1) { powerOff(); }
              }                                    },
             {"Back",       []() {}                },
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Power Menu");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Alimentation");
 
         // Exit to Config menu
         if (selected == -1 || selected == localOptions.size() - 1) { return; }
@@ -265,13 +253,13 @@ void ConfigMenu::powerMenu() {
 void ConfigMenu::devMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {"Serial use USB",  [this]() { switchToUSBSerial(); }          },
-            {"Serial use UART", [this]() { switchToUARTSerial(); }         },
-            {"Disable DevMode", [this]() { bruceConfig.setDevMode(false); }},
+            {"Série via USB",  [this]() { switchToUSBSerial(); }          },
+            {"Série via UART", [this]() { switchToUARTSerial(); }         },
+            {"Désactiver mode dev", [this]() { bruceConfig.setDevMode(false); }},
             {"Back",            []() {}                                    },
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Dev Mode");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Mode dev");
 
         // Check if "Disable DevMode" was pressed (second-to-last option)
         if (selected == localOptions.size() - 2) {
@@ -291,27 +279,22 @@ void ConfigMenu::devMenu() {
 **********************************************************************/
 void ConfigMenu::pinsMenu() {
     while (true) {
+        // The CC1101/NRF24/LoRa/GPS buses come from hw::detectAndApplyCap() at every boot, so editing
+        // them by hand has no effect — they are not exposed here. W5500 is gone with Ethernet.
         std::vector<Option> localOptions = {
-            {"I2C Finder",     [this]() { find_i2c_addresses(); }                       },
-            {"CC1101 Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.CC1101_bus); } },
-            {"NRF24  Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.NRF24_bus); }  },
-            {"LoRa Pins",      [this]() { setSPIPinsMenu(bruceConfigPins.LoRa_bus); }   },
-            {"W5500 Pins",     [this]() { setSPIPinsMenu(bruceConfigPins.W5500_bus); }  },
-            {"SDCard Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },
-            {"I2C Pins",       [this]() { setI2CPinsMenu(bruceConfigPins.i2c_bus); }    },
-            {"UART Pins",      [this]() { setUARTPinsMenu(bruceConfigPins.uart_bus); }  },
-            {"GPS Pins",       [this]() { setUARTPinsMenu(bruceConfigPins.gps_bus); }   },
-            {"BadUSB Pins",    [this]() { setUARTPinsMenu(bruceConfigPins.badusb_bus); }},
-            {"Speaker Pins",   []() { setSpeakerPinsMenu(bruceConfigPins.speaker_bus); }},
+            {"Scan I2C",       [this]() { find_i2c_addresses(); }                       },
+            {"Broches SD",     [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },
+            {"Broches I2C",    [this]() { setI2CPinsMenu(bruceConfigPins.i2c_bus); }    },
+            {"Broches UART",   [this]() { setUARTPinsMenu(bruceConfigPins.uart_bus); }  },
+            {"Broches BadUSB", [this]() { setUARTPinsMenu(bruceConfigPins.badusb_bus); }},
+            {"Broches HP",     []() { setSpeakerPinsMenu(bruceConfigPins.speaker_bus); }},
 #if defined(HAS_MICROPHONE)
-            {"Mic Pins",       []() { setMicPinsMenu(bruceConfigPins.mic_bus); }        },
+            {"Broches micro",  []() { setMicPinsMenu(bruceConfigPins.mic_bus); }        },
 #endif
-            //{"Serial use USB",  [this]() { switchToUSBSerial(); }                       },
-            //{"Serial use UART", [this]() { switchToUARTSerial(); }                      },
             {"Back",           []() {}                                                  },
         };
 
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Pins Setup");
+        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Broches");
 
         // Exit to Config menu on Back or ESC
         if (selected == -1 || selected == localOptions.size() - 1) { return; }

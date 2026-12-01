@@ -182,7 +182,7 @@ void sendParsedCodeBatch(const IrCode *const *codes, uint8_t count, IRsend &irse
 
         if (check(SelPress)) {
             while (check(SelPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
-            displayTextLine("Paused");
+            displayTextLine("En pause");
             while (!check(SelPress)) {
                 if (check(EscPress)) { returnToMenu = true; return; }
                 vTaskDelay(10 / portTICK_PERIOD_MS);
@@ -223,7 +223,7 @@ void sendRawCodeBatch(const RawIrCode *const *codes, uint8_t count, IRsend &irse
 
         if (check(SelPress)) {
             while (check(SelPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
-            displayTextLine("Paused");
+            displayTextLine("En pause");
             while (!check(SelPress)) {
                 if (check(EscPress)) { returnToMenu = true; return; }
                 vTaskDelay(10 / portTICK_PERIOD_MS);
@@ -265,22 +265,22 @@ void StartTvBGone() {
 
         // Send region-specific codes
         if (region == NA) {
-            displayTextLine("Sending NA codes...");
+            displayTextLine("Envoi des codes NA…");
             sendParsedCodeBatch(NApowerCodes, num_NAcodes, irsend);
         } else {
-            displayTextLine("Sending EU codes...");
+            displayTextLine("Envoi des codes EU…");
             sendParsedCodeBatch(EUpowerCodes, num_EUcodes, irsend);
         }
 
         // Send universal parsed codes if user didn't stop
         if (!returnToMenu) {
-            displayTextLine("Sending universal parsed codes...");
+            displayTextLine("Envoi des codes universels analysés…");
             sendParsedCodeBatch(UniversalParsedCodes, num_UniversalParsedCodes, irsend);
         }
 
         // Send universal raw codes if user didn't stop
         if (!returnToMenu) {
-            displayTextLine("Sending universal raw codes...");
+            displayTextLine("Envoi des codes universels RAW…");
             sendRawCodeBatch(UniversalRawCodes, num_UniversalRawCodes, irsend);
         }
 
@@ -288,7 +288,7 @@ void StartTvBGone() {
         progressHandler(1, 1);
 
         if (!returnToMenu) {
-            displayTextLine("All codes sent!");
+            displayTextLine("Tous les codes envoyés !");
             delay_ten_us(MAX_WAIT_TIME);
             delay_ten_us(MAX_WAIT_TIME);
         } else {

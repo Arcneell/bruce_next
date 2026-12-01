@@ -155,7 +155,7 @@ void drawMenuItem(
         case ITEM_DELAY: {
             // Label on left
             tft.setCursor(layout.margin + 2, contentY);
-            tft.print("Delay:");
+            tft.print("Délai :");
 
             // Value on right with unit
             char delayStr[16];
@@ -174,7 +174,7 @@ void drawMenuItem(
         case ITEM_BUTTON: {
             // Label on left
             tft.setCursor(layout.margin + 2, contentY);
-            tft.print("Button:");
+            tft.print("Bouton :");
 
             // Button name on right
             const char *btnName = BUTTON_NAMES[config.button_type];
@@ -189,7 +189,7 @@ void drawMenuItem(
         case ITEM_CLICKS: {
             // Label on left
             tft.setCursor(layout.margin + 2, contentY);
-            tft.print("Clicks:");
+            tft.print("Clics :");
 
             // Display value based on mode
             if (custom_mode) {
@@ -253,14 +253,14 @@ void drawConfigScreen(const LayoutConfig &layout) {
     tft.setTextColor(bruceConfig.bgColor, bruceConfig.priColor);
     tft.setTextSize(layout.text_size_large);
     tft.setCursor(layout.margin, (layout.header_height - (layout.text_size_large * 8)) / 2);
-    tft.println("AUTO CLICKER v1.1");
+    tft.println("AUTO-CLIQUEUR v1.1");
 
     // Footer with control hints (only on larger screens)
     if (tftHeight > 200) {
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
         tft.setTextSize(layout.text_size_small);
         tft.setCursor(layout.margin, tftHeight - 15);
-        tft.print("NAV: ^v | EDIT: Sel | START: Sel");
+        tft.print("NAV : ^v | MODIF : OK | DÉMARRER : OK");
     }
 }
 
@@ -291,7 +291,7 @@ void drawClickingScreen(const LayoutConfig &layout, const char *buttonName) {
 
     // Line 1: Delay and button type
     tft.setCursor(layout.margin, infoY);
-    tft.print("Delay: ");
+    tft.print("Délai : ");
     tft.print(config.delay_ms);
     tft.print("ms | Btn: ");
     tft.print(buttonName);
@@ -299,14 +299,14 @@ void drawClickingScreen(const LayoutConfig &layout, const char *buttonName) {
     // Line 2: Target (if finite)
     if (config.max_clicks > 0) {
         tft.setCursor(layout.margin, infoY + 12);
-        tft.print("Target: ");
+        tft.print("Cible : ");
         tft.print(config.max_clicks);
-        tft.print(" clicks");
+        tft.print(" clics");
     }
 
     // Line 3: Stop instructions
     tft.setCursor(layout.margin, infoY + ((config.max_clicks > 0) ? 24 : 12));
-    tft.print("Press SEL to stop");
+    tft.print("OK pour arrêter");
 }
 
 /**
@@ -392,7 +392,7 @@ void drawSummaryScreen(
 
     // Total clicks with target (if applicable)
     tft.setCursor(layout.margin, infoY);
-    tft.print("Clicks: ");
+    tft.print("Clics : ");
     tft.print(totalClicks);
     if (max_clicks > 0) {
         tft.print(" / ");
@@ -401,12 +401,12 @@ void drawSummaryScreen(
 
     // Button used
     tft.setCursor(layout.margin, infoY + 15);
-    tft.print("Button: ");
+    tft.print("Bouton : ");
     tft.print(buttonName);
 
     // Delay configuration
     tft.setCursor(layout.margin, infoY + 30);
-    tft.print("Delay: ");
+    tft.print("Délai : ");
     tft.print(delay_ms);
     tft.print("ms");
 }
@@ -834,7 +834,7 @@ void clicker_setup() {
     int promptY = tftHeight - 20;
     tft.fillRect(0, promptY - 5, tftWidth, 25, bruceConfig.bgColor);
     tft.setCursor(layout.margin, promptY);
-    tft.print("OK: Restart | ESC: Exit");
+    tft.print("OK : relancer | Esc : quitter");
 
     // Wait for user decision
     bool userChoice = false;
@@ -891,11 +891,11 @@ void bleClickerSetup() {
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setTextSize(FM);
     tft.setCursor(BORDER_PAD_X, tftHeight / 2 - LH * FM / 2);
-    tft.print("BLE Mode");
+    tft.print("Mode BLE");
 
     tft.setTextSize(FP);
     tft.setCursor(BORDER_PAD_X, tftHeight / 2 + LH * FM + 4);
-    tft.print("Not yet implemented");
+    tft.print("Pas encore disponible");
 
     delay(2000);
     // Serial.println("[CLICKER] BLE mode requested but not implemented");

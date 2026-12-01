@@ -308,7 +308,7 @@ PRINT:
 
 void rf_CC1101_rssi() {
     if (bruceConfigPins.rfModule != CC1101_SPI_MODULE) {
-        displayError("only for CC1101 module", true);
+        displayError("réservé au module CC1101", true);
         return;
     }
     // Left gutter wide enough for the "-95" scale labels, band derived from the
@@ -334,7 +334,7 @@ void rf_CC1101_rssi() {
             // Fixed frequency sees a dot running grafic, showing RSSI over time
             if (bruceConfigPins.rfFxdFreq) {
                 if (!initRfModule("rx", bruceConfigPins.rfFreq))
-                    displayError("Error setting frequency", true);
+                    displayError("Erreur de réglage de fréquence", true);
                 draw_rf_header("RF RSSI", String(bruceConfigPins.rfFreq, 2) + " MHz");
                 tft.fillRect(rf_plot_left(), top, rf_plot_width(), bot - top, bruceConfig.bgColor);
                 tft.drawFastVLine(axisX, top, bot - top, bruceConfig.priColor);
@@ -349,7 +349,7 @@ void rf_CC1101_rssi() {
             }
             // Range Scan Sees a bargraph simillar to NRF24 grafic, using RSSI across frequencies
             else {
-                if (!initRfModule("rx", bruceConfigPins.rfFreq)) displayError("Error starting module", true);
+                if (!initRfModule("rx", bruceConfigPins.rfFreq)) displayError("Erreur de démarrage du module", true);
                 // the band edges are drawn on the bottom row, so keep it empty here
                 draw_rf_header(
                     String("RF RSSI ") + subghz_frequency_ranges[bruceConfigPins.rfScanRange], ""

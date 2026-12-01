@@ -14,6 +14,12 @@
 #include <globals.h>
 #include <sstream>
 
+#include "ui/canvas.h"
+#include "ui/fonts.h"
+#include "ui/mini_ocho.h"
+#include "ui/theme.h"
+#include "ui/widgets.h"
+
 #define RF_M5_SCAN_COOLDOWN_MS 500
 #define RF_M5_SCAN_DUPLICATE_MS 1500
 #define RF_M5_SCAN_RESYNC_MS 20
@@ -550,81 +556,58 @@ void rf_draw_capture_list(
     const bool rowsChanged = full || previous->labels != labels || previous->selected != selected;
     const bool footerChanged = full || previous->footer != footer;
     if (!statusChanged && !rowsChanged && !footerChanged) return;
-    if (full) drawMainBorderWithTitle(title);
 
-    int y = BORDER_PAD_Y + FM * LH + 4;
-    int lineH = FP * LH + 4;
-    int listBottom = tftHeight - BORDER_PAD_X - 2 * (FP * LH) - 4;
+    // Modern "liste longue" (spec §5.3) rendered through the Ocho frame: a hunting mini-Ocho, the
+    // capture rows with a sliding selection pill, scroll hints, and the footer as a hint capsule.
+    constexpr int kListTop = ui::kStatusBarH + 4;
+    constexpr int kRowH = 15;
+    const int listBottom = ui::kHintBarY - 2;
 
-    tft.setTextSize(FP);
-    tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
-
-    if (statusChanged) {
-    if (!full) tft.fillRect(BORDER_PAD_X, y, tftWidth - 2 * BORDER_PAD_X, lineH, bruceConfig.bgColor);
-    tft.drawString(status, BORDER_PAD_X, y, SMOOTH_FONT);
-
-    String counter = String((int)labels.size()) + "/" + String(capacity);
-    tft.drawString(counter, tftWidth - BORDER_PAD_X - (int)counter.length() * FP * LW, y, SMOOTH_FONT);
-    }
-    y += lineH + 2;
-
-    if (rowsChanged) {
-    if (!full && previous->labels.size() > labels.size())
-        tft.fillRect(BORDER_PAD_X, y - 1, tftWidth - 2 * BORDER_PAD_X, listBottom - y + lineH, bruceConfig.bgColor);
-    if (labels.empty()) {
-        tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-        tft.drawString("Waiting for a signal...", BORDER_PAD_X, y, SMOOTH_FONT);
-    } else {
-        int visibleItems = (listBottom - y) / lineH;
-        if (visibleItems < 1) visibleItems = 1;
-
-        // Keep the highlighted entry inside the visible window.
+    int visible = (listBottom - (kListTop + kRowH)) / kRowH; // first row holds the status line
+    if (visible < 1) visible = 1;
+    if (!labels.empty()) {
         if (selected < scrollOffset) scrollOffset = selected;
-        if (selected >= scrollOffset + visibleItems) scrollOffset = selected - visibleItems + 1;
-        if (scrollOffset > (int)labels.size() - visibleItems)
-            scrollOffset = (int)labels.size() - visibleItems;
+        if (selected >= scrollOffset + visible) scrollOffset = selected - visible + 1;
+        if (scrollOffset > (int)labels.size() - visible) scrollOffset = (int)labels.size() - visible;
         if (scrollOffset < 0) scrollOffset = 0;
+    }
 
-        int rowW = tftWidth - 2 * BORDER_PAD_X;
-        int maxChars = max(8, (rowW - 6) / (FP * LW));
+    const int scrollCopy = scrollOffset;
+    ui::Frame::get().render([&](ui::Canvas &c) {
+        using namespace ui;
+        drawBackground(c, col::kNightInner, col::kNightOuter);
+        drawToolHeader(c, ToolId::SubGhz, title.c_str());
 
-        for (int i = 0; i < visibleItems && (scrollOffset + i) < (int)labels.size(); i++) {
-            int itemIdx = scrollOffset + i;
-            bool isSelected = (itemIdx == selected);
-            uint16_t fg = isSelected ? bruceConfig.bgColor : bruceConfig.priColor;
-            uint16_t bg = isSelected ? bruceConfig.priColor : bruceConfig.bgColor;
+        auto widthS = [](const std::string &s) { return textWidth(Font::S, s); };
+        const uint16_t color = tool(ToolId::SubGhz).color;
 
-            tft.fillRect(BORDER_PAD_X, y - 1, rowW, lineH, bg);
-            tft.setTextColor(fg, bg);
+        // Status line: mode/freq on the left, count on the right.
+        const std::string counter = std::to_string((int)labels.size()) + "/" + std::to_string((int)capacity);
+        drawText(c, Font::S, 8, kListTop + 11, ocho::ellipsize(status.c_str(), 150, widthS), col::kTextDim);
+        drawText(c, Font::S, kScreenW - 8 - widthS(counter), kListTop + 11, counter, color);
 
-            String label = labels[itemIdx];
-            if ((int)label.length() > maxChars) label = label.substring(0, maxChars - 1) + ".";
-            tft.drawString(label, BORDER_PAD_X + 3, y, SMOOTH_FONT);
-            y += lineH;
+        int y = kListTop + kRowH;
+        if (labels.empty()) {
+            drawText(c, Font::S, 8, y + 11, "En attente d'un signal…", col::kTextDim);
+        } else {
+            for (int i = 0; i < visible && (scrollCopy + i) < (int)labels.size(); i++) {
+                const int idx = scrollCopy + i;
+                const bool sel = idx == selected;
+                if (sel) fillRoundRectEx(c, 6, y, kScreenW - 12 - 8, kRowH - 1, Radii{4, 4, 4, 4}, color, color, 0x33);
+                const std::string label = ocho::ellipsize(labels[idx].c_str(), kScreenW - 28, widthS);
+                drawText(c, Font::S, 11, y + 11, label, sel ? col::kText : col::kTextDim);
+                y += kRowH;
+            }
+            if (scrollCopy > 0) drawText(c, Font::S, kScreenW - 12, kListTop + kRowH + 2, "▲", color);
+            if (scrollCopy + visible < (int)labels.size())
+                drawText(c, Font::S, kScreenW - 12, listBottom - 12, "▼", color);
         }
 
-        // Scroll hints when the list does not fit on screen
-        if ((int)labels.size() > visibleItems) {
-            tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            if (scrollOffset > 0) tft.drawString("^", tftWidth - BORDER_PAD_X - 6, listBottom, SMOOTH_FONT);
-            if (scrollOffset + visibleItems < (int)labels.size())
-                tft.drawString("v", tftWidth - BORDER_PAD_X - 6, listBottom + FP * LH, SMOOTH_FONT);
-        }
-    }
+        drawMiniOcho(c, kScreenW - 6 - kMiniOchoSize, kStatusBarH + 2, !labels.empty(), ocho::Radio::SubGhz, millis());
+        drawHintBar(c, {{"OK", footer.c_str(), color}, {"Esc", "retour", color}});
+    });
+    ui::Frame::get().releaseBuffers();
 
-    }
-    if (footerChanged) {
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    tft.setTextSize(FP);
-    if (!full) tft.fillRect(BORDER_PAD_X, tftHeight - BORDER_PAD_X - FP * LH,
-                           tftWidth - 2 * BORDER_PAD_X, FP * LH, bruceConfig.bgColor);
-    tft.drawCentreString(
-        footer,
-        tftWidth / 2,
-        tftHeight - BORDER_PAD_X - FP * LH,
-        SMOOTH_FONT
-    );
-    }
     if (previous) {
         previous->valid = true;
         previous->title = title; previous->status = status; previous->footer = footer;
@@ -637,13 +620,13 @@ void RFScan::draw_capture_list() {
     listDirty = false;
     std::vector<String> labels;
     for (size_t i = 0; i < captures.size(); ++i) labels.push_back(capture_label(i));
-    String modeLabel = !ReadRAW ? "Decode" : (codesOnly ? "RAW+CRC" : "RAW");
+    String modeLabel = !ReadRAW ? "Décodage" : (codesOnly ? "RAW+CRC" : "RAW");
     String freqLabel = bruceConfigPins.rfFxdFreq
                            ? String(bruceConfigPins.rfFreq) + "MHz"
                            : String(subghz_frequency_ranges[bruceConfigPins.rfScanRange]);
     rf_draw_capture_list(
         title, freqLabel + " " + modeLabel + (autoSave ? " A" : ""),
-        captures.empty() ? "[SEL] Scan options" : "[SEL] Signal menu",
+        captures.empty() ? "options" : "menu du signal",
         labels, selected, scrollOffset, _MAX_CAPTURED
     );
 }
@@ -659,20 +642,20 @@ void RFScan::open_signal_menu(int index) {
     RFMenuOption action = NO_ACTION;
 
     options = {};
-    options.emplace_back("Signal Info", [&]() { action = SIGNAL_INFO; });
+    options.emplace_back("Infos signal", [&]() { action = SIGNAL_INFO; });
     if (code.decodedFile.isEmpty() || code.encoderAvailable)
-        options.emplace_back("Replay", [&]() { action = REPLAY; });
+        options.emplace_back("Rejouer", [&]() { action = REPLAY; });
     if (code.data != "" && code.protocol != "RAW")
-        options.emplace_back("Replay as RAW", [&]() { action = REPLAY_RAW; });
-    options.emplace_back("Save Signal", [&]() { action = SAVE; });
+        options.emplace_back("Rejouer en RAW", [&]() { action = REPLAY_RAW; });
+    options.emplace_back("Sauver le signal", [&]() { action = SAVE; });
     if (code.data != "" && code.protocol != "RAW")
-        options.emplace_back("Save as RAW", [&]() { action = SAVE_RAW; });
-    options.emplace_back("Delete", [&]() { action = DELETE_SIGNAL; });
-    options.emplace_back("Scan Options", [&]() { action = SCAN_OPTIONS; });
-    options.emplace_back("Close Menu", [&]() { action = CLOSE_MENU; });
+        options.emplace_back("Sauver en RAW", [&]() { action = SAVE_RAW; });
+    options.emplace_back("Supprimer", [&]() { action = DELETE_SIGNAL; });
+    options.emplace_back("Options de scan", [&]() { action = SCAN_OPTIONS; });
+    options.emplace_back("Fermer", [&]() { action = CLOSE_MENU; });
 
     draw_capture_list();
-    loopOptions(options, MENU_TYPE_REGULAR, "RF signal", 0, false, false, 0, true, true);
+    loopOptions(options, MENU_TYPE_REGULAR, "Signal", 0, false, false, 0, true, true);
     rf_clear_nav_state();
     returnToMenu = false;
 
@@ -689,49 +672,49 @@ void RFScan::open_scan_options() {
         options = {};
 
         if (bruceConfigPins.rfModule == CC1101_SPI_MODULE)
-            options.emplace_back("Range", [&]() { action = RANGE; });
+            options.emplace_back("Plage", [&]() { action = RANGE; });
         if (bruceConfigPins.rfModule == CC1101_SPI_MODULE && !bruceConfigPins.rfFxdFreq)
-            options.emplace_back("Threshold", [&]() { action = THRESHOLD; });
+            options.emplace_back("Seuil", [&]() { action = THRESHOLD; });
 
         if (ReadRAW) options.emplace_back("Mode = RAW", [&]() {
             ReadRAW = false;
             reopen = true;
         });
         else
-            options.emplace_back("Mode = Decode", [&]() {
+            options.emplace_back("Mode = Décodage", [&]() {
                 ReadRAW = true;
                 reopen = true;
             });
 
-        if (ReadRAW && codesOnly) options.emplace_back("Filter = Code", [&]() {
+        if (ReadRAW && codesOnly) options.emplace_back("Filtre = Code", [&]() {
             codesOnly = false;
             reopen = true;
         });
         else if (ReadRAW)
-            options.emplace_back("Filter = All", [&]() {
+            options.emplace_back("Filtre = Tout", [&]() {
                 codesOnly = true;
                 reopen = true;
             });
 
-        if (autoSave) options.emplace_back("Save = Auto", [&]() {
+        if (autoSave) options.emplace_back("Sauvegarde = Auto", [&]() {
             autoSave = false;
             reopen = true;
         });
         else
-            options.emplace_back("Save = Manual", [&]() {
+            options.emplace_back("Sauvegarde = Manuelle", [&]() {
                 autoSave = true;
                 reopen = true;
             });
 
-        if (!captures.empty()) options.emplace_back("Clear List", [&]() { action = RESET; });
+        if (!captures.empty()) options.emplace_back("Vider la liste", [&]() { action = RESET; });
 
-        options.emplace_back("Close Menu", [&]() { action = CLOSE_MENU; });
+        options.emplace_back("Fermer", [&]() { action = CLOSE_MENU; });
         options.emplace_back("Main Menu", [&]() { action = MAIN_MENU; });
 
         rf_clear_nav_state();
         returnToMenu = false;
         draw_capture_list();
-        loopOptions(options, MENU_TYPE_REGULAR, "RF scan options", 0, false, false, 0, true, true);
+        loopOptions(options, MENU_TYPE_REGULAR, "Options de scan", 0, false, false, 0, true, true);
         rf_clear_nav_state();
         returnToMenu = false;
     }
@@ -798,12 +781,12 @@ void RFScan::show_signal_info(int index) {
     display_signal_data(captures[index].code);
 
     tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
-    padprintln("Freq: " + String(captures[index].freq) + " MHz");
-    padprintln(captures[index].saved ? "Saved: yes" : "Saved: no");
+    padprintln("Fréq : " + String(captures[index].freq) + " MHz");
+    padprintln(captures[index].saved ? "Sauvé : oui" : "Sauvé : non");
 
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.drawCentreString(
-        "Press any key", tftWidth / 2, tftHeight - BORDER_PAD_X - FP * LH, SMOOTH_FONT
+        "Appuyez sur une touche", tftWidth / 2, tftHeight - BORDER_PAD_X - FP * LH, SMOOTH_FONT
     );
 
     rf_wait_any_key();
@@ -816,7 +799,7 @@ void RFScan::replay_signal(int index, bool asRaw) {
     RfCodes &code = captures[index].code;
     String actualProtocol = code.protocol;
     if (asRaw) { code.protocol = "RAW"; }
-    displayTextLine("Sending..");
+    displayTextLine("Envoi…");
     sendRfCommand(code);
     addToRecentCodes(code);
     code.protocol = actualProtocol;
@@ -901,8 +884,8 @@ bruceConfigPins.setRfScanRange(2); }}, {subghz_frequency_ranges[3],             
         bruceConfigPins.setRfScanRange(bruceConfigPins.rfScanRange, 1);
     }
 
-    if (bruceConfigPins.rfFxdFreq) displayTextLine("Scan freq set to " + String(bruceConfigPins.rfFreq));
-    else displayTextLine("Range set to " + String(subghz_frequency_ranges[bruceConfigPins.rfScanRange]));
+    if (bruceConfigPins.rfFxdFreq) displayTextLine("Fréquence de scan : " + String(bruceConfigPins.rfFreq));
+    else displayTextLine("Plage réglée sur " + String(subghz_frequency_ranges[bruceConfigPins.rfScanRange]));
 }
 */
 // Routes one info line to the right sink: Serial when running headless (CLI),
@@ -925,22 +908,22 @@ void display_info(
 
     if (!headless) tft.setTextColor(getColorVariation(bruceConfig.priColor), bruceConfig.bgColor);
 
-    if (!ReadRAW) rf_info_line(headless, "Recording: Only decoded codes.");
-    else if (codesOnly) rf_info_line(headless, "Recording: RAW with CRC or decoded codes.");
-    else rf_info_line(headless, "Recording: Any RAW signal.");
+    if (!ReadRAW) rf_info_line(headless, "Capture : codes décodés seulement.");
+    else if (codesOnly) rf_info_line(headless, "Capture : RAW avec CRC ou codes décodés.");
+    else rf_info_line(headless, "Capture : tout signal RAW.");
 
-    if (autoSave) rf_info_line(headless, "Auto save: Enabled");
+    if (autoSave) rf_info_line(headless, "Sauvegarde auto : activée");
 
     if (bruceConfigPins.rfFxdFreq)
-        rf_info_line(headless, "Scanning: " + String(bruceConfigPins.rfFreq) + " MHz");
-    else rf_info_line(headless, "Scanning: " + String(subghz_frequency_ranges[bruceConfigPins.rfScanRange]));
+        rf_info_line(headless, "Scan : " + String(bruceConfigPins.rfFreq) + " MHz");
+    else rf_info_line(headless, "Scan : " + String(subghz_frequency_ranges[bruceConfigPins.rfScanRange]));
 
-    rf_info_line(headless, "Total signals found: " + String(signals));
+    rf_info_line(headless, "Signaux trouvés : " + String(signals));
 
     if (!headless) {
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
         padprintln("");
-        padprintln("Press [NEXT] for options.");
+        padprintln("[Suiv.] pour les options.");
     }
 }
 
@@ -959,26 +942,26 @@ void display_signal_data(RfCodes received, bool headless) {
 
     if (received.preset != "") {
         if (received.fix != 0) {
-            rf_info_line(headless, "Protocol: KeeLoq");
-        } else rf_info_line(headless, "Protocol: " + String(received.protocol) + "(" + received.preset + ")");
-    } else rf_info_line(headless, "Protocol: " + String(received.protocol));
+            rf_info_line(headless, "Protocole : KeeLoq");
+        } else rf_info_line(headless, "Protocole : " + String(received.protocol) + "(" + received.preset + ")");
+    } else rf_info_line(headless, "Protocole : " + String(received.protocol));
 
     if (received.key > 0) {
         decimalToHexString(received.key, hexString);
         if (received.protocol == "RAW") {
-            rf_info_line(headless, "Length: " + String(received.Bit) + " transitions");
-            rf_info_line(headless, "Record length: " + String(transitions) + " transitions");
+            rf_info_line(headless, "Longueur : " + String(received.Bit) + " transitions");
+            rf_info_line(headless, "Longueur captée : " + String(transitions) + " transitions");
         } else {
             if (received.fix == 0) {
-                rf_info_line(headless, "Length: " + String(received.Bit) + " bits");
+                rf_info_line(headless, "Longueur : " + String(received.Bit) + " bits");
                 const char *b = dec2binWzerofill(received.key, min(received.Bit, 40));
-                rf_info_line(headless, "Binary: " + String(b));
+                rf_info_line(headless, "Binaire : " + String(b));
             }
         }
     } else {
-        strlcpy(hexString, "No code identified", sizeof(hexString));
-        rf_info_line(headless, "Length: No code identified");
-        rf_info_line(headless, "Record length: " + String(transitions) + " transitions");
+        strlcpy(hexString, "Aucun code identifié", sizeof(hexString));
+        rf_info_line(headless, "Longueur : aucun code identifié");
+        rf_info_line(headless, "Longueur captée : " + String(transitions) + " transitions");
     }
 
     if (received.protocol == "RAW") rf_info_line(headless, "CRC: " + String(hexString));
@@ -1004,7 +987,7 @@ void display_signal_data(RfCodes received, bool headless) {
                 rf_info_line(headless, "Encrypted: " + String(hexString));
             }
         } else {
-            rf_info_line(headless, "Key: " + String(hexString));
+            rf_info_line(headless, "Clé : " + String(hexString));
         }
     }
 
@@ -1033,7 +1016,7 @@ bool rfSaveSignal(float frequency, RfCodes codes, bool raw, char *key, bool auto
     String filename = "";
 
     if (!getFsStorage(fs)) {
-        displayError("No space left on device", true);
+        displayError("Plus d'espace sur l'appareil", true);
         return false;
     }
 
@@ -1069,7 +1052,7 @@ bool rfSaveSignal(float frequency, RfCodes codes, bool raw, char *key, bool auto
         file.println(subfile_out);
         if (!autoSave) displaySuccess(file.path());
     } else {
-        displayError("Error saving file", true);
+        displayError("Erreur à l'enregistrement", true);
     }
 
     file.close();
@@ -1080,7 +1063,7 @@ String rf_scan(float start_freq, float stop_freq, int max_loops) {
     // derived from https://github.com/mcore1976/cc1101-tool/blob/main/cc1101-tool-esp32.ino#L480
 
     if (bruceConfigPins.rfModule != CC1101_SPI_MODULE) {
-        displayError("rf scanning is available with CC1101 only", true);
+        displayError("Le scan RF nécessite le CC1101", true);
         return ""; // only CC1101 is supported for this
     }
     if (!initRfModule("rx", start_freq)) return "";
@@ -1165,7 +1148,7 @@ String rfReceiveSignal(
         drawMainBorder();
         tft.setCursor(BORDER_PAD_X, BORDER_PAD_Y);
         tft.setTextSize(FP);
-        tft.println("Waiting for a " + String(frequency) + " MHz " + "signal.");
+        tft.println("En attente d'un signal " + String(frequency) + " MHz.");
     }
 
     // Reject unsupported requests before touching the radio; never claim an FSK

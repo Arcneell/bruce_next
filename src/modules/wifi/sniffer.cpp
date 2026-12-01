@@ -1130,7 +1130,7 @@ static void sendDeauthNow() {
     if (deauth_sent) {
         tft.setTextSize(FP);
         tft.setTextDatum(0);
-        tft.drawString("Deauth sent.", DEAUTH_MSG_X, DEAUTH_MSG_Y);
+        tft.drawString("Deauth envoyé.", DEAUTH_MSG_X, DEAUTH_MSG_Y);
         deauth_displayed = true;
         deauth_display_ts = millis();
     }
@@ -1148,7 +1148,7 @@ void sniffer_setup() {
     bool deauth = false;
     unsigned long lastLittleFsCheck = 0;
     start_time = millis();
-    drawMainBorderWithTitle("pcap sniffer");
+    drawMainBorderWithTitle("sniffer pcap");
     lastRedraw = millis();
     // closeSdCard();
 
@@ -1164,7 +1164,7 @@ void sniffer_setup() {
     rawFileIndex = 0;
     deauthFileIndex = 0;
     if (!sniffer_prepare_storage(Fs, !isLittleFS)) {
-        displayError("Sniffer queue error", true);
+        displayError("Erreur de file du sniffer", true);
         return;
     }
 
@@ -1174,7 +1174,7 @@ void sniffer_setup() {
     tft.setTextSize(FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setCursor(10, BORDER_PAD_Y + FM * LH);
-    tft.println("Sniffing Started");
+    tft.println("Sniffer démarré");
 
     sniffer_reset_handshake_cache(); // Need to clear to restart HS count
     registeredBeacons.clear();
@@ -1230,7 +1230,7 @@ void sniffer_setup() {
         if (returnToMenu) {
             if (littleFsWasFull) {
                 Serial.println("Not enough space on LittleFS");
-                displayError("LittleFS Full", true);
+                displayError("LittleFS plein", true);
             }
             break; // user exit or storage exit — either way stop loop
         }
@@ -1293,7 +1293,7 @@ void sniffer_setup() {
                          openDeauthFile(*Fs);
                      }
                  }                                                                                        },
-                {"Capture Mode",
+                {"Mode capture",
                  [&]() {
                      std::vector<Option> modeOptions;
                      if (sniffer_full_mode_available()) {
@@ -1307,7 +1307,7 @@ void sniffer_setup() {
                      modeOptions.push_back({"Sniff Deauth", [&]() {
                                                 sniffer_set_mode(SnifferMode::DeauthOnly);
                                             }});
-                     loopOptions(modeOptions, MENU_TYPE_SUBMENU, "Capture Mode");
+                     loopOptions(modeOptions, MENU_TYPE_SUBMENU, "Mode capture");
                      redraw = true;
                  }                                                                                        },
                 {deauth ? "Disable deauth attack" : "Enable deauth attack", [&]() { deauth = !deauth; }   },
@@ -1344,7 +1344,7 @@ void sniffer_setup() {
 
             if (returnToMenu) goto Exit;
             tft.drawPixel(0, 0, 0);
-            drawMainBorderWithTitle("pcap sniffer", clearScreen); // Clear Screen and redraw border
+            drawMainBorderWithTitle("sniffer pcap", clearScreen); // Clear Screen and redraw border
             clearScreen = false;
             tft.setTextSize(FP);
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
@@ -1357,7 +1357,7 @@ void sniffer_setup() {
                 activeFile += "handshake pcaps";
             }
             padprintln(activeFile);
-            padprintln("Sniffer Mode: " + currentModeString());
+            padprintln("Mode sniffer : " + currentModeString());
             if (deauth) {
                 tft.setTextColor(bruceConfig.bgColor, bruceConfig.priColor);
                 padprintln(
@@ -1366,9 +1366,9 @@ void sniffer_setup() {
                 );
                 tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
 
-            } else padprintln("Silent mode.");
+            } else padprintln("Mode silencieux.");
 
-            padprintln("Run time " + String(runtime / 60) + ":" + String(runtime % 60));
+            padprintln("Durée " + String(runtime / 60) + ":" + String(runtime % 60));
 
             // New: show beacon counts and recent SSIDs
             size_t activeOnChannel = countActiveBeaconsOnChannel(all_wifi_channels[ch]);
@@ -1405,7 +1405,7 @@ void sniffer_setup() {
             tft.drawString(
                 " EAPOL: " + String(num_EAPOL) + " HS: " + String(num_HS) + " ", 10, tftHeight - 18
             );
-            tft.drawCentreString("Packets " + String(packet_counter), tftWidth / 2, tftHeight - 26, 1);
+            tft.drawCentreString("Paquets " + String(packet_counter), tftWidth / 2, tftHeight - 26, 1);
         }
 
         if (currentTime - lastTime > 100) tft.drawPixel(0, 0, 0);

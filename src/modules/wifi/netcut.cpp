@@ -265,9 +265,9 @@ int netcutScanDevices() {
     uint32_t broadcast = network | ~mask_he;
     uint32_t totalHosts = broadcast - network - 1;
 
-    drawMainBorderWithTitle("NetCut Scan");
+    drawMainBorderWithTitle("Scan NetCut");
     padprintln("");
-    padprintln("Scanning network...");
+    padprintln("Scan du réseau…");
     padprintln("SSID: " + WiFi.SSID());
     padprintln("GW: " + IPAddress(ip_info.gw.addr).toString());
     padprintln("");
@@ -442,7 +442,7 @@ void netcutToggleVip(int idx) {
 // ============================================
 static void _activeLoop() {
     if (!s_gwMacValid) {
-        displayError("Gateway MAC unknown", true);
+        displayError("MAC passerelle inconnue", true);
         return;
     }
 
@@ -460,7 +460,7 @@ static void _activeLoop() {
     };
 
     if (countActive() == 0) {
-        displayWarning("No targets marked", true);
+        displayWarning("Aucune cible marquée", true);
         return;
     }
 
@@ -475,12 +475,12 @@ static void _activeLoop() {
     unsigned long lastScanStep = 0;
     int scanTableCount = 0;
 
-    drawMainBorderWithTitle("NETCUT ACTIVE");
+    drawMainBorderWithTitle("NETCUT ACTIF");
     padprintln("");
-    padprintln("Attack running...");
-    padprintln("Targets: " + String(countActive()));
+    padprintln("Attaque en cours…");
+    padprintln("Cibles : " + String(countActive()));
     padprintln("");
-    padprintln("Press Esc/Back to STOP");
+    padprintln("Esc pour ARRÊTER");
 
     // Install L2 Bridge Hook
     struct netif *hook_iface = _getStaNetif();
@@ -591,7 +591,7 @@ static void _activeLoop() {
             if (trollN > 0) {
                 tft.setTextColor(TFT_YELLOW, bruceConfig.bgColor);
                 tft.drawString(
-                    "Troll: " + String(s_trollOfflineMs / 1000) + "s OFF / " +
+                    "Troll : " + String(s_trollOfflineMs / 1000) + "s OFF / " +
                         String(s_trollOnlineMs / 1000) + "s ON",
                     10,
                     tftHeight - 6 * _lh,
@@ -613,7 +613,7 @@ static void _activeLoop() {
             tft.drawString("Pkts:" + String(packetCount), 10, tftHeight - 3 * _lh, 1);
 
             tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
-            tft.drawString("Esc=Stop", 10, tftHeight - 2 * _lh, 1);
+            tft.drawString("Esc = arrêter", 10, tftHeight - 2 * _lh, 1);
         }
 
         vTaskDelay(pdMS_TO_TICKS(10));
@@ -643,7 +643,7 @@ static void _activeLoop() {
         }
     }
 
-    displaySuccess("Stopped. All " + String(restoreCount) + " devices restored.", true);
+    displaySuccess("Arrêté. Tous " + String(restoreCount) + " appareils restaurés.", true);
 }
 
 // ============================================
@@ -652,7 +652,7 @@ static void _activeLoop() {
 void netcutTrollDevice(int idx) {
     if (idx < 0 || idx >= s_deviceCount) return;
     if (s_devices[idx].isVip) {
-        displayWarning("VIP protected", true);
+        displayWarning("VIP protégé", true);
         return;
     }
 
@@ -760,12 +760,12 @@ static void _deviceActionMenu(int idx) {
                                        d.isTrollOffline = false;
                                        d.restoreUntil = millis() + 5000;
                                        netcutRestoreDevice(idx);
-                                       displaySuccess("Restored: " + d.ip.toString(), true);
+                                       displaySuccess("Restaurés : " + d.ip.toString(), true);
                                    } else {
                                        d.isCut = true;
                                        d.isTroll = false;
                                        netcutPoisonDevice(idx, 20);
-                                       displayWarning("Cut: " + d.ip.toString(), true);
+                                       displayWarning("Coupé : " + d.ip.toString(), true);
                                        _activeLoop();
                                    }
                                }});
@@ -781,7 +781,7 @@ static void _deviceActionMenu(int idx) {
                                        s_devices[idx].isTroll = false;
                                        s_devices[idx].restoreUntil = millis() + 5000;
                                        netcutRestoreDevice(idx);
-                                       displaySuccess("Restored: " + s_devices[idx].ip.toString(), true);
+                                       displaySuccess("Restaurés : " + s_devices[idx].ip.toString(), true);
                                    }});
             }
         }
@@ -793,15 +793,15 @@ static void _deviceActionMenu(int idx) {
 
         options.push_back({"Info", [idx]() {
                                NetCutDevice &d = s_devices[idx];
-                               drawMainBorderWithTitle("Device Info");
+                               drawMainBorderWithTitle("Infos appareil");
                                padprintln("");
                                padprintln("IP:  " + d.ip.toString());
                                padprintln("MAC: " + d.macStr);
                                padprintln("VIP: " + String(d.isVip ? "Yes" : "No"));
-                               padprintln("Cut: " + String(d.isCut ? "Yes" : "No"));
-                               padprintln("Troll: " + String(d.isTroll ? "Yes" : "No"));
+                               padprintln("Coupé : " + String(d.isCut ? "Yes" : "No"));
+                               padprintln("Troll : " + String(d.isTroll ? "Yes" : "No"));
                                padprintln("");
-                               padprintln("Press any key...");
+                               padprintln("Appuyez sur une touche…");
                                while (!check(AnyKeyPress)) vTaskDelay(pdMS_TO_TICKS(100));
                            }});
 
@@ -827,16 +827,16 @@ void netcutMenu() {
     // Scan
     drawMainBorderWithTitle("NetCut ARP");
     padprintln("");
-    padprintln("Starting ARP scan...");
+    padprintln("Démarrage du scan ARP…");
 
     int found = netcutScanDevices();
 
     if (found == 0) {
-        displayWarning("No devices found", true);
+        displayWarning("Aucun appareil trouvé", true);
         return;
     }
 
-    if (!s_gwMacValid) { displayWarning("Gateway MAC not found!\nAttack may fail.", true); }
+    if (!s_gwMacValid) { displayWarning("MAC passerelle introuvable !\nL'attaque peut échouer.", true); }
 
 DeviceListMenu:
     options.clear();
@@ -863,7 +863,7 @@ DeviceListMenu:
 
     options.push_back({"Resume All", []() {
                            netcutResumeAll();
-                           displaySuccess("All devices restored", true);
+                           displaySuccess("Tous les appareils restaurés", true);
                        }});
 
     options.push_back({"Troll Timing", []() { netcutTrollTimingMenu(); }});

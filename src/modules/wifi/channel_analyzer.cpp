@@ -76,7 +76,7 @@ void channel_analyzer_setup() {
 
     WifiSpectrumView view;
     if (!view.begin("Channel Analyzer")) {
-        displayError("Out of memory", true);
+        displayError("Mémoire insuffisante", true);
         return;
     }
 

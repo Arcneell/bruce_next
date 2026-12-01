@@ -12,6 +12,8 @@ public:
     bool hasTheme() { return bruceConfig.theme.ble; }
     const String& themePath() override { return bruceConfig.theme.paths.ble; }
 
+    ui::ToolTree tree() override;
+
 private:
     void configMenu(void);
     void setBleNameMenu(void);

@@ -52,10 +52,10 @@ class App {
     }
     String logText() { String all;all.reserve(logs.size()*90);for(auto &s:logs) all+=s+"\n";return all; }
     bool start(WifiteMode mode,const WfTarget *target=nullptr,const char *pin=nullptr) {
-        if(!platform) { platform=wf_platform_prepare(); if(!platform) {displayError("Wi-Fi initialization failed",true);return false;} }
+        if(!platform) { platform=wf_platform_prepare(); if(!platform) {displayError("Échec d'initialisation du Wi-Fi",true);return false;} }
         logs.clear();started=millis();if(mode==WifiteScan) {targets.clear();selected=0;}
         job=wifite_start(mode,target,pin);
-        if(!job) {displayError("Cannot allocate WiFite worker",true);return false;}
+        if(!job) {displayError("Allocation WiFite impossible",true);return false;}
         return true;
     }
     void finish() { drain();if(job) {wifite_free(job);job=nullptr;} }
@@ -113,11 +113,11 @@ class App {
             int a=choose(t.ssid,{"Auto test","Pixie Dust","WPS brute force","Test one PIN","Target details","Back"});
             if(a<0||a==5) return;
             if(a==4) {details(t);continue;}
-            if(!t.wps) {displayError("WPS not advertised by this AP",true);continue;}
+            if(!t.wps) {displayError("WPS non annoncé par cet AP",true);continue;}
             String pin="12345670";
             if(a==3) {pin=num_keyboard(pin,8,"WPS PIN (8 digits)");
                 if(pin=="\x1B") continue; // cancelled
-                if(pin.length()!=8 || !std::all_of(pin.begin(),pin.end(),[](char c){return c>='0'&&c<='9';})) {displayError("Enter exactly 8 digits",true);continue;} }
+                if(pin.length()!=8 || !std::all_of(pin.begin(),pin.end(),[](char c){return c>='0'&&c<='9';})) {displayError("Entrez exactement 8 chiffres",true);continue;} }
             const WifiteMode modes[]={WifiteAuto,WifitePixie,WifiteBruteforce,WifiteVerifyPin};
             if(start(modes[a],&t,pin.c_str())) terminal();
         }
@@ -217,13 +217,13 @@ class App {
         }
     }
     void saveLog() {
-        if(logs.empty()) {displayError("No log yet",true);return;}
-        if(!setupSdCard()) {displayError("Insert an SD card",true);return;}
+        if(logs.empty()) {displayError("Aucun journal",true);return;}
+        if(!setupSdCard()) {displayError("Insérez une carte SD",true);return;}
         FS *fs=&SD;
         File f=createNewFile(fs,"/apps_data/wifite","log.txt");
-        if(!f) {displayError("Cannot create log",true);return;}
+        if(!f) {displayError("Création du journal impossible",true);return;}
         String text=logText();bool ok=f.print(text)==text.length();f.flush();f.close();
-        if(ok) displaySuccess("Log saved to SD",true);else displayError("Incomplete log write",true);
+        if(ok) displaySuccess("Journal sauvé sur SD",true);else displayError("Écriture du journal incomplète",true);
     }
 public:
     ~App() {

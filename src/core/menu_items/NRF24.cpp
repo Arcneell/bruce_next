@@ -6,45 +6,17 @@
 #include "modules/NRF24/nrf_mousejack.h"
 #include "modules/NRF24/nrf_spectrum.h"
 
-void NRF24Menu::optionsMenu() {
-    options.clear();
-    options.push_back({"Information", nrf_info});
-    options.push_back({"Spectrum", nrf_spectrum});
-    options.push_back({"MouseJack", nrf_mousejack});
-    options.push_back({"NRF Jammer", nrf_jammer});
+void NRF24Menu::optionsMenu() { ui::runToolMenu(tree()); }
 
-    if (!bruceConfigPins.NRF24_presets.empty())
-        options.push_back({"Config pins", [this]() { configMenu(); }});
-
-    addOptionToMainMenu();
-
-    loopOptions(options, MENU_TYPE_SUBMENU, "NRF24");
-}
-
-void NRF24Menu::configMenu() {
-    int idx = 0;
-    for (size_t i = 0; i < bruceConfigPins.NRF24_presets.size(); i++) {
-        const BruceConfigPins::SPIPins &p = bruceConfigPins.NRF24_presets[i].pins;
-        if (bruceConfigPins.NRF24_bus.sck == p.sck && bruceConfigPins.NRF24_bus.mosi == p.mosi &&
-            bruceConfigPins.NRF24_bus.cs == p.cs) {
-            idx = (int)i;
-            break;
-        }
-    }
-
-    options.clear();
-    for (size_t i = 0; i < bruceConfigPins.NRF24_presets.size(); i++) {
-        options.push_back(
-            {bruceConfigPins.NRF24_presets[i].label,
-             [this, i]() {
-                 bruceConfigPins.setNrf24Pins(bruceConfigPins.NRF24_presets[i].pins);
-                 bruceConfigPins.setCC1101Pins(bruceConfigPins.NRF24_presets[i].pins);
-             }}
-        );
-    }
-    options.push_back({"Back", [this]() { optionsMenu(); }});
-
-    loopOptions(options, MENU_TYPE_SUBMENU, "RF Config", idx);
+// The NRF24 pins come from the cap detection (hw/cap_detect), so no pin editor here.
+ui::ToolTree NRF24Menu::tree() {
+    return {
+        ui::ToolId::Nrf24,
+        {
+         {"Analyse", {{"Informations", nrf_info}, {"Spectre", nrf_spectrum}}},
+         {"Attaque", {{"MouseJack", nrf_mousejack}, {"Brouilleur", nrf_jammer}}},
+         }
+    };
 }
 
 void NRF24Menu::drawIcon(float scale) {

@@ -6,16 +6,19 @@
 #include "modules/others/clicker.h"
 #include "modules/others/u2f.h"
 
-void BadUsbMenu::optionsMenu() {
-    options = {
-        {"BadUSB",       [=]() { ducky_setup(hid_usb, false); }   },
-        {"Clavier USB",  [=]() { ducky_keyboard(hid_usb, false); }},
-        {"Clicker USB",  clicker_setup                            },
-        {"U2F USB",      u2f_setup                                },
-    };
-    addOptionToMainMenu();
+void BadUsbMenu::optionsMenu() { ui::runToolMenu(tree()); }
 
-    loopOptions(options, MENU_TYPE_SUBMENU, "BadUSB");
+ui::ToolTree BadUsbMenu::tree() {
+    return {
+        ui::ToolId::BadUsb,
+        {
+         {"HID",
+             {{"BadUSB", []() { ducky_setup(hid_usb, false); }},
+              {"Clavier USB", []() { ducky_keyboard(hid_usb, false); }},
+              {"Clicker USB", clicker_setup}}},
+         {"Sécurité", {{"Clé U2F", u2f_setup}}},
+         }
+    };
 }
 
 void BadUsbMenu::drawIcon(float scale) {

@@ -171,9 +171,9 @@ void wifi_atk_info(const String &tssid, const String &mac, uint8_t channel) {
     tft.setTextColor(bruceConfig.priColor);
     int rowStep = LH * FP + 10;
     int row1Y = BORDER_PAD_Y + FM * LH + 4;
-    tft.drawCentreString("-=Information=-", tft.width() / 2, BORDER_PAD_Y, SMOOTH_FONT);
-    tft.drawString("AP: " + tssid, BORDER_PAD_X, row1Y);
-    tft.drawString("Channel: " + String(channel), BORDER_PAD_X, row1Y + rowStep);
+    tft.drawCentreString("-=Informations=-", tft.width() / 2, BORDER_PAD_Y, SMOOTH_FONT);
+    tft.drawString("AP : " + tssid, BORDER_PAD_X, row1Y);
+    tft.drawString("Canal : " + String(channel), BORDER_PAD_X, row1Y + rowStep);
     tft.drawString(mac, BORDER_PAD_X, row1Y + 2 * rowStep);
     tft.drawString(
         "Press " + String(BTN_ALIAS) + " to act", BORDER_PAD_X, tftHeight - BORDER_PAD_X - LH * FP
@@ -203,7 +203,7 @@ bool wifi_atk_setWifi() {
 
     if (WiFi.getMode() != WIFI_MODE_APSTA) {
         if (!WiFi.mode(WIFI_MODE_APSTA)) {
-            displayError("Failed starting WIFI", true);
+            displayError("Échec du démarrage WiFi", true);
             return false;
         }
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -223,7 +223,7 @@ bool wifi_atk_setWifi() {
         }
 
         if (!apStarted) {
-            displayError("Failed starting AP Attacker", true);
+            displayError("Échec du démarrage de l'attaque AP", true);
             return false;
         }
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -234,7 +234,7 @@ bool wifi_atk_setWifi() {
 bool wifi_atk_unsetWifi() {
     if (WiFi.softAPSSID() == WIFI_ATK_NAME) {
         if (!WiFi.softAPdisconnect()) {
-            displayError("Failed Stopping AP Attacker", true);
+            displayError("Échec de l'arrêt de l'attaque AP", true);
             return false;
         }
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -267,7 +267,7 @@ void wifi_atk_menu() {
     }
     if (scanAtks) {
         int nets;
-        displayTextLine("Scanning..");
+        displayTextLine("Scan…");
         nets = WiFi.scanNetworks(false, showHiddenNetworks);
         if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
         ap_records.clear();
@@ -339,7 +339,7 @@ void deauthFloodAttack() {
 
     int nets;
 ScanNets:
-    displayTextLine("Scanning..");
+    displayTextLine("Scan…");
     nets = WiFi.scanNetworks(false, showHiddenNetworks);
     if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
     ap_records.clear();
@@ -362,13 +362,13 @@ ScanNets:
     uint32_t rescan_counter = millis();
     uint16_t count = 0;
     uint8_t channel = 0;
-    drawMainBorderWithTitle("Deauth Flood");
+    drawMainBorderWithTitle("Déluge de deauth");
     while (true) {
         for (const auto &record : ap_records) {
             channel = record.primary;
             wsl_bypasser_send_raw_frame(&record, record.primary, _default_target);
             tft.setCursor(10, tftHeight - 45);
-            tft.println("Channel " + String(record.primary) + "    ");
+            tft.println("Canal " + String(record.primary) + "    ");
             for (int i = 0; i < 100; i++) {
                 send_raw_frame(deauth_frame, sizeof(deauth_frame_default));
                 count += 3;
@@ -379,11 +379,11 @@ ScanNets:
         if (millis() - lastTime > 2000) {
             drawMainBorderWithTitle("Deauth Flood");
             tft.setCursor(10, tftHeight - 25);
-            tft.print("Frames:               ");
+            tft.print("Trames :              ");
             tft.setCursor(10, tftHeight - 25);
-            tft.println("Frames: " + String(count / 2) + "/s   ");
+            tft.println("Trames : " + String(count / 2) + "/s   ");
             tft.setCursor(10, tftHeight - 45);
-            tft.println("Channel " + String(channel) + "    ");
+            tft.println("Canal " + String(channel) + "    ");
             count = 0;
             lastTime = millis();
         }
@@ -489,14 +489,14 @@ void capture_handshake(const String &tssid, const String &mac, uint8_t channel) 
     wifi_complete_cleanup();
 
     if (!WiFi.mode(WIFI_MODE_APSTA)) {
-        displayError("Failed starting WIFI", true);
+        displayError("Échec du démarrage WiFi", true);
         return;
     }
     vTaskDelay(pdMS_TO_TICKS(100));
     esp_wifi_set_storage(WIFI_STORAGE_RAM);
 
     if (!sniffer_prepare_storage(fs, !isLittleFS)) {
-        displayError("Sniffer queue error", true);
+        displayError("Erreur de file du sniffer", true);
         return;
     }
 
@@ -560,33 +560,33 @@ void capture_handshake(const String &tssid, const String &mac, uint8_t channel) 
         }
 
         if (needRedraw) {
-            drawMainBorderWithTitle("Handshake Capture");
+            drawMainBorderWithTitle("Capture de handshake");
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
             padprintln("");
             padprintln("SSID: " + tssid);
             padprintln("BSSID: " + mac);
-            padprintln("Security: " + encryptionTypeStr);
+            padprintln("Sécurité : " + encryptionTypeStr);
 
             if (phase == CAPTURED) {
                 tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-                padprintln("Status: CAPTURED!");
+                padprintln("État : CAPTURÉ !");
             } else if (hasBeacons) {
                 tft.setTextColor(TFT_YELLOW, bruceConfig.bgColor);
-                padprintln("Status: " + String(phase == MONITORING ? "Monitoring..." : "Scanning..."));
+                padprintln("État : " + String(phase == MONITORING ? "Surveillance…" : "Scan…"));
             } else {
                 tft.setTextColor(TFT_YELLOW, bruceConfig.bgColor);
-                padprintln("Status: Waiting...");
+                padprintln("État : attente…");
             }
 
             if (tftHeight > 135) {
                 tft.setTextColor(hsTracker.msg1 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 1: " + String(hsTracker.msg1 ? "Captured" : "None"));
+                padprintln("        EAPOL MSG 1: " + String(hsTracker.msg1 ? "Capturé" : "—"));
                 tft.setTextColor(hsTracker.msg2 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 2: " + String(hsTracker.msg2 ? "Captured" : "None"));
+                padprintln("        EAPOL MSG 2: " + String(hsTracker.msg2 ? "Capturé" : "—"));
                 tft.setTextColor(hsTracker.msg3 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 3: " + String(hsTracker.msg3 ? "Captured" : "None"));
+                padprintln("        EAPOL MSG 3: " + String(hsTracker.msg3 ? "Capturé" : "—"));
                 tft.setTextColor(hsTracker.msg4 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 4: " + String(hsTracker.msg4 ? "Captured" : "None"));
+                padprintln("        EAPOL MSG 4: " + String(hsTracker.msg4 ? "Capturé" : "—"));
                 tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
             } else {
                 tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
@@ -601,25 +601,25 @@ void capture_handshake(const String &tssid, const String &mac, uint8_t channel) 
                 tft.print(" 4");
                 if (hsTracker.msg1 && hsTracker.msg2 && hsTracker.msg3 && hsTracker.msg4) {
                     tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-                    tft.println(" > All Captured");
+                    tft.println(" > Tout capturé");
                 } else tft.println("");
             }
 
-            padprint("Deauth sent: " + String(deauthCount));
+            padprint("Deauth envoyés : " + String(deauthCount));
             if (phase != CAPTURED) {
                 unsigned long remaining = deauthInterval() - (millis() - autoDeauthTimer);
                 if (remaining > deauthInterval()) remaining = 0;
-                tft.println(", more in " + String(remaining / 1000) + "s  [OK]");
+                tft.println(", encore dans " + String(remaining / 1000) + "s  [OK]");
             } else tft.println();
 
             if (phase != CAPTURED) {
-                padprintln("Press " + String(BTN_ALIAS) + " to deauth");
+                padprintln("[" + String(BTN_ALIAS) + "] pour deauth");
             } else {
                 tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-                padprintln("Handshake saved!        ");
+                padprintln("Handshake sauvé !       ");
                 tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
             }
-            tft.drawString("Press Esc to exit", 10, tftHeight - 20);
+            tft.drawString("Esc pour quitter", 10, tftHeight - 20);
 
             needRedraw = false;
         }
@@ -868,7 +868,7 @@ void beaconAttack() {
         if (singleSSID.length() == 0 || singleSSID == "\x1B") { return; }
     }
     if (BeaconMode != 3) {
-        drawMainBorderWithTitle("WiFi: Beacon SPAM");
+        drawMainBorderWithTitle("WiFi : Beacon SPAM");
         displayTextLine(txt);
     }
 
@@ -901,7 +901,7 @@ void beaconAttack() {
                 beaconFile = file.readString();
                 beaconFile.replace("\r\n", "\n");
                 tft.drawPixel(0, 0, 0);
-                drawMainBorderWithTitle("WiFi: Beacon SPAM");
+                drawMainBorderWithTitle("WiFi : Beacon SPAM");
                 displayTextLine(txt);
             }
 

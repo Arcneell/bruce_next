@@ -36,10 +36,24 @@ void test_imposed_lines() {
     TEST_ASSERT_EQUAL_STRING("Aucun cap. Je suis aveugle.", capLine(CapType::None));
 }
 
+void test_no_tutoiement() {
+    // Ocho vouvoie (spec §4.1). No reply may address the user with "tu".
+    for (int a = 0; a <= (int)Anim::LevelUp; a++) {
+        Anim an = (Anim)a;
+        for (int i = 0; i < lineCount(an); i++) {
+            std::string l = lineFor(an, i, 7);
+            TEST_ASSERT_TRUE(l.find("Tu ") == std::string::npos);
+            TEST_ASSERT_TRUE(l.find("tu ") == std::string::npos);
+            TEST_ASSERT_TRUE(l.find("-tu") == std::string::npos);
+        }
+    }
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_night_window);
     RUN_TEST(test_counts_and_determinism);
     RUN_TEST(test_imposed_lines);
+    RUN_TEST(test_no_tutoiement);
     return UNITY_END();
 }

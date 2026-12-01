@@ -123,7 +123,7 @@ void ARPScanner::setup() {
 
     if (ip_info.ip.addr == 0 || ip_info.netmask.addr == 0) {
         Serial.println("Interface has no IP/netmask, aborting ARP scan");
-        displayError("Network not ready", true);
+        displayError("Réseau non prêt", true);
         return;
     }
 
@@ -212,7 +212,7 @@ void ARPScanner::setup() {
 
 ScanHostMenu:
     if (hostslist_eth.empty()) {
-        tft.println("No hosts found");
+        tft.println("Aucun hôte trouvé");
         delay(2000);
         return;
     }
@@ -274,7 +274,7 @@ void ARPScanner::afterScanOptions(const Host &host) {
         {"Station Deauth",
          [=]() {
              if (!wifiConnected) {
-                 displayError("Station deauth not available");
+                 displayError("Deauth de station indisponible");
              } else {
                  stationDeauth(host);
              }

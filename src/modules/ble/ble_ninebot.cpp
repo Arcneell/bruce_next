@@ -64,7 +64,7 @@ buildModelOptions(NimBLERemoteCharacteristic *pTXChar, std::vector<Option> &devi
         const PayloadDef &pd = payloads[i];
         charOptions.push_back({pd.label, [pTXChar, &deviceSelection, &pd](void) {
                                    bool success = pTXChar->writeValue(pd.data, pd.len, true);
-                                   displayTextLine(success ? "Write success!" : "Write failed!");
+                                   displayTextLine(success ? "Écriture réussie !" : "Écriture échouée !");
                                    delay(UI_READ_DELAY);
                                    std::vector<Option> nextOpts = buildModelOptions(pTXChar, deviceSelection);
                                    loopOptions(nextOpts);
@@ -122,12 +122,12 @@ void BLENinebot::loop() {
 
     while (!check(EscPress)) {
         redrawMainBorder();
-        displayTextLine("Scanning...");
+        displayTextLine("Scan…");
         NimBLEScanResults results = pBLEScan->getResults(SCAN_TIME * 1000, false);
         if (check(EscPress)) return;
 
         if (results.getCount() == 0) {
-            displayTextLine("No Scooter found. Retry...");
+            displayTextLine("Aucune trottinette. Réessai…");
             delay(UI_READ_DELAY);
             pBLEScan->clearResults();
             deviceSelection.clear();
@@ -145,20 +145,20 @@ void BLENinebot::loop() {
             deviceSelection.push_back(
                 {name, [&, adv](void) mutable {
                      redrawMainBorder();
-                     displayTextLine("Connecting...");
+                     displayTextLine("Connexion…");
                      scooterDisconnected = false;
                      if (!pClient->connect(adv->getAddress()))
                      {
-                         displayTextLine("Connection failed.");
+                         displayTextLine("Échec de connexion.");
                          delay(UI_READ_DELAY);
                          clientDisconnect();
                          loopOptions(deviceSelection);
                          return;
                      }
 
-                     displayTextLine("Connected!");
+                     displayTextLine("Connecté !");
                      if (!pClient->discoverAttributes()) {
-                         displayTextLine("Discover failed.");
+                         displayTextLine("Découverte échouée.");
                          clientDisconnect();
                          loopOptions(deviceSelection);
                          return;
@@ -174,10 +174,10 @@ void BLENinebot::loop() {
                              loopOptions(deviceSelection);
                              return;
                          } else {
-                             displayTextLine("TX not writable");
+                             displayTextLine("TX non inscriptible");
                          }
                      } else {
-                         displayTextLine("Not a scooter");
+                         displayTextLine("Pas une trottinette");
                      }
 
                      clientDisconnect();

@@ -502,7 +502,7 @@ void ibeacon(const char *DeviceName, const char *BEACON_UUID, int ManufacturerId
     // Same DMA-memory guard as bleSpamInitAdvertiser: a half-initialized
     // controller crashes on the first advertisement call
     if (!radioHasMemForBle()) {
-        displayError("Low RAM: free WiFi/SD first", true);
+        displayError("RAM basse : libérez WiFi/SD d'abord", true);
         return;
     }
 
@@ -529,7 +529,7 @@ void ibeacon(const char *DeviceName, const char *BEACON_UUID, int ManufacturerId
     padprintln("");
     padprintln("UUID:" + String(BEACON_UUID));
     padprintln("");
-    padprintln("Press Any key to STOP.");
+    padprintln("Une touche pour ARRÊTER.");
 
     // Main loop - with proper button handling
     bool running = true;
@@ -1535,7 +1535,7 @@ static bool bleSpamInitAdvertiser(
     // boards (e.g. after Wi-Fi/SD churn) it fails half-initialized and the
     // first advertisement call crashes. Same guard as BLE_Suite/ble_common.
     if (!radioHasMemForBle()) {
-        displayError("Low RAM: free WiFi/SD first", true);
+        displayError("RAM basse : libérez WiFi/SD d'abord", true);
         return false;
     }
 
@@ -1752,11 +1752,11 @@ bleSpamConfigScreen(const BleSpamSelection &selection, BleSpamConfig &config, bo
             tft.fillRect(10, startRowY, tftWidth - 20, rowH, bruceConfig.bgColor);
             uint16_t startColor = (cursor == 4) ? TFT_YELLOW : bruceConfig.priColor;
             tft.setTextColor(startColor, bruceConfig.bgColor);
-            tft.drawCentreString("[ Start ]", tftWidth / 2, startRowY + 2, 1);
+            tft.drawCentreString("[ Démarrer ]", tftWidth / 2, startRowY + 2, 1);
 
             tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
             tft.fillRect(8, footerY, tftWidth - 16, footerH, bruceConfig.bgColor);
-            tft.drawCentreString("Click=Select  ESC=Back", tftWidth / 2, footerY + 2, 1);
+            tft.drawCentreString("OK = choisir  Esc = retour", tftWidth / 2, footerY + 2, 1);
 
             redrawRows = false;
         }
@@ -1864,7 +1864,7 @@ static void bleSpamRenderRunningScreen(
 
         tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
         tft.fillRect(8, footerY, tftWidth - 16, footerH, bruceConfig.bgColor);
-        tft.drawCentreString("Click=Edit  ESC=Stop", tftWidth / 2, footerY + 2, 1);
+        tft.drawCentreString("OK = modifier  Esc = arrêter", tftWidth / 2, footerY + 2, 1);
     }
 
     if (blinkDirty) {
@@ -1920,7 +1920,7 @@ static bool bleSpamStoppedPrompt(const BleSpamSelection &selection, uint32_t sen
                 tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
                 int footerY = tftHeight - FP * LH - 12;
                 tft.fillRect(8, footerY, tftWidth - 16, FP * LH + 4, bruceConfig.bgColor);
-                tft.drawCentreString("Click=Select  ESC=Back", tftWidth / 2, footerY + 2, 1);
+                tft.drawCentreString("OK = choisir  Esc = retour", tftWidth / 2, footerY + 2, 1);
                 layoutDrawn = true;
             }
 
@@ -2203,7 +2203,7 @@ static void bleSpamMenuUi() {
             bleSpamGetAttackOptionCount(),
             0,
             [](int idx) { return bleSpamGetAttackLabel(idx); },
-            "Click=Select  ESC=Back"
+            "OK = choisir  Esc = retour"
         );
 
         if (attackIndex < 0) return;
@@ -2232,7 +2232,7 @@ static void bleSpamMenuUi() {
                 deviceCount,
                 0,
                 [&](int idx) { return bleSpamGetDeviceName(selection.attack_type, idx); },
-                "Click=Select  ESC=Back"
+                "OK = choisir  Esc = retour"
             );
 
             if (deviceIndex < 0) break;

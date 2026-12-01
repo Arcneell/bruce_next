@@ -115,18 +115,18 @@ bool startLoraRadio(float bandMHz) {
     if (getLoraCsPin() == GPIO_NUM_NC || bruceConfigPins.LoRa_bus.mosi == GPIO_NUM_NC ||
         bruceConfigPins.LoRa_bus.miso == GPIO_NUM_NC || bruceConfigPins.LoRa_bus.sck == GPIO_NUM_NC) {
         Serial.println("LoRa pins not configured!");
-        displayError("LoRa pins not configured!", true);
+        displayError("Broches LoRa non configurées !", true);
         return false;
     }
     if (irqPin == GPIO_NUM_NC) {
         Serial.println("LoRa IRQ pin not configured!");
-        displayError("LoRa IRQ pin not configured!", true);
+        displayError("Broche IRQ LoRa non configurée !", true);
         return false;
     }
 
     if (!prepareBoardLoRaRadio()) {
         Serial.println("Preparing LoRa frontend failed!");
-        displayError("LoRa Init Failed", true);
+        displayError("Échec d'init LoRa", true);
         return false;
     }
 
@@ -161,7 +161,7 @@ bool startLoraRadio(float bandMHz) {
 
     if (state != RADIOLIB_ERR_NONE) {
         Serial.printf("Starting LoRa failed! Err %d\n", state);
-        displayError("LoRa Init Failed", true);
+        displayError("Échec d'init LoRa", true);
         clearLoraRadio();
         return false;
     }
@@ -187,7 +187,7 @@ bool sendLoraMessage(String &payload) {
     loraInterruptEnabled = true;
     if (state != RADIOLIB_ERR_NONE) {
         Serial.printf("LoRa transmit failed: %d\n", state);
-        displayError("LoRa send failed");
+        displayError("Échec d'envoi LoRa");
         return false;
     }
     return true;
@@ -229,9 +229,9 @@ void render() {
     tft.setTextSize(FP);
     tft.fillScreen(TFT_BLACK);
     tft.setTextColor(0x6DFC);
-    if (!intlora) { tft.drawString("Lora Init Failed", 10, 13); }
+    if (!intlora) { tft.drawString("Échec d'init LoRa", 10, 13); }
     Serial.println(String(displayName));
-    tft.drawString("USRN: " + String(displayName), 10, 25);
+    tft.drawString("Pseudo : " + String(displayName), 10, 25);
 
     int yPos = yStart;
     int endLine = scrollOffset + maxMessages;
@@ -269,9 +269,9 @@ void sendmsg() {
         tft.setTextColor(TFT_RED);
         tft.setTextSize(FM);
         tft.setCursor(BORDER_PAD_X, tftHeight / 2 - BORDER_PAD_X);
-        tft.print("LoRa not init!");
+        tft.print("LoRa non initialisé !");
 
-        tft.drawCentreString("LoRa not initialized!", tftWidth / 2, tftHeight / 2, 2);
+        tft.drawCentreString("LoRa non initialisé !", tftWidth / 2, tftHeight / 2, 2);
         delay(1500);
         update = true;
         return;
@@ -422,7 +422,7 @@ void lorachat() {
     selectRadioVariant(doc);
     float bandMHz = (BAND > 1000) ? BAND / 1000000.0f : BAND;
     if (bandMHz <= 0) {
-        displayError("Invalid LoRa frequency", true);
+        displayError("Fréquence LoRa invalide", true);
         return;
     }
     tft.fillScreen(TFT_BLACK);
@@ -477,10 +477,10 @@ void chfreq() {
     String freq = num_keyboard(buf, 12, "in Mhz");
     dfreq = freq.toDouble();
     if (dfreq == 0 || freq == "\x1B") {
-        displayError("Invalid value");
+        displayError("Valeur invalide");
         return;
     } else if (dfreq > 1000) {
-        displayError("Invalid value, Exceeds 1Ghz");
+        displayError("Valeur invalide, dépasse 1 GHz");
         return;
     }
     dfreq = dfreq * 1000000;

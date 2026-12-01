@@ -185,7 +185,7 @@ void IrRead::begin() {
     display_banner();
     if (quickloop) {
         padprintln("Waiting for signal of button: " + String(quickButtons[button_pos]));
-        padprintln("Button " + String(button_pos + 1) + " of " + String(quickButtons.size()));
+        padprintln("Bouton " + String(button_pos + 1) + " of " + String(quickButtons.size()));
     } else {
         padprintln("Waiting for signal...");
     }
@@ -205,7 +205,7 @@ void IrRead::cls() {
 void IrRead::display_banner() {
     cls();
     tft.setTextSize(FM);
-    padprintln("IR Read");
+    padprintln("Lecture IR");
 
     tft.setTextSize(FP);
     padprintln("--------------");
@@ -217,18 +217,18 @@ void IrRead::display_btn_options() {
     tft.println("");
     tft.println("");
     if (_emulate_mode) {
-        padprintln("Press [OK]   to send again");
-        padprintln("Press [NEXT] for new signal");
-        padprintln("Press [PREV] to save signal");
+        padprintln("[OK]   renvoyer");
+        padprintln("[Suiv.] nouveau signal");
+        padprintln("[Préc.] sauver le signal");
     } else if (_read_signal) {
-        padprintln("Press [OK]   to emulate signal");
-        padprintln("Press [NEXT] to save signal");
-        padprintln("Press [PREV] to discard");
+        padprintln("[OK]   émuler le signal");
+        padprintln("[Suiv.] sauver le signal");
+        padprintln("[Préc.] abandonner");
     } else {
-        if (quickloop) padprintln("Press [NEXT] to skip button");
-        if (signals_read > 0) { padprintln("Press [OK]   to save device"); }
+        if (quickloop) padprintln("[Suiv.] passer le bouton");
+        if (signals_read > 0) { padprintln("[OK]   sauver l'appareil"); }
     }
-    padprintln("Press [ESC]  to exit");
+    padprintln("[Esc]  quitter");
 }
 
 void IrRead::read_signal() {
@@ -242,8 +242,8 @@ void IrRead::read_signal() {
 
     if (!raw) {
         String proto = getParsedProtocolName(results);
-        padprintln("Protocol: " + (proto.length() ? proto : "UNKNOWN"));
-        padprintln("Bits: " + String(results.bits));
+        padprintln("Protocole : " + (proto.length() ? proto : "UNKNOWN"));
+        padprintln("Bits : " + String(results.bits));
     }
 
     padprint("RAW Data Captured:");
@@ -294,7 +294,7 @@ void IrRead::emulate_signal() {
     _emulate_mode = true;
     display_banner();
     tft.setTextSize(FP);
-    padprintln("Signal emulated!");
+    padprintln("Signal émulé !");
     display_btn_options();
 }
 
@@ -427,7 +427,7 @@ void IrRead::save_device() {
     };
 
     if (fs && write_file(filename, fs)) {
-        displaySuccess("File saved to " + String((fs == &SD) ? "SD Card" : "LittleFS") + ".", true);
+        displaySuccess("Fichier sauvé dans " + String((fs == &SD) ? "SD Card" : "LittleFS") + ".", true);
         signals_read = 0;
         strDeviceContent = "";
         if (quickloop) {
@@ -436,7 +436,7 @@ void IrRead::save_device() {
             returnToMenu = true;
             return;
         }
-    } else displayError(fs ? "Error writing file." : "No storage available.", true);
+    } else displayError(fs ? "Erreur d'écriture du fichier." : "Aucun stockage disponible.", true);
 
     delay(1000);
 
@@ -485,7 +485,7 @@ bool IrRead::write_file(String filename, FS *fs) {
         int ch = 1;
         int i = 1;
 
-        displayWarning("File \"" + String(filename) + "\" already exists", true);
+        displayWarning("File \"" + String(filename) + "\" existe déjà", true);
         display_banner();
 
         options = {

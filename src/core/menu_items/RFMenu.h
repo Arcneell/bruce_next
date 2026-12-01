@@ -12,8 +12,7 @@ public:
     bool hasTheme() { return bruceConfig.theme.rf; }
     const String& themePath() override { return bruceConfig.theme.paths.rf; }
 
-private:
-    void configMenu(void);
+    ui::ToolTree tree() override;
 };
 
 #endif

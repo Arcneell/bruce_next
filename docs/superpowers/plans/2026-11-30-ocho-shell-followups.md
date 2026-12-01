@@ -14,14 +14,22 @@ Plan 1 (`2026-11-30-ocho-shell.md`) est terminé sur la branche `ocho-ui` : 60 t
 8. **XP** : une capture Sub-GHz ou un envoi IR fait réagir Ocho (« repu ») et l'XP survit à un redémarrage.
 9. **Polices** : présence des flèches, « … », « • » (sinon carré).
 
-## Reporté au Plan 2
+## Fait au Plan 2 (`2026-12-01-ocho-plan2.md`, branche `ocho-plan2`)
 
-- **Esc dans les outils** : depuis un sous-sous-menu ou après une action, Esc ramène parfois à l'accueil au lieu des tuiles de l'outil. À corriger avec la réorganisation des outils en 2 niveaux (spec §5.2).
-- Réorganisation des menus de chaque outil (2 niveaux), écrans d'action redessinés avec mini-Ocho « En chasse » (§5.4), traduction française complète des modules.
-- **Heure GPS** comme source d'heure fiable pour Ocho (spec §9 ; gestion fuseau horaire et heure d'été nécessaire).
-- **Sonde CC1101** : la lecture brute du registre VERSION est peu fiable sur le module de l'utilisateur. La détection repose sur l'horloge GDO0, et la bibliothèque SmartRC fonctionne (`cc1101 Connection OK`). La sonde SX1262 pulse encore GPIO3 (RST) quand GDO0 ne bat pas, et le rôle de GPIO3 sur le Cap RF n'est pas documenté.
-- **Clavier AZERTY** : « é » saisi comme « Ã » (octet 0xC3), défaut antérieur à prioriser.
-- « Set Minute » affiché en 60 tuiles (devrait être une liste avec saut de page). Éditeurs de broches CC1101/NRF24/LoRa/GPS écrasés par la détection (à masquer). Menu W5500 et app de démarrage « Clock » orphelins. Les apps de démarrage contournent le contrôle de cap.
-- Barre de statut : puces grisées qui disparaissent faute de place. Batterie et puces rafraîchies toutes les 10 s seulement. Chevauchement d'une colonne entre les prises 0/1 et 4/5 du sprite.
-- Gardes de lot XP non réentrantes. Commandes série et UI peuvent se croiser sur les compteurs de lot. Pas de délai anti-farm sur les rescans WiFi.
-- Répliques d'Ocho : mélange vouvoiement / tutoiement à harmoniser.
+- ✅ **Esc dans les outils** : chaque outil est en 2 niveaux (catégories → actions) ; Esc remonte d'un cran et une action rend la main aux tuiles, plus à l'accueil.
+- ✅ **Écrans d'action** : cadre commun `ui::ActionScreen` + mini-Ocho « En chasse », appliqué à l'écran de capture Sub-GHz. Les autres écrans gardent leur mise en page (voir « reste » ci-dessous).
+- ✅ **Traduction française** des écrans et messages de tous les modules (Sub-GHz, NRF24, LoRa, GPS, WiFi, BLE, IR, BadUSB, Réglages, sélecteur de fichiers).
+- ✅ **Heure GPS** comme source fiable (priorité NTP > GPS > manuel) ; « Endormi » conditionné à une horloge connue.
+- ✅ **Clavier AZERTY** : « é » et les accents produisent de l'UTF-8 correct.
+- ✅ « Set Minute »/« Heure » en listes ; éditeurs de broches radio masqués ; app de démarrage « Clock » retirée ; apps de démarrage soumises au contrôle de cap.
+- ✅ Répliques d'Ocho harmonisées au vouvoiement ; gardes de lot XP réentrantes.
+
+## Reste pour un futur plan
+
+- **Refonte visuelle complète des écrans d'action** : seul l'écran de capture Sub-GHz est passé sur le cadre Ocho. Les autres écrans d'action et les vidages d'infos sont traduits mais gardent leur mise en page héritée (≈ 612 appels `drawMainBorder`/`padprintln`/`tft.print`).
+- **BLE Suite** : les chaînes profondes des chaînes d'exploit restent en anglais (centaines de libellés) ; `karma_attack` : écran de stats avancées partiellement en anglais.
+- **Barre de statut** : puces grisées qui disparaissent faute de place ; batterie et puces rafraîchies toutes les 10 s ; chevauchement d'une colonne entre les prises 0/1 et 4/5 du sprite (cosmétique, à corriger à l'œil).
+- **Bug de démarrage pré-existant (hors Plan 2)** : plantage intermittent (~1 boot sur 4), `Guru Meditation` dans `esp_intr_alloc`/`gpio_isr_register`, causé par `attachInterruptArg(pin 11)` pour le clavier TCA8418 (`boards/m5stack-cardputer/interface.cpp`). L'appareil redémarre seul. Correctif risqué (chemin clavier) : à faire à part.
+- **Sonde CC1101** : lecture brute du registre VERSION peu fiable ; détection via l'horloge GDO0 (SmartRC fonctionne). La sonde SX1262 pulse GPIO3 (RST) quand GDO0 ne bat pas.
+- Commandes série et UI peuvent encore se croiser sur les compteurs de lot ; pas de délai anti-farm sur les rescans WiFi.
+- `satisfiedLineFor(radio)` (réplique par radio) non implémenté — embellissement, pas un défaut.

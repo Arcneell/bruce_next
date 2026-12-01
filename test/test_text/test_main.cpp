@@ -61,6 +61,20 @@ void test_wrap_two_lines() {
 
 void test_ellipsize_too_narrow() { TEST_ASSERT_EQUAL_STRING("", ocho::ellipsize("Capturer", 5, fakeW).c_str()); }
 
+void test_latin1_to_utf8() {
+    // Latin-1 0xE9 (e-acute) -> UTF-8 0xC3 0xA9; same 2-byte shape for every 0x80..0xFF byte.
+    std::string e = ocho::latin1ToUtf8(0xE9);
+    TEST_ASSERT_EQUAL_UINT32(2, e.size());
+    TEST_ASSERT_EQUAL_HEX8(0xC3, (unsigned char)e[0]);
+    TEST_ASSERT_EQUAL_HEX8(0xA9, (unsigned char)e[1]);
+    std::string a = ocho::latin1ToUtf8(0xE0); // a-grave -> 0xC3 0xA0
+    TEST_ASSERT_EQUAL_HEX8(0xC3, (unsigned char)a[0]);
+    TEST_ASSERT_EQUAL_HEX8(0xA0, (unsigned char)a[1]);
+    std::string ascii = ocho::latin1ToUtf8('A'); // ASCII unchanged
+    TEST_ASSERT_EQUAL_UINT32(1, ascii.size());
+    TEST_ASSERT_EQUAL_HEX8('A', (unsigned char)ascii[0]);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_utf8_decodes_accents);
@@ -68,5 +82,6 @@ int main() {
     RUN_TEST(test_ellipsize_never_splits_multibyte);
     RUN_TEST(test_wrap_two_lines);
     RUN_TEST(test_ellipsize_too_narrow);
+    RUN_TEST(test_latin1_to_utf8);
     return UNITY_END();
 }

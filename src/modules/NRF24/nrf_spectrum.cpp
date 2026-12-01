@@ -61,7 +61,7 @@ static void nrf_envelope(const uint8_t *lvl, uint8_t *env, int plotW) {
 void nrf_spectrum() {
     SpectrumPlot plot;
     if (!plot.begin("NRF Spectrum")) {
-        displayError("Out of memory", true);
+        displayError("Mémoire insuffisante", true);
         return;
     }
 
@@ -73,7 +73,7 @@ void nrf_spectrum() {
         free(env);
         free(envPeak);
         plot.end();
-        displayError("Out of memory", true);
+        displayError("Mémoire insuffisante", true);
         return;
     }
 
@@ -94,7 +94,7 @@ void nrf_spectrum() {
         free(env);
         free(envPeak);
         plot.end();
-        displayError("NRF24 not found");
+        displayError("NRF24 introuvable");
         delay(500);
         return;
     }
