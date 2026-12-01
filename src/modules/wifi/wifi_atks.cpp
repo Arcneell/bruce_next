@@ -828,7 +828,7 @@ void beaconAttack() {
     resetGlobalState();
     if (!wifi_atk_setWifi()) return;
 
-    int BeaconMode;
+    int BeaconMode = 0;
     String txt = "";
     String singleSSID = "";
     for (int i = 0; i < 32; i++) emptySSID[i] = ' ';
@@ -862,7 +862,11 @@ void beaconAttack() {
 #endif
     };
     addOptionToMainMenu();
-    loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0 || returnToMenu) {
+        wifi_atk_unsetWifi();
+        return;
+    }
 
     wifiConnected = true;
     String beaconFile = "";

@@ -63,7 +63,8 @@ void selectRecentIrMenu() {
             sendIRCommand(selected_code);
             selected_code = NULL;
         }
-        if (check(EscPress) || exit) break;
+        // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+        if (idx < 0 || check(EscPress) || exit) break;
         vTaskDelay(pdMS_TO_TICKS(1));
     }
     options.clear();

@@ -73,8 +73,10 @@ int gsetRotation(bool set) {
 #endif
     };
     addOptionToMainMenu();
-    if (set) loopOptions(options);
-    else result = getRot;
+    // Esc (-1) keeps the current rotation (the hidden "Main Menu" option is not run on Esc).
+    if (set) {
+        if (loopOptions(options) < 0) result = getRot;
+    } else result = getRot;
 
     if (result > 3 || result < 0) {
         result = ROTATION;
@@ -1769,8 +1771,8 @@ void setTheme() {
     if (setupSdCard()) {
         options.insert(options.begin(), {"SD Card", [&]() { fs = &SD; }});
     }
-    loopOptions(options);
-    if (fs == nullptr) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0 || fs == nullptr) return;
 
     String filepath = loopSD(*fs, true, "JSON");
     if (bruceConfig.openThemeFile(fs, filepath, true)) {
