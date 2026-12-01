@@ -866,7 +866,7 @@ void setClock() {
         struct timeval tv = {.tv_sec = epoch};
         settimeofday(&tv, nullptr);
         clock_set = true;
-        ocho_svc::setTimeTrusted(); // manually set by the user
+        ocho_svc::setClockSource(ocho::ClockTrust::Manual); // manually set by the user
     }
 }
 

@@ -56,7 +56,7 @@ void updateClockTimezone() {
     // Update Internal clock to system time
     struct timeval tv = {.tv_sec = localTime};
     settimeofday(&tv, nullptr);
-    if (timeClient.isTimeSet()) ocho_svc::setTimeTrusted(); // real NTP answer, not a stale value
+    if (timeClient.isTimeSet()) ocho_svc::setClockSource(ocho::ClockTrust::Ntp); // real NTP answer
 }
 
 // --- Persistent software clock (boards without an RTC chip) ---

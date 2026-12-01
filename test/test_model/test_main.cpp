@@ -192,6 +192,13 @@ void test_event_counters_drain_and_accumulate() {
     TEST_ASSERT_EQUAL_UINT32(1, drain(Event::WifiScan));
 }
 
+void test_best_trust_priority() {
+    TEST_ASSERT_EQUAL((int)ClockTrust::Ntp, (int)bestTrust(true, true, true));
+    TEST_ASSERT_EQUAL((int)ClockTrust::Gps, (int)bestTrust(false, true, true));
+    TEST_ASSERT_EQUAL((int)ClockTrust::Manual, (int)bestTrust(false, false, true));
+    TEST_ASSERT_EQUAL((int)ClockTrust::None, (int)bestTrust(false, false, false));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_levels);
@@ -205,5 +212,6 @@ int main() {
     RUN_TEST(test_roundtrip);
     RUN_TEST(test_deserialize_rejects_garbage_and_clamps);
     RUN_TEST(test_event_counters_drain_and_accumulate);
+    RUN_TEST(test_best_trust_priority);
     return UNITY_END();
 }

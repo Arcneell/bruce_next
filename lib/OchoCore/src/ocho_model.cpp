@@ -206,4 +206,11 @@ uint32_t drain(Event e) {
     return (int)e < kEvents ? gCounters[(int)e].exchange(0, std::memory_order_relaxed) : 0;
 }
 
+ClockTrust bestTrust(bool ntp, bool gps, bool manual) {
+    if (ntp) return ClockTrust::Ntp;
+    if (gps) return ClockTrust::Gps;
+    if (manual) return ClockTrust::Manual;
+    return ClockTrust::None;
+}
+
 }  // namespace ocho

@@ -138,10 +138,26 @@ void GPSTracker::dump_gps_data() {
         return;
     }
     date_time_updated = true;
-    padprintf(2, "Date: %02d-%02d-%02d\n", gps.date.year(), gps.date.month(), gps.date.day());
-    padprintf(2, "Time: %02d:%02d:%02d\n", gps.time.hour(), gps.time.minute(), gps.time.second());
-    padprintf(2, "Sat:  %d\n", gps.satellites.value());
-    padprintf(2, "HDOP: %.2f\n", gps.hdop.hdop());
+    padprintf(2, "Date : %02d-%02d-%02d\n", gps.date.year(), gps.date.month(), gps.date.day());
+    padprintf(2, "Heure : %02d:%02d:%02d\n", gps.time.hour(), gps.time.minute(), gps.time.second());
+    padprintf(2, "Sat.  : %d\n", gps.satellites.value());
+    padprintf(2, "HDOP : %.2f\n", gps.hdop.hdop());
+
+    // Feed Ocho's trusted clock from the GPS fix (spec §9: NTP > GPS > manual). Only when the date is
+    // sane, and only if a better source (NTP/manual) has not already set the system clock.
+    if (!clock_set && gps.date.isValid() && gps.time.isValid() &&
+        gps.date.year() >= CURRENT_YEAR && gps.date.year() < CURRENT_YEAR + 5) {
+        rtc.setTime(
+            gps.time.second(), gps.time.minute(), gps.time.hour(), gps.date.day(), gps.date.month(),
+            gps.date.year()
+        );
+        struct tm t = rtc.getTimeStruct();
+        time_t epoch = mktime(&t);
+        struct timeval tv = {.tv_sec = epoch};
+        settimeofday(&tv, nullptr);
+        clock_set = true;
+        ocho_svc::setClockSource(ocho::ClockTrust::Gps);
+    }
 }
 
 void GPSTracker::create_filename() {

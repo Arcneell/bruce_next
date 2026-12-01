@@ -31,6 +31,12 @@ bool isCapture(Event);
 
 enum class Anim : uint8_t { Idle, Hunting, Satisfied, Bored, Sulking, Sleeping, Charging, LevelUp };
 
+// Source of the trusted clock, best first (spec §9): NTP > GPS > manual > none.
+enum class ClockTrust : uint8_t { None, Manual, Gps, Ntp };
+// The best available source. The clock is "trusted" (Ocho may sleep at night, mood decays on the real
+// date) only when the result is not None.
+ClockTrust bestTrust(bool ntp, bool gps, bool manual);
+
 constexpr uint8_t kMoodMin = 10;
 constexpr uint8_t kMoodMax = 100;
 constexpr uint32_t kXpMax = 100'000'000;

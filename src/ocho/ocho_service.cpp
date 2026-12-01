@@ -22,6 +22,9 @@ constexpr uint32_t kLineRotateMs = 8000;
 
 ocho::State g_state;
 bool g_dirty = false;
+bool g_ntpTime = false;
+bool g_gpsTime = false;
+bool g_manualTime = false;
 bool g_trusted = false;
 bool g_begun = false;
 uint32_t g_lastSaveMs = 0;
@@ -172,7 +175,21 @@ void plugs(ocho::Plug out[6]) {
     if (out[4] != P::Absent && BLEConnected) out[4] = P::Active;
 }
 
-void setTimeTrusted() { g_trusted = true; }
+// NTP > GPS > manual > none (spec §9). "trusted" (night sleep, real-date mood decay) = any source.
+static void refreshTrust() {
+    g_trusted = ocho::bestTrust(g_ntpTime, g_gpsTime, g_manualTime) != ocho::ClockTrust::None;
+}
+void setTimeTrusted() {
+    g_manualTime = true; // legacy entry point: manual/NTP callers both land here
+    refreshTrust();
+}
+void setClockSource(ocho::ClockTrust src) {
+    if (src == ocho::ClockTrust::Ntp) g_ntpTime = true;
+    else if (src == ocho::ClockTrust::Gps) g_gpsTime = true;
+    else if (src == ocho::ClockTrust::Manual) g_manualTime = true;
+    refreshTrust();
+}
+ocho::ClockTrust clockTrust() { return ocho::bestTrust(g_ntpTime, g_gpsTime, g_manualTime); }
 bool timeTrusted() { return g_trusted; }
 
 std::string bubbleLine() {
