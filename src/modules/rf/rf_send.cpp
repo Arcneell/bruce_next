@@ -25,7 +25,8 @@ FS *filesystem = NULL;
 
 // While an RfAwardBatch is alive, sends are only counted; it awards one SubGhzReplay on exit if any
 // signal really transmitted (a whole .sub file / key list, not each repeat).
-// Re-entrant batch: nested replays award a single SubGhzReplay when the outermost batch closes.
+// Re-entrant batch (UI task): nested replays award a single SubGhzReplay when the outermost closes.
+// Plain-int counters, not a cross-task lock — safe because the RF hardware is single-owner.
 static int rfBatchDepth = 0;
 static int rfBatchOk = 0;
 

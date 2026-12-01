@@ -144,8 +144,10 @@ void GPSTracker::dump_gps_data() {
     padprintf(2, "HDOP : %.2f\n", gps.hdop.hdop());
 
     // Feed Ocho's trusted clock from the GPS fix (spec §9: NTP > GPS > manual). Only when the date is
-    // sane, and only if a better source (NTP/manual) has not already set the system clock.
-    if (!clock_set && gps.date.isValid() && gps.time.isValid() &&
+    // sane, and only if no better source (NTP/manual) has already set the clock — so GPS never clobbers
+    // an NTP time (whose local-TZ offset Ocho's night window assumes).
+    if (!clock_set && ocho_svc::clockTrust() == ocho::ClockTrust::None && gps.date.isValid() &&
+        gps.time.isValid() &&
         gps.date.year() >= CURRENT_YEAR && gps.date.year() < CURRENT_YEAR + 5) {
         rtc.setTime(
             gps.time.second(), gps.time.minute(), gps.time.hour(), gps.date.day(), gps.date.month(),

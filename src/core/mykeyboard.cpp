@@ -345,11 +345,12 @@ bool handleCharacterAdd(
     (void)cursor_x;
     (void)cursor_y;
     (void)mask_input;
-    if (current_text.length() >= max_size) return false;
-    // Accented keys are stored as single Latin-1 bytes; the smooth fonts render UTF-8.
+    // Accented keys are stored as single Latin-1 bytes; the smooth fonts render UTF-8. Count the bytes
+    // actually appended so a 2-byte accent cannot push a byte-budgeted field one over max_size.
     const unsigned char b = (unsigned char)character;
-    if (b >= 0x80) current_text += ocho::latin1ToUtf8(b).c_str();
-    else current_text += character;
+    const std::string seq = b >= 0x80 ? ocho::latin1ToUtf8(b) : std::string(1, character);
+    if (current_text.length() + seq.size() > (size_t)max_size) return false;
+    current_text += seq.c_str();
     return true;
 }
 

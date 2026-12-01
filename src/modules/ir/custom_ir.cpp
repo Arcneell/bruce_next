@@ -75,8 +75,9 @@ void selectRecentIrMenu() {
 
 // While an IrAwardBatch is alive, sends are only counted; the batch awards one IrSend on exit if any
 // code really transmitted (a whole file, or an emulate that re-sends).
-// Re-entrant: a nested batch (file inside file, or a concurrent caller) does not reset the outer one;
-// the single IrSend is awarded when the outermost batch closes.
+// Re-entrant for nested batches on the UI task (file inside file): the single IrSend is awarded when
+// the outermost closes. The counters are plain int, not a cross-task lock; that is safe because the IR
+// hardware is single-owner, so the UI and serial paths never actually transmit at the same time.
 static int irBatchDepth = 0;
 static int irBatchOk = 0;
 

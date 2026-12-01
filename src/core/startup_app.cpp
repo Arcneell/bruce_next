@@ -49,7 +49,8 @@ bool StartupApp::startApp(const String &appName) const {
     const ocho::CapType cap = hw::currentCap().type;
     const bool needsRf = (appName == "Custom SubGHz");
     const bool needsLora = (appName == "GPS Tracker" || appName == "Wardriving" ||
-                            appName == "WardrivingBTEOnly" || appName == "WardrivingWifiOnly");
+                            appName == "WardrivingBTEOnly" || appName == "WardrivingWifiOnly" ||
+                            appName == "WardrivingNoRadio");
     if ((needsRf && cap != ocho::CapType::RF) || (needsLora && cap != ocho::CapType::LoRa)) {
         displayWarning(needsRf ? "Branche le Cap RF" : "Branche le Cap LoRa", true);
         return false;
