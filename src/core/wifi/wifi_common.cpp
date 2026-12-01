@@ -100,7 +100,7 @@ bool _wifiConnect(const String &ssid, int encryption, int32_t channel, const uin
 bool _connectToWifiNetwork(const String &ssid, const String &pwd, int32_t channel, const uint8_t *bssid) {
     if (FORCE_RADIO_TEARDOWN_ON_SWITCH) {
         if (BLEConnected) {
-            displayWarning("Board with no PSRAM, closing BLE Stack");
+            displayWarning("Pas de PSRAM, fermeture de la pile BLE");
             vTaskDelay(700 / portTICK_PERIOD_MS);
         }
         stopBLEStack();
@@ -108,7 +108,7 @@ bool _connectToWifiNetwork(const String &ssid, const String &pwd, int32_t channe
     }
 
     RAM_LOG("wifi pre-mode"); // Wi-Fi is already up from the menu scan by this point
-    drawMainBorderWithTitle("WiFi Connect");
+    drawMainBorderWithTitle("Connexion WiFi");
     padprintln("");
     padprint("Connecting to: " + ssid + ".");
     WiFi.mode(WIFI_MODE_STA);
@@ -126,7 +126,7 @@ bool _connectToWifiNetwork(const String &ssid, const String &pwd, int32_t channe
         Serial.print(".");
 
         if (i > 20) {
-            displayError("Wifi Offline");
+            displayError("WiFi hors ligne");
             vTaskDelay(500 / portTICK_RATE_MS);
             break;
         }
@@ -179,7 +179,7 @@ bool wifiConnectMenu(wifi_mode_t mode) {
 
     // Check if WiFi is in transition
     if (wifiTransitioning) {
-        displayTextLine("WiFi busy, please wait...");
+        displayTextLine("WiFi occupé, patientez…");
         vTaskDelay(500 / portTICK_PERIOD_MS);
         return false;
     }
@@ -193,7 +193,7 @@ bool wifiConnectMenu(wifi_mode_t mode) {
         case WIFI_STA: { // station mode
             int nets;
             if (!radioHasMemForWifi()) {
-                displayError("Low RAM: free BLE/SD first", true);
+                displayError("RAM basse : libérez BLE/SD d'abord", true);
                 return false;
             }
             WiFi.mode(WIFI_MODE_STA);
@@ -203,7 +203,7 @@ bool wifiConnectMenu(wifi_mode_t mode) {
 
             bool refresh_scan = false;
             do {
-                displayTextLine("Scanning..");
+                displayTextLine("Scan…");
                 nets = WiFi.scanNetworks();
                 if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
 
@@ -370,21 +370,21 @@ bool wifiConnecttoKnownNet(void) {
 
     // Check if WiFi is in transition
     if (wifiTransitioning) {
-        displayTextLine("WiFi busy, please wait...");
+        displayTextLine("WiFi occupé, patientez…");
         vTaskDelay(500 / portTICK_PERIOD_MS);
         return false;
     }
 
     // No-PSRAM guard: refuse before the scan brings Wi-Fi up in low memory.
     if (!radioHasMemForWifi()) {
-        displayError("Low RAM: free BLE/SD first", true);
+        displayError("RAM basse : libérez BLE/SD d'abord", true);
         return false;
     }
 
     bool result = false;
     int nets;
     // WiFi.mode(WIFI_MODE_STA);
-    displayTextLine("Scanning Networks..");
+    displayTextLine("Scan des réseaux…");
     WiFi.disconnect(true, true);
     vTaskDelay(10 / portTICK_PERIOD_MS);
     nets = WiFi.scanNetworks();

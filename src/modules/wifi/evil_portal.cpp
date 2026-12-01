@@ -126,7 +126,7 @@ bool EvilPortal::setup() {
 void EvilPortal::beginAP() {
     if (!_backgroundMode) {
         drawMainBorderWithTitle("EVIL PORTAL");
-        displayTextLine("Starting...");
+        displayTextLine("Démarrage…");
     }
     if (_verifyPwd) WiFi.mode(WIFI_MODE_APSTA);
     else WiFi.mode(WIFI_MODE_AP);
@@ -334,7 +334,7 @@ void EvilPortal::loop() {
                          if (fs->exists("/BruceEvilCreds")) {
                              loopSD(*fs, false, "CSV", "/BruceEvilCreds");
                          } else {
-                             displayTextLine("No credentials yet");
+                             displayTextLine("Aucun identifiant pour l'instant");
                              vTaskDelay(1000);
                          }
                      }
@@ -345,7 +345,7 @@ void EvilPortal::loop() {
 
             loopOptions(options);
             if (exitPortal) {
-                displayTextLine("Shutting down...");
+                displayTextLine("Arrêt…");
                 vTaskDelay(100 / portTICK_PERIOD_MS);
 
                 webServer.end();
@@ -439,20 +439,20 @@ void EvilPortal::drawScreen() {
         if (bruceConfig.evilPortalEndpoints.allowGetCreds) {
             padprintln("-> " + apIp + bruceConfig.evilPortalEndpoints.getCredsEndpoint + " -> get creds");
         } else {
-            padprintln("-> cred access disabled");
+            padprintln("-> accès identifiants désactivé");
         }
         if (bruceConfig.evilPortalEndpoints.allowSetSsid) {
             padprintln("-> " + apIp + bruceConfig.evilPortalEndpoints.setSsidEndpoint + " -> set ssid");
         } else {
-            padprintln("-> SSID change disabled");
+            padprintln("-> changement SSID désactivé");
         }
     } else {
-        padprintln("Endpoints hidden");
+        padprintln("Points d'accès masqués");
     }
     padprintln("");
 
-    padprintln("Captive Portal: ACTIVE");
-    padprintln("Notifications: ENABLED");
+    padprintln("Portail captif : ACTIF");
+    padprintln("Notifications : ACTIVÉES");
 
     if (!_verifyPwd) {
         padprint("Victims: " + String(totalCapturedCredentials));
@@ -466,7 +466,7 @@ void EvilPortal::drawScreen() {
         case HIDE_PASSWORD: passMode = "*hidden*"; break;
         case SAVE_LENGTH: passMode = "Length only"; break;
     }
-    padprintln("Pwd mode: " + passMode);
+    padprintln("Mode mot de passe : " + passMode);
     printLastCapturedCredential();
     printDeauthStatus();
 }
