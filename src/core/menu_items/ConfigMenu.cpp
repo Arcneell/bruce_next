@@ -279,23 +279,18 @@ void ConfigMenu::devMenu() {
 **********************************************************************/
 void ConfigMenu::pinsMenu() {
     while (true) {
+        // The CC1101/NRF24/LoRa/GPS buses come from hw::detectAndApplyCap() at every boot, so editing
+        // them by hand has no effect — they are not exposed here. W5500 is gone with Ethernet.
         std::vector<Option> localOptions = {
-            {"I2C Finder",     [this]() { find_i2c_addresses(); }                       },
-            {"CC1101 Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.CC1101_bus); } },
-            {"NRF24  Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.NRF24_bus); }  },
-            {"LoRa Pins",      [this]() { setSPIPinsMenu(bruceConfigPins.LoRa_bus); }   },
-            {"W5500 Pins",     [this]() { setSPIPinsMenu(bruceConfigPins.W5500_bus); }  },
-            {"SDCard Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },
-            {"I2C Pins",       [this]() { setI2CPinsMenu(bruceConfigPins.i2c_bus); }    },
-            {"UART Pins",      [this]() { setUARTPinsMenu(bruceConfigPins.uart_bus); }  },
-            {"GPS Pins",       [this]() { setUARTPinsMenu(bruceConfigPins.gps_bus); }   },
-            {"BadUSB Pins",    [this]() { setUARTPinsMenu(bruceConfigPins.badusb_bus); }},
-            {"Speaker Pins",   []() { setSpeakerPinsMenu(bruceConfigPins.speaker_bus); }},
+            {"Scan I2C",       [this]() { find_i2c_addresses(); }                       },
+            {"Broches SD",     [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },
+            {"Broches I2C",    [this]() { setI2CPinsMenu(bruceConfigPins.i2c_bus); }    },
+            {"Broches UART",   [this]() { setUARTPinsMenu(bruceConfigPins.uart_bus); }  },
+            {"Broches BadUSB", [this]() { setUARTPinsMenu(bruceConfigPins.badusb_bus); }},
+            {"Broches HP",     []() { setSpeakerPinsMenu(bruceConfigPins.speaker_bus); }},
 #if defined(HAS_MICROPHONE)
-            {"Mic Pins",       []() { setMicPinsMenu(bruceConfigPins.mic_bus); }        },
+            {"Broches micro",  []() { setMicPinsMenu(bruceConfigPins.mic_bus); }        },
 #endif
-            //{"Serial use USB",  [this]() { switchToUSBSerial(); }                       },
-            //{"Serial use UART", [this]() { switchToUARTSerial(); }                      },
             {"Back",           []() {}                                                  },
         };
 
