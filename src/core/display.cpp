@@ -227,149 +227,97 @@ void displayTextLine(const String &txt, bool waitKeyPress) {
     ui::toast(ui::Tone::Neutral, txt, waitKeyPress);
 }
 
+// --- Body text in the Ocho smooth font --------------------------------------------------------------
+// The legacy padprint*/padprintln family rendered the GLCD font, which has no accented glyphs, so the
+// French body text came out wrong. These now blit the Ocho VLW font (JetBrains Mono — monospace, so the
+// horizontal layout is preserved) straight onto the panel, decoding UTF-8. The tft cursor stays the
+// line-position state: x = pen, y = top of the current line.
+namespace {
+constexpr int kBodyLineH = 12; // Font::S is ~10 px tall; 12 px keeps typical info screens on one page
+
+// Draws one run (no newline) at the cursor and leaves the cursor at its right edge.
+void bodyRun(const String &s, int16_t padx) {
+    int x = padx * BORDER_PAD_X;
+    if (tft.getCursorX() > x) x = tft.getCursorX(); // continue a line started by a previous padprint
+    const int y = tft.getCursorY();
+    const int endX = drawUtf8Tft(x, y + ui::fontAscent(ui::Font::S), s, ui::Font::S,
+                                 bruceConfig.priColor, bruceConfig.bgColor);
+    tft.setCursor(endX, y);
+}
+
+// Draws `s` (splitting on '\n', and word-wrapping each segment to the screen width like the old
+// padprintln did), then moves to the start of the next line when `newline`.
+void bodyLine(const String &s, int16_t padx, bool newline) {
+    const int maxW = tftWidth - (padx + 1) * BORDER_PAD_X;
+    auto widthS = [](const std::string &t) { return ui::textWidth(ui::Font::S, t); };
+    int from = 0;
+    for (int i = 0; i <= s.length(); i++) {
+        if (i != (int)s.length() && s[i] != '\n') continue;
+        const std::string seg = s.substring(from, i).c_str();
+        // A segment that already fits is drawn as-is (keeps a padprint-continued line intact); a longer
+        // one is greedily wrapped onto successive lines.
+        if (tft.getCursorX() <= padx * BORDER_PAD_X && ui::textWidth(ui::Font::S, seg) > maxW) {
+            for (const std::string &line : ocho::wrap(seg, maxW, 32, widthS)) {
+                bodyRun(line.c_str(), padx);
+                tft.setCursor(BORDER_PAD_X, tft.getCursorY() + kBodyLineH);
+            }
+        } else {
+            bodyRun(seg.c_str(), padx);
+            if (i < (int)s.length()) tft.setCursor(BORDER_PAD_X, tft.getCursorY() + kBodyLineH);
+        }
+        from = i + 1;
+    }
+    if (newline) tft.setCursor(BORDER_PAD_X, tft.getCursorY() + kBodyLineH);
+}
+} // namespace
+
 void setPadCursor(int16_t padx, int16_t pady) {
-    for (int y = 0; y < pady; y++) tft.println();
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
+    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY() + pady * kBodyLineH);
 }
 
 void padprintf(int16_t padx, const char *format, ...) {
-    char buffer[64];
+    char buffer[128];
     va_list args;
     va_start(args, format);
     vsnprintf(buffer, sizeof(buffer), format, args);
     va_end(args);
-
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.printf("%s", buffer);
+    // printf strings usually carry a trailing '\n'; bodyLine handles embedded newlines.
+    bodyLine(String(buffer), padx, false);
 }
 void padprintf(const char *format, ...) {
-    char buffer[64];
+    char buffer[128];
     va_list args;
     va_start(args, format);
     vsnprintf(buffer, sizeof(buffer), format, args);
     va_end(args);
-
-    tft.setCursor(BORDER_PAD_X, tft.getCursorY());
-    tft.printf("%s", buffer);
+    bodyLine(String(buffer), 1, false);
 }
 
-void padprint(const String &s, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(s);
-}
-void padprint(const char str[], int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(str);
-}
-void padprint(char c, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(c);
-}
-void padprint(unsigned char b, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(b, base);
-}
-void padprint(int n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(n, base);
-}
-void padprint(unsigned int n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(n, base);
-}
-void padprint(long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(n, base);
-}
-void padprint(unsigned long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(n, base);
-}
-void padprint(long long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(n, base);
-}
-void padprint(unsigned long long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(n, base);
-}
-void padprint(double n, int digits, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.print(n, digits);
-}
+void padprint(const String &s, int16_t padx) { bodyRun(s, padx); }
+void padprint(const char str[], int16_t padx) { bodyRun(String(str), padx); }
+void padprint(char c, int16_t padx) { bodyRun(String(c), padx); }
+void padprint(unsigned char b, int base, int16_t padx) { bodyRun(String(b, base), padx); }
+void padprint(int n, int base, int16_t padx) { bodyRun(String(n, base), padx); }
+void padprint(unsigned int n, int base, int16_t padx) { bodyRun(String(n, base), padx); }
+void padprint(long n, int base, int16_t padx) { bodyRun(String(n, base), padx); }
+void padprint(unsigned long n, int base, int16_t padx) { bodyRun(String(n, base), padx); }
+void padprint(long long n, int base, int16_t padx) { bodyRun(String((long)n, base), padx); }
+void padprint(unsigned long long n, int base, int16_t padx) { bodyRun(String((unsigned long)n, base), padx); }
+void padprint(double n, int digits, int16_t padx) { bodyRun(String(n, digits), padx); }
 
-void padprintln(const String &s, int16_t padx) {
-    if (s.isEmpty()) {
-        tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-        tft.println(s);
-        return;
-    }
-
-    String buff;
-    size_t start = 0;
-    int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (FP * LW);
-
-    // automatically split into multiple lines
-    while (!(buff = s.substring(start, start + _maxCharsInLine)).isEmpty()) {
-        tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-        tft.println(buff);
-        start += buff.length();
-    }
-}
-void padprintln(const char str[], int16_t padx) {
-    if (strcmp(str, "") == 0) {
-        tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-        tft.println(str);
-        return;
-    }
-
-    String buff;
-    size_t start = 0;
-    int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (FP * LW);
-
-    // automatically split into multiple lines
-    while (!(buff = String(str).substring(start, start + _maxCharsInLine)).isEmpty()) {
-        tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-        tft.println(buff);
-        start += buff.length();
-    }
-}
-void padprintln(char c, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(c);
-}
-void padprintln(unsigned char b, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(b, base);
-}
-void padprintln(int n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(n, base);
-}
-void padprintln(unsigned int n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(n, base);
-}
-void padprintln(long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(n, base);
-}
-void padprintln(unsigned long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(n, base);
-}
-void padprintln(long long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(n, base);
-}
+void padprintln(const String &s, int16_t padx) { bodyLine(s, padx, true); }
+void padprintln(const char str[], int16_t padx) { bodyLine(String(str), padx, true); }
+void padprintln(char c, int16_t padx) { bodyLine(String(c), padx, true); }
+void padprintln(unsigned char b, int base, int16_t padx) { bodyLine(String(b, base), padx, true); }
+void padprintln(int n, int base, int16_t padx) { bodyLine(String(n, base), padx, true); }
+void padprintln(unsigned int n, int base, int16_t padx) { bodyLine(String(n, base), padx, true); }
+void padprintln(long n, int base, int16_t padx) { bodyLine(String(n, base), padx, true); }
+void padprintln(unsigned long n, int base, int16_t padx) { bodyLine(String(n, base), padx, true); }
+void padprintln(long long n, int base, int16_t padx) { bodyLine(String((long)n, base), padx, true); }
 void padprintln(unsigned long long n, int base, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(n, base);
+    bodyLine(String((unsigned long)n, base), padx, true);
 }
-void padprintln(double n, int digits, int16_t padx) {
-    tft.setCursor(padx * BORDER_PAD_X, tft.getCursorY());
-    tft.println(n, digits);
-}
+void padprintln(double n, int digits, int16_t padx) { bodyLine(String(n, digits), padx, true); }
 
 /*********************************************************************
 **  Function: loopOptions
