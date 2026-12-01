@@ -101,7 +101,7 @@ bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
 
     if (!databaseFile) {
         Serial.println("Failed to open database file.");
-        displayError("Fail to open file");
+        displayError("Échec d'ouverture du fichier");
         delay(2000);
         return false;
     }
@@ -213,7 +213,7 @@ bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
         if (check(SelPress)) // Pause TV-B-Gone
         {
             while (check(SelPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
-            if (!hideDefaultUI) { displayTextLine("Paused"); }
+            if (!hideDefaultUI) { displayTextLine("En pause"); }
 
             while (!check(SelPress)) { // If Presses Select again, continues
                 if (check(EscPress)) {
@@ -224,7 +224,7 @@ bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
             }
             while (check(SelPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
             if (endingEarly) break; // Cancels  custom IR Spam
-            if (!hideDefaultUI) { displayTextLine("Running, Wait"); }
+            if (!hideDefaultUI) { displayTextLine("En cours, patientez"); }
         }
     } // end while file has lines to process
     databaseFile.close();
@@ -339,7 +339,7 @@ void sendIRCommand(IRCode *code, bool hideDefaultUI) {
 void sendNECCommand(String address, String command, bool hideDefaultUI) {
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
     uint16_t addressValue = strtoul(address.substring(0, 2).c_str(), nullptr, 16);
     uint16_t commandValue = strtoul(command.substring(0, 2).c_str(), nullptr, 16);
     uint64_t data = irsend.encodeNEC(addressValue, commandValue);
@@ -361,7 +361,7 @@ void sendNECCommand(String address, String command, bool hideDefaultUI) {
 void sendNECextCommand(String address, String command, bool hideDefaultUI) {
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
 
     int first_zero_byte_pos = address.indexOf("00", 2);
     if (first_zero_byte_pos != -1) address = address.substring(0, first_zero_byte_pos);
@@ -400,7 +400,7 @@ void sendNECextCommand(String address, String command, bool hideDefaultUI) {
 void sendRC5Command(String address, String command, bool hideDefaultUI) {
     IRsend irsend(bruceConfigPins.irTx, true); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
     uint8_t addressValue = strtoul(address.substring(0, 2).c_str(), nullptr, 16);
     uint8_t commandValue = strtoul(command.substring(0, 2).c_str(), nullptr, 16);
     uint16_t data = irsend.encodeRC5(addressValue, commandValue);
@@ -420,7 +420,7 @@ void sendRC5Command(String address, String command, bool hideDefaultUI) {
 void sendRC6Command(String address, String command, bool hideDefaultUI) {
     IRsend irsend(bruceConfigPins.irTx, true); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
     address.replace(" ", "");
     command.replace(" ", "");
     uint32_t addressValue = strtoul(address.substring(0, 2).c_str(), nullptr, 16);
@@ -444,7 +444,7 @@ void sendRC6Command(String address, String command, bool hideDefaultUI) {
 void sendSamsungCommand(String address, String command, bool hideDefaultUI) {
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
     uint8_t addressValue = strtoul(address.substring(0, 2).c_str(), nullptr, 16);
     uint8_t commandValue = strtoul(command.substring(0, 2).c_str(), nullptr, 16);
     uint64_t data = irsend.encodeSAMSUNG(addressValue, commandValue);
@@ -466,7 +466,7 @@ void sendSamsungCommand(String address, String command, bool hideDefaultUI) {
 void sendSonyCommand(String address, String command, uint8_t nbits, bool hideDefaultUI) {
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
 
     address.replace(" ", "");
     command.replace(" ", "");
@@ -514,7 +514,7 @@ void sendSonyCommand(String address, String command, uint8_t nbits, bool hideDef
 void sendKaseikyoCommand(String address, String command, bool hideDefaultUI) {
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
 
     address.replace(" ", "");
     command.replace(" ", "");
@@ -573,7 +573,7 @@ bool sendDecodedCommand(String protocol, String value, uint8_t bits, bool hideDe
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
     bool success = false;
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
 
     if (hasACState(type)) {
         // need to send the state (still passed from value)
@@ -622,7 +622,7 @@ void sendRawCommand(uint16_t frequency, String rawData, bool hideDefaultUI) {
 
     IRsend irsend(bruceConfigPins.irTx); // Set the GPIO to be used to sending the message.
     irsend.begin();
-    if (!hideDefaultUI) { displayTextLine("Sending.."); }
+    if (!hideDefaultUI) { displayTextLine("Envoi…"); }
 
     uint16_t dataBufferSize = 1;
     for (int i = 0; i < rawData.length(); i++) {

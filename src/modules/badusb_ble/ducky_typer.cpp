@@ -451,22 +451,22 @@ static void queueOrSendKey(
 ) {
     if (!queueRecording) {
         sendSingleKey(hid, key);
-        displayTextLine("Sent: " + keyLabel);
+        displayTextLine("Envoyé : " + keyLabel);
         return;
     }
 
     if (queueContainsKey(queuedKeys, key)) {
-        displayWarning("Already queued: " + keyLabel);
+        displayWarning("Déjà en file : " + keyLabel);
         return;
     }
 
     if (!isModifierKeyForQueue(key) && queuedNonModifierCount(queuedKeys) >= 6) {
-        displayWarning("Queue full: max 6 non-modifier keys");
+        displayWarning("File pleine : max 6 touches");
         return;
     }
 
     queuedKeys.push_back({key, keyLabel});
-    displayTextLine("Queued: " + queueToString(queuedKeys));
+    displayTextLine("En file : " + queueToString(queuedKeys));
 }
 
 static void getMenuKey(const KeyboardMenuKey *src, KeyboardMenuKey *dst) {
@@ -514,7 +514,7 @@ keyboardSectionAction(HIDInterface *hid, bool &queueRecording, std::vector<Queue
     if (typedText == "\x1B" || typedText.length() == 0 || isKeyboardInputCanceled(typedText)) return;
 
     hid->print(typedText.c_str());
-    displayTextLine("Text sent");
+    displayTextLine("Texte envoyé");
 }
 
 static void
@@ -526,7 +526,7 @@ sendQueuedKeys(HIDInterface *hid, bool &queueRecording, const std::vector<Queued
     hid->releaseAll();
 
     queueRecording = false;
-    displaySuccess("Sent: " + queueToString(queuedKeys));
+    displaySuccess("Envoyé : " + queueToString(queuedKeys));
 }
 
 // ============================================================================
@@ -625,7 +625,7 @@ void ducky_startKb(HIDInterface *&hid, bool ble, int functionId) {
         Serial.printf("Creating new HID instance for BLE=%d\n", ble);
         if (ble) {
             if (!radioHasMemForBle()) {
-                displayError("Low RAM: free WiFi/SD first", true);
+                displayError("RAM basse : libérez WiFi/SD d'abord", true);
                 returnToMenu = true;
                 return;
             }
@@ -733,7 +733,7 @@ void ducky_setup(HIDInterface *&hid, bool ble) {
     Serial.println("Ducky typer begin");
 
     if (ble && bruceConfig.badUSBBLEKeyDelay < 50) {
-        displayWarning("Key delay is below 50ms. You may experience issues with missing keys.", true);
+        displayWarning("Délai < 50 ms : des touches peuvent manquer.", true);
     }
 
     tft.fillScreen(bruceConfig.bgColor);
@@ -756,7 +756,7 @@ void ducky_setup(HIDInterface *&hid, bool ble) {
     if (fs != nullptr) {
         bad_script = loopSD(*fs, true);
         if (bad_script == "") {
-            displayWarning("Canceled", true);
+            displayWarning("Annulé", true);
             returnToMenu = true;
             goto EXIT;
         }
@@ -775,14 +775,14 @@ void ducky_setup(HIDInterface *&hid, bool ble) {
                 printStatusBadUSBBLE("Preparing USB");
                 delay(2000);
             } else {
-                printStatusBadUSBBLE("Waiting Victim");
+                printStatusBadUSBBLE("Attente de la cible");
                 while (!hid->isConnected() && !check(EscPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
                 if (hid->isConnected()) {
                     BLEConnected = true;
                     printStatusBadUSBBLE("Preparing BLE");
                     delay(1000);
                 } else {
-                    displayWarning("Canceled", true);
+                    displayWarning("Annulé", true);
                     goto EXIT;
                 }
             }
@@ -833,7 +833,7 @@ void key_input(FS fs, const String &bad_script, HIDInterface *_hid) {
     tft.setTextSize(FP);
     tft.setTextColor(bruceConfig.priColor);
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE * 2, FP * 8 * 3 + 2 + STATUS_BAR_HEIGHT);
-    tft.print("Run Time:");
+    tft.print("Durée :");
     printDecimalTime(0);
 
     tft.drawLine(
@@ -847,7 +847,7 @@ void key_input(FS fs, const String &bad_script, HIDInterface *_hid) {
         tft.setTextSize(FP);
         tft.setTextColor(TFT_RED);
         tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE * 2, tftHeight / 2);
-        tft.print("Script output disabled");
+        tft.print("Sortie du script désactivée");
     }
 
     uint32_t startMillisBADUSBBLE = millis();
@@ -1013,12 +1013,12 @@ void ducky_keyboard(HIDInterface *&hid, bool ble) {
     if (returnToMenu) return;
 
     if (ble) {
-        displayTextLine("Waiting Victim");
+        displayTextLine("Attente de la cible");
         while (!hid->isConnected() && !check(EscPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
         if (hid->isConnected()) {
             BLEConnected = true;
         } else {
-            displayWarning("Canceled", true);
+            displayWarning("Annulé", true);
             goto EXIT;
         }
     } else {
@@ -1029,14 +1029,14 @@ void ducky_keyboard(HIDInterface *&hid, bool ble) {
     drawMainBorder();
     tft.setTextSize(FP);
     tft.setTextColor(bruceConfig.priColor);
-    tft.drawString("Keyboard Started", tftWidth / 2, tftHeight / 2);
+    tft.drawString("Clavier démarré", tftWidth / 2, tftHeight / 2);
 
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setTextSize(FP);
     drawMainBorder();
     tft.setCursor(BORDER_PAD_X, BORDER_PAD_Y);
-    if (ble) tft.println("BLE Keyboard:");
-    else tft.println("USB Keyboard:");
+    if (ble) tft.println("Clavier BLE :");
+    else tft.println("Clavier USB :");
     tft.drawCentreString(
         "> " + String(KB_HID_EXIT_MSG) + " <", tftWidth / 2, tftHeight - BORDER_PAD_X - LH * FP, 1
     );
@@ -1073,7 +1073,7 @@ void ducky_keyboard(HIDInterface *&hid, bool ble) {
                     tft.drawCentreString(
                         "                                  ", tftWidth / 2, tftHeight / 2, 1
                     );
-                tft.drawCentreString("Pressed: " + keyStr, tftWidth / 2, tftHeight / 2, 1);
+                tft.drawCentreString("Appuyé : " + keyStr, tftWidth / 2, tftHeight / 2, 1);
                 _mymsg = keyStr;
             }
             debounce = millis();
@@ -1097,7 +1097,7 @@ void MediaCommands(HIDInterface *hid, bool ble) {
     safeCleanupDuckyBLE(hid);
     ducky_startKb(hid, true, 1); // functionId 1 = Media
 
-    displayTextLine("Pairing...");
+    displayTextLine("Appairage…");
 
     while (!hid->isConnected() && !check(EscPress)) { delay(50); };
 
@@ -1215,13 +1215,13 @@ void printHeaderBadUSBBLE(const String &bad_script) {
     tft.drawCentreString("BadUSB/BLE", tftWidth / 2, FP + STATUS_BAR_HEIGHT);
 
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE * 2, FP * 8 * 1 + 2 + STATUS_BAR_HEIGHT);
-    tft.print("Script: ");
+    tft.print("Script : ");
     tft.setTextColor(bruceConfig.secColor);
     tft.print(bad_script.substring(bad_script.lastIndexOf("/") + 1));
 
     tft.setCursor(BORDER_OFFSET_FROM_SCREEN_EDGE * 2, FP * 8 * 2 + 2 + STATUS_BAR_HEIGHT);
     tft.setTextColor(bruceConfig.priColor);
-    tft.println("Status:");
+    tft.println("État :");
 }
 
 void printTFTBadUSBBLE(const String &text, uint16_t color, bool newline) {
@@ -1285,7 +1285,7 @@ bool handlePauseResume() {
     while (check(SelPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
     printStatusBadUSBBLE("Paused - " + String(BTN_ALIAS) + " to resume");
     if (!waitForButtonPress()) {
-        printStatusBadUSBBLE("Canceled");
+        printStatusBadUSBBLE("Annulé");
         return false;
     }
     printStatusBadUSBBLE("Running");
@@ -1301,12 +1301,12 @@ void PresenterMode(HIDInterface *&hid, bool ble) {
     if (ble) safeCleanupDuckyBLE(hid);
     ducky_startKb(hid, ble, 3); // functionId 3 = Presenter
 
-    displayTextLine("Pairing...");
+    displayTextLine("Appairage…");
 
     while (!hid->isConnected() && !check(EscPress)) { vTaskDelay(pdMS_TO_TICKS(1)); }
 
     if (!hid->isConnected()) {
-        displayWarning("Canceled", true);
+        displayWarning("Annulé", true);
         returnToMenu = true;
         return;
     }
