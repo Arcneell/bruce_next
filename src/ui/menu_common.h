@@ -14,7 +14,8 @@ struct Option;
 namespace ui {
 namespace menu {
 
-// The options a menu shows. "Back" / "Retour" are hidden (Esc runs them), unless nothing else is left.
+// The options a menu shows. "Back" / "Retour" are hidden (Esc runs them) and so is "Main Menu" (Esc
+// returns -1 when there is no Back), unless nothing else is left.
 struct Entries {
     std::vector<int> items; // option indices, in display order
     int back = -1;          // hidden Back option run by Esc, -1 when Esc returns -1

@@ -190,7 +190,8 @@ void BLENinebot::loop() {
         bool returnToMenu = false;
         deviceSelection.push_back({"Scan again", [&]() { returnToMenu = false; }});
         deviceSelection.push_back({"Main Menu", [&]() { returnToMenu = true; }});
-        loopOptions(deviceSelection);
+        // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+        if (loopOptions(deviceSelection) < 0) return;
 
         if (returnToMenu) return;
 

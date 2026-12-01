@@ -87,7 +87,8 @@ bool EvilPortal::setup() {
         options.insert(options.begin(), {"Default", [this]() { loadDefaultHtml_one(); }});
     }
 
-    loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0) return false;
     if (returnToMenu) return false;
 
     memcpy(deauth_frame, deauth_frame_default, sizeof(deauth_frame_default));

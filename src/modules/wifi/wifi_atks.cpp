@@ -263,7 +263,8 @@ void wifi_atk_menu() {
         {"Enhanced Deauth", [=]() { enhancedDeauthMenu(); }},
     };
     addOptionToMainMenu();
-    loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0) return;
     if (!returnToMenu) {
         if (!wifi_atk_setWifi()) return;
     }
@@ -658,8 +659,9 @@ AGAIN:
     };
     addOptionToMainMenu();
 
-    loopOptions(options);
-    if (!returnToMenu) goto AGAIN;
+    const int choice = loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (!returnToMenu && choice >= 0) goto AGAIN;
 }
 
 void target_atk(const String &tssid, const String &mac, uint8_t channel) {

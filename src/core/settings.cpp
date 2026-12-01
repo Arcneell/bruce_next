@@ -326,24 +326,6 @@ void setUIColor() {
     }
 }
 
-/*********************************************************************
-**  Function: setMainMenuStyleMenu
-**  Choose how the main menu presents the modules
-**********************************************************************/
-void setMainMenuStyleMenu() {
-    options = {
-        {"Carousel",
-         []() { bruceConfig.setMainMenuStyle(MAIN_MENU_CAROUSEL); },
-         bruceConfig.mainMenuStyle == MAIN_MENU_CAROUSEL},
-        {"Grid",
-         []() { bruceConfig.setMainMenuStyle(MAIN_MENU_GRID); },
-         bruceConfig.mainMenuStyle == MAIN_MENU_GRID    },
-    };
-    addOptionToMainMenu();
-
-    loopOptions(options, bruceConfig.mainMenuStyle);
-}
-
 uint16_t alterOneColorChannel565(uint16_t color, int newR, int newG, int newB) {
     uint8_t r = (color >> 11) & 0x1F;
     uint8_t g = (color >> 5) & 0x3F;
@@ -819,9 +801,10 @@ void setClock() {
     };
 
     addOptionToMainMenu();
-    loopOptions(options);
+    const int choice = loopOptions(options);
 
-    if (returnToMenu) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (returnToMenu || choice < 0) return;
 
     if (bruceConfig.automaticTimeUpdateViaNTP) {
         if (!wifiConnected) wifiConnectMenu();
@@ -1112,9 +1095,10 @@ void setIrTxRepeats() {
     };
     addOptionToMainMenu();
 
-    loopOptions(options);
+    const int choice = loopOptions(options);
 
-    if (returnToMenu) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (returnToMenu || choice < 0) return;
 
     bruceConfigPins.setIrTxRepeats(chRpts);
 }

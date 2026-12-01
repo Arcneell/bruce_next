@@ -12,7 +12,8 @@ struct Option;
 // Option::selected marks it with a dot (current value of a setting).
 //
 // Options labelled "Back" or "Retour" are not shown: Esc plays their role. Esc on such a menu runs that
-// option, as choosing it did, and returns its index; without one Esc returns -1.
+// option, as choosing it did, and returns its index; without one Esc returns -1. "Main Menu" options
+// (addOptionToMainMenu) are hidden too, but Esc never runs them.
 //
 // Remote control: menuOptionType / menuOptionLabel describe the menu and Option::hovered follows the
 // selection (serial `options`, WebUI); `options N` (forceMenuOption) runs option N, hidden ones included.

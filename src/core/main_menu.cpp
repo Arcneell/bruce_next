@@ -57,5 +57,6 @@ RESTART: // using gotos to avoid stackoverflow after many choices
     addOptionToMainMenu();
     index = loopOptions(options, index);
     bruceConfig.saveFile();
-    if (!returnToMenu) goto RESTART;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (!returnToMenu && index >= 0) goto RESTART;
 }

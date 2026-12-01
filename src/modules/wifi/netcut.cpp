@@ -871,8 +871,9 @@ DeviceListMenu:
     options.push_back({"Re-Scan", []() { netcutScanDevices(); }});
 
     addOptionToMainMenu();
-    loopOptions(options, MENU_TYPE_SUBMENU, "NetCut ARP");
+    const int choice = loopOptions(options, MENU_TYPE_SUBMENU, "NetCut ARP");
     options.clear();
 
-    if (!returnToMenu) goto DeviceListMenu;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (!returnToMenu && choice >= 0) goto DeviceListMenu;
 }

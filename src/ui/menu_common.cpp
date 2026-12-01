@@ -21,6 +21,10 @@ bool isBackLabel(const String &label) {
     return label.equalsIgnoreCase("Back") || label.equalsIgnoreCase("Retour");
 }
 
+// addOptionToMainMenu() (core/utils.cpp): Esc already leaves, and running it on Esc would leave the
+// whole tool, so it is hidden without becoming the Esc option.
+bool isMainMenuLabel(const String &label) { return label.equalsIgnoreCase("Main Menu"); }
+
 } // namespace
 
 Entries buildEntries(const std::vector<Option> &opts) {
@@ -30,9 +34,10 @@ Entries buildEntries(const std::vector<Option> &opts) {
             if (e.back < 0) e.back = static_cast<int>(i);
             continue;
         }
+        if (isMainMenuLabel(opts[i].label)) continue;
         e.items.push_back(static_cast<int>(i));
     }
-    if (e.items.empty()) { // only Back options: show them, Esc returns -1
+    if (e.items.empty()) { // only Back / Main Menu options: show them, Esc returns -1
         for (size_t i = 0; i < opts.size(); i++) e.items.push_back(static_cast<int>(i));
         e.back = -1;
     }

@@ -1272,7 +1272,8 @@ void MediaCommands(HIDInterface *hid, bool ble) {
         addOptionToMainMenu();
         index = loopOptions(options, index);
         hid->releaseAll();
-        if (!returnToMenu) goto reMenu;
+        // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+        if (!returnToMenu && index >= 0) goto reMenu;
     }
 
     safeCleanupDuckyBLE(hid);

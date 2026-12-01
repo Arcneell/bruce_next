@@ -11,9 +11,9 @@
 #include <cctype>
 #include <cmath>
 #include <cstring>
-#include <strings.h>
 #include <globals.h>
 #include <ocho_core.h>
+#include <strings.h>
 
 #include "core/utils.h"
 #include "hw/cap_detect.h"

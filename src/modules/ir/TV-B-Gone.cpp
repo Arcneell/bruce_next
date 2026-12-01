@@ -258,7 +258,8 @@ void StartTvBGone() {
     };
     addOptionToMainMenu();
 
-    loopOptions(options);
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (loopOptions(options) < 0) return;
 
     if (!returnToMenu) {
         bool endingEarly = false;

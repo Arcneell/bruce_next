@@ -90,6 +90,7 @@ bool takeLoaderRequest(ToolId &id) {
     flushInput();
     returnToMenu = false;
     tft.fillScreen(bruceConfig.bgColor);
+    setCurrentTool(ToolId::Settings); // the apps' menus take the neutral Réglages colours
     if (app == kAppWebUi) loopOptionsWebUi();
     else if (app == kAppLittleFs) loopSD(LittleFS);
     returnToMenu = false;
@@ -115,6 +116,7 @@ void launchTool(ToolId id) {
     returnToMenu = false;
     tft.fillScreen(bruceConfig.bgColor);
     tool(id).menu->optionsMenu();
+    setCurrentTool(ToolId::Settings); // no tool context outside the tool
     returnToMenu = false;
     flushInput();
 }

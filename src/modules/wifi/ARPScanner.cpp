@@ -226,10 +226,11 @@ ScanHostMenu:
     }
     addOptionToMainMenu();
 
-    loopOptions(options);
+    const int choice = loopOptions(options);
     options.clear();
 
-    if (!returnToMenu) goto ScanHostMenu;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc, so leave here too
+    if (!returnToMenu && choice >= 0) goto ScanHostMenu;
     hostslist_eth.clear();
 }
 
