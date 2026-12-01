@@ -147,12 +147,9 @@ void _setup_gpio() {
     // The pins are mapped later by hw::detectAndApplyCap().
     hw::setCapPinsSafe();
 }
+// Set by the polling path in InputHandler when GPIO11 is seen LOW (key event pending); cleared once the
+// TCA8418 FIFO is drained. No hardware ISR drives it any more (see _post_setup_gpio).
 volatile bool kb_interrupt = false;
-void IRAM_ATTR gpio_isr_handler(void *arg) {
-    kb_interrupt = true;
-    // static long i = 0;
-    // Serial.printf("interrupt %ld\n", i++);
-}
 void _post_setup_gpio() {
     hal_bright_attach(TFT_BL);
     hal_bright_set(TFT_BL, 100, brightCurve);
@@ -209,8 +206,11 @@ void _post_setup_gpio() {
 
     tca.matrix(7, 8);
     tca.flush();
+    // The TCA8418 INT pin (GPIO11) is pulled LOW while a key event is pending; InputHandler polls it
+    // with digitalRead(11) every cycle. We deliberately do NOT attachInterrupt() here: allocating a GPIO
+    // ISR via IPC at boot panicked intermittently ("Unhandled debug exception" in esp_intr_alloc, ~1
+    // boot in 4), and the polling path is the real signal — the interrupt was only an optimization.
     pinMode(11, INPUT);
-    attachInterruptArg(digitalPinToInterrupt(11), gpio_isr_handler, nullptr, CHANGE);
     tca.enableInterrupts();
 }
 
@@ -268,12 +268,8 @@ void InputHandler(void) {
         keyStroke key;
 
         if (kb_interrupt || digitalRead(11) == LOW) {
-            if (!kb_interrupt && digitalRead(11) == LOW) {
-                detachInterrupt(digitalPinToInterrupt(11));
-                attachInterruptArg(digitalPinToInterrupt(11), gpio_isr_handler, nullptr, CHANGE);
-                Serial.println("Forcing keyboard interrupt, Restoring Interruptions.");
-                kb_interrupt = true;
-            }
+            // GPIO11 LOW = the TCA8418 has a key event pending (polled, no hardware ISR).
+            if (!kb_interrupt && digitalRead(11) == LOW) { kb_interrupt = true; }
 
             while (tca.available() > 0) {
                 int keyEvent = tca.getEvent();
