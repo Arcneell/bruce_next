@@ -1,6 +1,7 @@
 #include "screen_commands.h"
 #include "core/settings.h"
 #include "core/utils.h" // time
+#include "ui/canvas.h"
 #include "ui/demo.h"
 #include <globals.h>
 
@@ -96,6 +97,14 @@ uint32_t uiDemoCallback(cmd *c) {
     return true;
 }
 
+uint32_t uiShotCallback(cmd *c) {
+    const String opt = Command(c).getArgument("option").getValue();
+    const bool on = (opt != "off");
+    ui::frameSetCapture(on);
+    serialDevice->printf("ui shot : capture %s\n", on ? "ON" : "OFF");
+    return true;
+}
+
 void createScreenCommands(SimpleCLI *cli) {
     Command clockCmd = cli->addCommand("clock", clockCallback);
 
@@ -114,4 +123,6 @@ void createScreenCommands(SimpleCLI *cli) {
 
     Command uiCmd = cli->addCompositeCmd("ui");
     uiCmd.addCommand("demo", uiDemoCallback);
+    Command uiShot = uiCmd.addCommand("shot", uiShotCallback);
+    uiShot.addPosArg("option", "on");
 }

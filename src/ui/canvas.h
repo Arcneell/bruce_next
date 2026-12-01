@@ -71,6 +71,7 @@ public:
     // scene may draw anything; drawing outside `area` is clipped away.
     bool render(const std::function<void(Canvas &)> &scene, const Rect &area);
     void releaseBuffers(); // frees the sprite before a tool runs
+    // Screen capture over serial (see canvas.cpp)
     bool bandMode() const;
 
 private:
@@ -82,5 +83,9 @@ private:
     int bandH_ = kScreenH; // rows per render pass
     int logged_ = -1;      // last band height written to the log (0 = none; logged once per change)
 };
+
+// Turns serial screen capture on/off (PC verification; see canvas.cpp). While on, every Frame band is
+// streamed as base64 RGB565 with its screen offset.
+void frameSetCapture(bool on);
 
 } // namespace ui

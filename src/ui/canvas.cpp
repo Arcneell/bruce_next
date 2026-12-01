@@ -7,6 +7,48 @@
 
 namespace ui {
 
+// --- Screen capture over serial (PC verification) ----------------------------------------------------
+// The ST7789 is wired write-only (TFT_MISO = -1), so the panel can't be read back. Instead, while
+// capture is on, every band Frame pushes is also streamed as base64 RGB565 with its screen offset; a PC
+// script (tools/serial_screenshot.py) reassembles the 240x135 image. Only Frame-rendered pixels are
+// captured (that is exactly the Ocho UI: home, menus, dialogs, ActionScreen).
+namespace {
+bool gCapture = false;
+const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+void streamBand(const uint16_t *buf, int firstRow, int x0, int w, int rows, int screenY) {
+    Serial.printf("#SHOT %d %d %d %d\n", x0, screenY, w, rows);
+    uint8_t trio[3];
+    int n = 0;
+    char out[4];
+    auto flush3 = [&](int count) {
+        out[0] = kB64[trio[0] >> 2];
+        out[1] = kB64[((trio[0] & 3) << 4) | (count > 1 ? trio[1] >> 4 : 0)];
+        out[2] = count > 1 ? kB64[((trio[1] & 15) << 2) | (count > 2 ? trio[2] >> 6 : 0)] : '=';
+        out[3] = count > 2 ? kB64[trio[2] & 63] : '=';
+        Serial.write((const uint8_t *)out, 4);
+    };
+    for (int r = 0; r < rows; r++) {
+        const uint16_t *row = buf + (firstRow + r) * kScreenW + x0;
+        for (int c = 0; c < w; c++) {
+            const uint16_t px = row[c];
+            const uint8_t bytes[2] = {(uint8_t)(px >> 8), (uint8_t)(px & 0xFF)};
+            for (int k = 0; k < 2; k++) {
+                trio[n++] = bytes[k];
+                if (n == 3) {
+                    flush3(3);
+                    n = 0;
+                }
+            }
+        }
+    }
+    if (n > 0) flush3(n);
+    Serial.print("\n#END\n");
+}
+} // namespace
+
+void frameSetCapture(bool on) { gCapture = on; }
+
 Canvas::Canvas(TFT_eSprite &spr, int originY)
     : Canvas(spr, originY, Rect{0, originY, kScreenW, spr.height()}) {}
 
@@ -91,6 +133,8 @@ bool Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area)
         scene(c);
         spr_->resetViewport();
         spr_->pushSprite(x0, by, x0, sy, x1 - x0, rows);
+        if (gCapture)
+            streamBand(static_cast<uint16_t *>(spr_->getPointer()), sy, x0, x1 - x0, rows, by);
     }
     return true;
 }
