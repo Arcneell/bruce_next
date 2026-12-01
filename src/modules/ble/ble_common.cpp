@@ -67,10 +67,10 @@ void ble_info(const String &name, const String &address, const String &signal) {
     tft.setTextColor(bruceConfig.priColor);
     int rowStep = LH * FP + 10;
     int row1Y = BORDER_PAD_Y + FM * LH + 4;
-    tft.drawCentreString("-=Information=-", tftWidth / 2, BORDER_PAD_Y, SMOOTH_FONT);
-    tft.drawString("Name: " + name, BORDER_PAD_X, row1Y);
+    tft.drawCentreString("-=Informations=-", tftWidth / 2, BORDER_PAD_Y, SMOOTH_FONT);
+    tft.drawString("Nom : " + name, BORDER_PAD_X, row1Y);
     tft.drawString("Adresse: " + address, BORDER_PAD_X, row1Y + rowStep);
-    tft.drawString("Signal: " + String(signal) + " dBm", BORDER_PAD_X, row1Y + 2 * rowStep);
+    tft.drawString("Signal : " + String(signal) + " dBm", BORDER_PAD_X, row1Y + 2 * rowStep);
     tft.drawCentreString(
         "   Press " + String(BTN_ALIAS) + " to act", tftWidth / 2, tftHeight - BORDER_PAD_X - LH * FP, 1
     );
@@ -136,7 +136,7 @@ bool ble_scan_setup() {
 
     // FIX: Always try to init - if already init'd, it's a no-op
     if (!radioHasMemForBle()) {
-        displayError("Low RAM: free WiFi/SD first", true);
+        displayError("RAM basse : libérez WiFi/SD d'abord", true);
         returnToMenu = true;
         return false;
     }
@@ -147,7 +147,7 @@ bool ble_scan_setup() {
     RAM_LOG("ble-scan post-init");
     pBLEScan = BLEDevice::getScan();
     if (!pBLEScan) {
-        displayError("Failed to get scan object", true);
+        displayError("Échec d'accès à l'objet de scan", true);
         return false;
     }
 
@@ -174,7 +174,7 @@ bool ble_scan_setup() {
 }
 
 void ble_scan() {
-    displayTextLine("Scanning..");
+    displayTextLine("Scan…");
 
     options = {};
     options.reserve(MAX_DISPLAY_DEVICES);
@@ -184,7 +184,7 @@ void ble_scan() {
         bleWasActiveBefore || BLEStateManager::isBLEActive() || BLEStateManager::getActiveClientCount() > 0;
 
     if (!ble_scan_setup() || pBLEScan == nullptr) {
-        displayError("Failed to init BLE scan");
+        displayError("Échec d'init du scan BLE");
         return;
     }
 
@@ -222,7 +222,7 @@ void ble_scan() {
         if (options.size() >= MAX_DISPLAY_DEVICES) { options.emplace_back("... and more devices", nullptr); }
         if (deviceCount > 0) ocho_svc::award(ocho::Event::BleScan); // one per completed scan with results
     } catch (...) {
-        displayError("BLE scan error");
+        displayError("Erreur de scan BLE");
         pBLEScan->clearResults();
         return;
     }
@@ -238,7 +238,7 @@ void ble_scan() {
         loopOptions(options);
         options.clear();
     } else {
-        displayError("No devices found");
+        displayError("Aucun appareil trouvé");
         delay(1000);
     }
 }
@@ -254,20 +254,20 @@ bool initBLEServer() {
 
     pServer = BLEDevice::createServer();
     if (!pServer) {
-        displayError("Failed to create BLE server");
+        displayError("Échec de création du serveur BLE");
         return false;
     }
 
     pServer->setCallbacks(new MyServerCallbacks());
     pService = pServer->createService(SERVICE_UUID);
     if (!pService) {
-        displayError("Failed to create BLE service");
+        displayError("Échec de création du service BLE");
         return false;
     }
 
     pTxCharacteristic = pService->createCharacteristic(CHARACTERISTIC_RX_UUID, NIMBLE_PROPERTY::NOTIFY);
     if (!pTxCharacteristic) {
-        displayError("Failed to create TX characteristic");
+        displayError("Échec de création de la caractéristique TX");
         return false;
     }
 
@@ -276,7 +276,7 @@ bool initBLEServer() {
         CHARACTERISTIC_TX_UUID, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR
     );
     if (!pRxCharacteristic) {
-        displayError("Failed to create RX characteristic");
+        displayError("Échec de création de la caractéristique RX");
         return false;
     }
     pRxCharacteristic->setCallbacks(new MyCallbacks());
@@ -297,7 +297,7 @@ void disPlayBLESend() {
 
     if (!pServer) {
         if (!initBLEServer()) {
-            displayError("Failed to init BLE server");
+            displayError("Échec d'init du serveur BLE");
             return;
         }
     }
@@ -374,7 +374,7 @@ void ble_test() {
     if (!is_ble_inited) {
         printf("Init ble server\n");
         if (!initBLEServer()) {
-            displayError("Failed to init BLE server");
+            displayError("Échec d'init du serveur BLE");
             return;
         }
         delay(100);
