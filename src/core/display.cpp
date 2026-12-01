@@ -6,9 +6,45 @@
 #include "settings.h" //for timeStr
 #include "utils.h"
 #include "ui/menus.h"
+#include "ui/fonts.h"
 #include <JPEGDecoder.h>
 #include <interface.h> //for charging ischarging to print charging indicator
 #include <memory>
+#include <ocho_core.h>
+
+// Draws a UTF-8 string with the Ocho smooth font straight onto the panel (antialiased against `bg`),
+// so the legacy drawMainBorder/padprint screens render accents (é è à ç ...) the GLCD font can't.
+// `x`,`baseline` are the pen start and text baseline; returns the x after the string.
+int drawUtf8Tft(int x, int baseline, const String &s, ui::Font f, uint16_t fg, uint16_t bg) {
+    const std::string str = s.c_str();
+    size_t i = 0;
+    uint32_t cp;
+    const int space = ui::fontSpaceWidth(f);
+    while (i < str.size()) {
+        i = ocho::utf8Next(str, i, &cp);
+        if (cp == ' ') {
+            x += space;
+            continue;
+        }
+        ui::Glyph g;
+        if (!ui::findGlyph(f, cp, g)) {
+            x += space;
+            continue;
+        }
+        for (int row = 0; row < g.h; row++) {
+            const uint8_t *src = g.bits + row * g.w;
+            const int py = baseline - g.dy + row;
+            for (int col = 0; col < g.w; col++) {
+                const uint8_t a = src[col];
+                if (a < 8) continue;
+                const int px = x + g.dx + col;
+                tft.drawPixel(px, py, a >= 248 ? fg : ocho::lerp565(bg, fg, a));
+            }
+        }
+        x += g.advance;
+    }
+    return x;
+}
 
 // Send the ST7789 into or out of sleep mode
 void panelSleep(bool on) {
@@ -476,21 +512,17 @@ void drawMainBorderWithTitle(const String &title, bool clear) {
 }
 
 void printTitle(const String &title) {
-    String t = title;
-    t.toUpperCase();
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-
-    // Scale down title font if it doesn't fit the screen width
-    int titleSize = FM;
-    while (titleSize > FP && (int)(t.length() * titleSize * LW) > tftWidth - 2 * BORDER_PAD_X) {
-        titleSize--;
-    }
-
-    tft.setTextSize(titleSize);
-    tft.setCursor((tftWidth - (t.length() * titleSize * LW)) / 2, BORDER_PAD_Y);
-    tft.println(t);
-
+    // Ocho smooth font (accents render, unlike the GLCD font), centred, in the primary colour. A title
+    // too wide for the screen drops to the small font, then is clipped by the glyph blitter.
+    ui::Font f = ui::Font::L;
+    if (ui::textWidth(f, title.c_str()) > tftWidth - 2 * BORDER_PAD_X) f = ui::Font::M;
+    if (ui::textWidth(f, title.c_str()) > tftWidth - 2 * BORDER_PAD_X) f = ui::Font::S;
+    const int w = ui::textWidth(f, title.c_str());
+    const int x = (tftWidth - w) / 2 < BORDER_PAD_X ? BORDER_PAD_X : (tftWidth - w) / 2;
+    drawUtf8Tft(x, BORDER_PAD_Y + ui::fontAscent(f), title, f, bruceConfig.priColor, bruceConfig.bgColor);
+    // Keep the text cursor where the GLCD title used to leave it, so the body text below lines up.
     tft.setTextSize(FP);
+    tft.setCursor(BORDER_PAD_X, BORDER_PAD_Y + FM * LH);
 }
 
 void printSubtitle(const String &subtitle, bool withLine) {

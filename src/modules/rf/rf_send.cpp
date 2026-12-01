@@ -9,6 +9,8 @@
 #include "protocols/rf_protocol_engine.h"
 #include "rf_utils.h"
 #include "ocho/ocho_service.h"
+#include "ui/screen.h"
+#include "ui/theme.h"
 
 #define CLOSE_MENU 3
 #define MAIN_MENU 4
@@ -234,37 +236,26 @@ void loopEmulate(RfCodes &data) {
 
 void display_info(RfCodes &data) {
     char hexString[64] = {0};
-
-    drawMainBorderWithTitle("Émission RF");
-
-    padprintln("Fréquence : " + String(data.frequency / 1000000.0) + " MHz");
-
+    ui::ActionScreen s(ui::ToolId::SubGhz, "Émission");
+    s.setContext("› " + std::string(String(data.frequency / 1000000.0).c_str()) + " MHz");
     if (data.serial != 0) {
-        padprintln("Protocole : KeeLoq");
-        padprintln("Fabricant : " + data.mf_name);
-
+        s.setKeyValue("KeeLoq");
+        s.addLine("Fabricant", data.mf_name.c_str());
         decimalToHexString(data.serial, hexString);
-        padprintln("Série : " + String(hexString));
-
-        padprintln("Bouton : " + String(data.btn));
-        padprintln("Compteur : " + String(data.cnt));
-        padprintln("\n");
-
+        s.addLine("Série", hexString);
+        s.addLine("Bouton", String(data.btn).c_str());
+        s.addLine("Compteur", String(data.cnt).c_str());
         decimalToHexString(data.key, hexString);
-        padprintln("Charge : " + String(hexString));
+        s.addLine("Charge", hexString);
     } else {
-        padprintln("Protocole : " + String(data.protocol) + "(" + data.preset + ")");
-
+        s.setKeyValue(std::string(data.protocol.c_str()) + " (" + data.preset.c_str() + ")");
         for (uint64_t key : keyList) {
             decimalToHexString(key, hexString);
-            padprintln("Clé : " + String(hexString));
+            s.addLine("Clé", hexString);
         }
     }
-
-    padprintln("");
-    padprintln("");
-
-    padprintln("[OK] envoyer · [Suiv.] options");
+    s.setHints({{"OK", "envoyer", ui::tool(ui::ToolId::SubGhz).color}, {"Suiv.", "options", ui::col::kCyan}});
+    s.render();
 }
 
 bool readSubFile(FS *fs, const String &filepath, RfCodes &data) {

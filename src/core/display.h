@@ -173,6 +173,8 @@ inline int loopOptions(std::vector<Option> &options) {
 void drawStatusBar();
 void drawMainBorder(bool clear = true);
 void drawMainBorderWithTitle(const String &title, bool clear = true);
+namespace ui { enum class Font; }
+int drawUtf8Tft(int x, int baseline, const String &s, ui::Font f, uint16_t fg, uint16_t bg);
 void printTitle(const String &title);
 void printSubtitle(const String &subtitle, bool withLine = true);
 void printFootnote(const String &text);
