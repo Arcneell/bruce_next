@@ -1484,8 +1484,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1505,8 +1506,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.sck = sel;
         else if (opt == 2) points.miso = sel;
         else if (opt == 3) points.mosi = sel;
@@ -1535,8 +1537,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1552,8 +1555,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.rx = sel;
         else if (opt == 2) points.tx = sel;
         changed = true;
@@ -1587,8 +1591,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1604,8 +1609,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.sda = sel;
         else if (opt == 2) points.scl = sel;
         changed = true;
@@ -1632,8 +1638,9 @@ RELOAD:
         {"Main Menu", [&]() { opt = 0; }},
     };
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1651,8 +1658,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 1) points.bclk = sel;
         else if (opt == 2) points.ws = sel;
         else if (opt == 3) points.dout = sel;
@@ -1686,8 +1694,9 @@ RELOAD:
         };
     }
 
-    loopOptions(options);
-    if (opt == 0) return;
+    // Esc (-1): the "Main Menu" option is hidden and not run on Esc: leave without saving.
+    opt = 0;
+    if (loopOptions(options) < 0 || opt == 0) return;
     else if (opt == 7) {
         if (changed) {
             value = points;
@@ -1699,9 +1708,8 @@ RELOAD:
             {"I2S MSB",     [&]() { points.type = MIC_TYPE_I2S_MSB; }    },
             {"I2S Philips", [&]() { points.type = MIC_TYPE_I2S_PHILIPS; }},
         };
-        loopOptions(options, points.type);
+        if (loopOptions(options, points.type) >= 0) changed = true; // Esc keeps the type
         options.clear();
-        changed = true;
         goto RELOAD;
     } else {
         options = {};
@@ -1714,8 +1722,9 @@ RELOAD:
             String tmp = String(i);
             options.push_back({tmp.c_str(), [i, &sel]() { sel = (gpio_num_t)i; }});
         }
-        loopOptions(options, index);
+        const bool picked = loopOptions(options, index) >= 0; // Esc keeps the previous pin
         options.clear();
+        if (!picked) goto RELOAD;
         if (opt == 2) points.clk = sel;
         else if (opt == 3) points.ws = sel;
         else if (opt == 4) points.data = sel;

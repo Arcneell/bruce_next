@@ -608,8 +608,8 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
     String Folder = rootPath;
     String PreFolder = rootPath;
     tft.drawPixel(0, 0, 0);
-    tft.fillScreen(bruceConfig.bgColor); // TODO: Does only the T-Embed CC1101 need this?
-    tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
+    // No fillScreen / border here: the Ocho pill list repaints the whole screen (a legacy clear would
+    // flash for one frame).
     if (&fs == &SD) {
         if (!setupSdCard()) {
             displayError("Fail Mounting SD", true);
@@ -641,8 +641,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
         if (exit) break; // stop this loop and return to the previous loop
 
         if (strcmp(PreFolder.c_str(), Folder.c_str()) != 0 || reload) {
-            tft.fillScreen(bruceConfig.bgColor);
-            tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
             Serial.println("reload to read: " + Folder);
             readFs(fs, Folder, allowed_ext);
             rebuildSdOptions();
@@ -689,7 +687,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                 options.push_back({"Close Menu", [&]() { yield(); }});
                 options.push_back({"Main Menu", [&]() { exit = true; }});
                 loopOptions(options);
-                tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
                 reload = true;
             } else {
                 goto BACK_FOLDER;
@@ -707,7 +704,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                     {"Main Menu", [&]() { exit = true; }},
                 };
                 loopOptions(options);
-                tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
                 reload = true;
             } else {
                 Folder = Folder + (Folder == "/" ? "" : "/") + fileList[index].filename;
@@ -849,7 +845,6 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
             options.push_back({"Close Menu", [&]() { yield(); }});
             options.push_back({"Main Menu", [&]() { exit = true; }});
             loopOptions(options);
-            tft.drawRoundRect(5, 5, tftWidth - 10, tftHeight - 10, 5, bruceConfig.priColor);
             reload = true;
         }
     }

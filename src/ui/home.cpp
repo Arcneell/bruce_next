@@ -343,6 +343,8 @@ void bootSplash() {
         }
     }
     flushInput();
+    // setup() may hand over to a startup app next: it must not start with the frame sprite held.
+    Frame::get().releaseBuffers();
 }
 
 } // namespace ui
