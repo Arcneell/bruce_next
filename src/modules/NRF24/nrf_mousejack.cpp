@@ -14,6 +14,7 @@
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
+#include "ocho/ocho_service.h"
 #include <SD.h>
 #include <globals.h>
 
@@ -261,6 +262,7 @@ static int mj_addTarget(const uint8_t *addr, uint8_t addrLen, uint8_t channel, M
     mj_targets[idx].channel = channel;
     mj_targets[idx].type = type;
     mj_targets[idx].active = true;
+    ocho_svc::award(ocho::Event::Nrf24Find); // once per newly discovered device
 
     Serial.printf(
         "[MJ] Target #%d: type=%d ch=%d addr=%02X:%02X:%02X:%02X:%02X\n",

@@ -1,4 +1,5 @@
 #include "core/wifi/wifi_common.h"
+#include "ocho/ocho_service.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/powerSave.h"
@@ -206,6 +207,7 @@ bool wifiConnectMenu(wifi_mode_t mode) {
             do {
                 displayTextLine("Scanning..");
                 nets = WiFi.scanNetworks();
+                if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
 
                 String selSsid = "";
                 int selEnc = 0;

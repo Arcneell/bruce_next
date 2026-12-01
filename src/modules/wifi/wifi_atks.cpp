@@ -17,6 +17,7 @@
 #include "evil_portal.h"
 #include "karma_attack.h"
 #include "sniffer.h"
+#include "ocho/ocho_service.h"
 #include "vector"
 #include <Arduino.h>
 #include <globals.h>
@@ -272,6 +273,7 @@ void wifi_atk_menu() {
         int nets;
         displayTextLine("Scanning..");
         nets = WiFi.scanNetworks(false, showHiddenNetworks);
+        if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
         ap_records.clear();
         options = {};
         for (int i = 0; i < nets; i++) {
@@ -343,6 +345,7 @@ void deauthFloodAttack() {
 ScanNets:
     displayTextLine("Scanning..");
     nets = WiFi.scanNetworks(false, showHiddenNetworks);
+    if (nets > 0) ocho_svc::award(ocho::Event::WifiScan); // one per user-initiated scan
     ap_records.clear();
     for (int i = 0; i < nets; i++) {
         wifi_ap_record_t record;

@@ -5,6 +5,7 @@
 #include "core/radio_mem.h"
 #include "core/sd_functions.h"
 #include "core/utils.h"
+#include "ocho/ocho_service.h"
 #include "esp_mac.h"
 #include "modules/ble/ble_common.h"
 #include <NimBLEDevice.h>
@@ -1018,6 +1019,7 @@ void key_input(FS fs, const String &bad_script, HIDInterface *_hid) {
     }
 
     printStatusBadUSBBLE("Finished");
+    ocho_svc::award(ocho::Event::BadUsbRun); // script ran to its end (not via EXIT/abort)
 
 EXIT:
     tft.setTextSize(FP);

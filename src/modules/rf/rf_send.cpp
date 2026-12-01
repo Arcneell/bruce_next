@@ -8,6 +8,7 @@
 #include "protocols/rf_registry.h"
 #include "protocols/rf_protocol_engine.h"
 #include "rf_utils.h"
+#include "ocho/ocho_service.h"
 
 #define CLOSE_MENU 3
 #define MAIN_MENU 4
@@ -390,7 +391,7 @@ bool txSubFile(RfCodes &selected_code, bool hideDefaultUI) {
 
 void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
     if (!rfcode.decodedFile.isEmpty() && rfcode.protocol != "RAW") {
-        transmitDecoded(rfcode, hideDefaultUI);
+        if (transmitDecoded(rfcode, hideDefaultUI)) ocho_svc::award(ocho::Event::SubGhzReplay);
         return;
     }
     uint32_t frequency = rfcode.frequency;
@@ -477,6 +478,7 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
         initRfModule("tx", frequency / 1000000.0);
     }
 
+    bool sent = true; // cleared when no encoder/protocol could transmit
     if (protocol == "RAW") {
         // count the number of elements of RAW_Data
         int buff_size = 0;
@@ -536,16 +538,21 @@ void sendRfCommand(struct RfCodes rfcode, bool hideDefaultUI) {
         if (def != nullptr) {
             std::vector<int> pulses;
             if (rf_protocol_encode(rfcode, num_signal_repeat, pulses)) rf_tx_durations(pulses);
-            else if (!hideDefaultUI) displayError("No compatible encoder", true);
+            else {
+                sent = false;
+                if (!hideDefaultUI) displayError("No compatible encoder", true);
+            }
         } else {
             Serial.print("unsupported protocol: ");
             Serial.println(protocol);
+            sent = false;
             if (!hideDefaultUI) displayError("Unsupported protocol", true);
         }
     }
 
     // digitalWrite(bruceConfigPins.rfTx, LED_OFF);
     deinitRfModule();
+    if (sent) ocho_svc::award(ocho::Event::SubGhzReplay); // one per user-initiated send, not per repeat
 }
 
 // Transmit `data` (`bits` long) using a classic OOK protocol NUMBER. Thin

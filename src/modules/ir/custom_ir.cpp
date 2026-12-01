@@ -6,6 +6,7 @@
 #include "core/settings.h"
 #include "core/type_convertion.h"
 #include "ir_utils.h"
+#include "ocho/ocho_service.h"
 #include <IRutils.h>
 
 uint32_t swap32(uint32_t value) {
@@ -71,6 +72,9 @@ void selectRecentIrMenu() {
 
     return;
 }
+
+// While txIrFile() spams a whole file, only the file counts as one IrSend (not each code in it).
+static bool irBatchSending = false;
 
 bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
     // SPAM all codes of the file
@@ -214,6 +218,8 @@ bool txIrFile(FS *fs, const String &filepath, bool hideDefaultUI) {
     Serial.println("closed");
     Serial.println("EXTRA finished");
 
+    irBatchSending = false;
+    if (codes_sent > 0) ocho_svc::award(ocho::Event::IrSend); // one per file transmission
     resetCodesArray();
     digitalWrite(bruceConfigPins.irTx, LED_OFF);
     return true;
@@ -314,6 +320,8 @@ void sendIRCommand(IRCode *code, bool hideDefaultUI) {
         strToDecodeType(code->protocol.c_str()) != decode_type_t::UNKNOWN
     )
         sendDecodedCommand(code->protocol, code->data, code->bits, hideDefaultUI);
+    else return; // nothing was transmitted
+    if (!irBatchSending) ocho_svc::award(ocho::Event::IrSend); // one per user-initiated send
 }
 
 void sendNECCommand(String address, String command, bool hideDefaultUI) {

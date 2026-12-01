@@ -1,4 +1,5 @@
 #include "rf_scan.h"
+#include "ocho/ocho_service.h"
 #include "core/led_control.h"
 #include "core/scrollableTextArea.h"
 #include "core/sd_functions.h"
@@ -493,6 +494,7 @@ bool RFScan::add_capture() {
     cap.freq = found_freq;
     cap.saved = false;
     captures.push_back(cap);
+    ocho_svc::award(ocho::Event::SubGhzCapture); // only reached for a newly stored (non-duplicate) capture
 
     selected = captures.size() - 1;
     listDirty = true;
@@ -1140,6 +1142,7 @@ String rf_scan(float start_freq, float stop_freq, int max_loops) {
     }; // End of While
 
     deinitRfModule();
+    if (!out.isEmpty()) ocho_svc::award(ocho::Event::SubGhzScan); // once per sweep run that found a signal
     return out;
 }
 

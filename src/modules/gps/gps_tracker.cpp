@@ -10,6 +10,7 @@
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
+#include "ocho/ocho_service.h"
 #include "current_year.h"
 
 #define MAX_WAIT 5000
@@ -115,7 +116,10 @@ void GPSTracker::set_position() {
     double lng = gps.location.lng();
 
     if (initial_position_set) distance += gps.distanceBetween(cur_lat, cur_lng, lat, lng);
-    else initial_position_set = true;
+    else {
+        initial_position_set = true;
+        ocho_svc::award(ocho::Event::GpsFix); // first valid fix of this session
+    }
 
     cur_lat = lat;
     cur_lng = lng;

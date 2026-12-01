@@ -14,6 +14,7 @@
 #include "core/settings.h"
 #include "custom_ir.h"
 #include "ir_utils.h"
+#include "ocho/ocho_service.h"
 #include <IRrecv.h>
 #include <IRutils.h>
 #include <globals.h>
@@ -312,6 +313,7 @@ void IrRead::save_signal() {
         append_to_file_str(quickButtons[button_pos]);
     }
     signals_read++;
+    ocho_svc::award(ocho::Event::IrCapture); // one per signal stored
     if (quickloop) button_pos++;
     discard_signal();
     delay(100);

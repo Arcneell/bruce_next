@@ -4,6 +4,7 @@
 #include "core/bus_HAL.h"
 #include "core/config.h"
 #include "core/configPins.h"
+#include "ocho/ocho_service.h"
 #include <Arduino.h>
 #include <FS.h>
 #include <LittleFS.h>
@@ -202,6 +203,7 @@ void reciveMessage() {
                     ? lora1262->readData(incoming)
                     : (lora1276 ? lora1276->readData(incoming) : -1);
     if (state == RADIOLIB_ERR_NONE) {
+        ocho_svc::award(ocho::Event::LoraPacket); // one per packet read successfully
         rcvmsg = incoming;
         Serial.println("Recived:" + rcvmsg);
         File file = LittleFS.open("/chats.txt", "a");
