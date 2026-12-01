@@ -40,6 +40,10 @@ int bubbleHeight(int w, const std::string &text, Font f = Font::M);
 // disc + coloured glyph. dimmed: greyed (tool unavailable). alpha fades the whole icon (tools ring).
 void drawToolIcon(Canvas &, ToolId, int cx, int cy, int size, bool filled, bool dimmed, uint8_t alpha = 255);
 
+// Header of a tool screen, in place of the status bar (rows 0..13): the tool's icon and name in its
+// colour, "› title" (omitted when empty), then the time and battery on the right.
+void drawToolHeader(Canvas &, ToolId, const std::string &title);
+
 // --- Building blocks ---
 
 // UTF-8 text with its baseline at `baseline`; antialiased against what is already drawn.
@@ -56,5 +60,7 @@ struct Radii {
 void fillRoundRectEx(
     Canvas &, int x, int y, int w, int h, Radii r, uint16_t c0, uint16_t c1, uint8_t alpha = 255
 );
+// 1 px antialiased outline of the same rounded rectangle (radius r on every corner).
+void strokeRoundRectEx(Canvas &, int x, int y, int w, int h, uint8_t r, uint16_t color, uint8_t alpha = 255);
 
 } // namespace ui

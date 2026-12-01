@@ -26,7 +26,7 @@ uint32_t readBE32(const uint8_t *p) {
            (uint32_t(pgm_read_byte(p + 2)) << 8) | uint32_t(pgm_read_byte(p + 3));
 }
 
-constexpr int kMaxGlyphs = 200; // every embedded font holds 200 glyphs (tools/fonts/gen_vlw.py)
+constexpr int kMaxGlyphs = 201; // every embedded font holds 201 glyphs (tools/fonts/gen_vlw.py)
 
 struct Metrics {
     bool built = false;

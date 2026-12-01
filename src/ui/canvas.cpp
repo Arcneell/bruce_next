@@ -37,14 +37,24 @@ bool Frame::ensure() {
         spr_->setColorDepth(16);
     }
     const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
-    if (spr_->createSprite(kScreenW, kScreenH)) mode_ = 1;
-    else if (spr_->createSprite(kScreenW, kBandH)) mode_ = 2;
+    // Inside a tool the heap may be short: the last resort is a thin band (7 KB).
+    if (spr_->createSprite(kScreenW, kScreenH)) {
+        mode_ = 1;
+        bandH_ = kScreenH;
+    } else if (spr_->createSprite(kScreenW, kBandH)) {
+        mode_ = 2;
+        bandH_ = kBandH;
+    } else if (spr_->createSprite(kScreenW, kThinBandH)) {
+        mode_ = 2;
+        bandH_ = kThinBandH;
+    }
 
-    if (mode_ != logged_) {
-        logged_ = mode_;
+    const int logKey = mode_ == 0 ? 0 : bandH_;
+    if (logKey != logged_) {
+        logged_ = logKey;
         if (mode_ == 1) Serial.printf("[ui] Frame: plein écran 240x135 (bloc libre max %u o)\n", largest);
         else if (mode_ == 2)
-            Serial.printf("[ui] Frame: bandes 240x%d (bloc libre max %u o)\n", kBandH, largest);
+            Serial.printf("[ui] Frame: bandes 240x%d (bloc libre max %u o)\n", bandH_, largest);
         else Serial.printf("[ui] Frame: allocation impossible (bloc libre max %u o)\n", largest);
     }
     if (mode_ == 0) return false;
@@ -65,7 +75,7 @@ void Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area)
     const bool full = x0 == 0 && x1 == kScreenW;
     // Full screen sprite: one pass. Bands: as many passes as needed, each band starting where the
     // previous one ended (a whole-screen render gives the 0 / 45 / 90 bands).
-    const int bandH = mode_ == 1 ? kScreenH : kBandH;
+    const int bandH = bandH_;
     for (int by = y0; by < y1; by += bandH) {
         const int rows = std::min(bandH, y1 - by);
         const int origin = mode_ == 1 ? 0 : by;

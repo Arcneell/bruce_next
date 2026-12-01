@@ -93,11 +93,6 @@ struct Option {
     bool hasColor = false;
     uint16_t color = 0;
 
-    // On-screen bounding box of this item in its most recent draw, for tap-to-select hit-testing
-    // (see loopOptions()). Populated by drawOptions()/drawGridCell(); zero/unused otherwise.
-    uint16_t x = 0, y = 0, w = 0, h = 0;
-    bool contain(int px, int py) const { return px >= x && px < x + w && py >= y && py < y + h; }
-
     Option(
         const char *lbl, const std::function<void()> &op, bool sel = false,
         bool (*hov)(void *hoverPointer, bool shouldRender) = nullptr, void *ptr = nullptr, bool hvrd = false,

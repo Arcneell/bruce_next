@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstring>
+#include <strings.h>
 #include <globals.h>
 #include <ocho_core.h>
 
@@ -336,22 +337,33 @@ void drawBackground(Canvas &c, uint16_t inner, uint16_t outer) {
     }
 }
 
-void drawStatusBar(Canvas &c, const char *context) {
-    if (!c.hits(0, kStatusBarH)) return;
-    constexpr int kMargin = 3;
-    constexpr int kBaseline = 10;
+namespace {
 
-    // Right: time, then battery.
+constexpr int kBarMargin = 3;
+constexpr int kBarBaseline = 10;
+
+// Status bar right side: time, then battery. Returns the x where the time starts.
+int drawClockAndBattery(Canvas &c) {
     char clock[8];
     clockText(clock, sizeof(clock));
     const int bat = battery();
     char batText[8] = "";
     if (bat > 0) snprintf(batText, sizeof(batText), "%d%%", bat);
     const int batW = batText[0] ? widthS(batText) : 0;
-    const int clockX = kScreenW - kMargin - batW - (batW ? 5 : 0) - widthS(clock);
-    drawText(c, Font::S, clockX, kBaseline, clock, col::kText);
-    if (batW) drawText(c, Font::S, kScreenW - kMargin - batW, kBaseline, batText, col::kTextDim);
-    const int xMax = clockX - 4;
+    const int clockX = kScreenW - kBarMargin - batW - (batW ? 5 : 0) - widthS(clock);
+    drawText(c, Font::S, clockX, kBarBaseline, clock, col::kText);
+    if (batW) drawText(c, Font::S, kScreenW - kBarMargin - batW, kBarBaseline, batText, col::kTextDim);
+    return clockX;
+}
+
+} // namespace
+
+void drawStatusBar(Canvas &c, const char *context) {
+    if (!c.hits(0, kStatusBarH)) return;
+    constexpr int kMargin = kBarMargin;
+    constexpr int kBaseline = kBarBaseline;
+
+    const int xMax = drawClockAndBattery(c) - 4;
 
     // Left: detected cap.
     const ocho::CapType cap = hw::currentCap().type;
@@ -467,6 +479,51 @@ void drawToolIcon(Canvas &c, ToolId id, int cx, int cy, int size, bool filled, b
         const int srcY = (sy - gy) * 16 / g;
         for (int px = x0; px < x1; px++)
             if (iconBit(id, (px - gx) * 16 / g, srcY)) blendAt(c, px, sy, glyph, alpha);
+    }
+}
+
+void drawToolHeader(Canvas &c, ToolId id, const std::string &title) {
+    if (!c.hits(0, kStatusBarH)) return;
+    constexpr int kIcon = 12;
+    const ToolInfo &t = tool(id);
+    const int xMax = drawClockAndBattery(c) - 6;
+    drawToolIcon(c, t.id, kBarMargin + kIcon / 2, kStatusBarH / 2, kIcon, true, false);
+    int x = kBarMargin + kIcon + 4;
+    const std::string name =
+        ocho::ellipsize(t.name, xMax - x, [](const std::string &s) { return textWidth(Font::S, s); });
+    drawText(c, Font::S, x, kBarBaseline, name, t.color);
+    x += textWidth(Font::S, name) + 4;
+    // A title that only repeats the tool name ("WiFi › WiFi") is left out.
+    if (title.empty() || strcasecmp(title.c_str(), t.name) == 0 || xMax - x < 12) return;
+    const std::string rest =
+        ocho::ellipsize("› " + title, xMax - x, [](const std::string &s) { return textWidth(Font::S, s); });
+    drawText(c, Font::S, x, kBarBaseline, rest, col::kTextDim);
+}
+
+void strokeRoundRectEx(Canvas &c, int x, int y, int w, int h, uint8_t r, uint16_t color, uint8_t alpha) {
+    if (w <= 2 || h <= 2 || alpha == 0) return;
+    int y0, y1, xa, xb;
+    if (!clipRows(c, y, h, y0, y1) || !clipCols(c, x, w, xa, xb)) return;
+    r = std::min<uint8_t>(r, static_cast<uint8_t>(std::min(w, h) / 2));
+    const uint8_t ri = r > 0 ? r - 1 : 0;
+    const Radii outer{r, r, r, r}, inner{ri, ri, ri, ri};
+    // Ring = outer shape minus the shape inset by one pixel. Inside the straight stretch of a row
+    // only the first and last columns belong to the ring.
+    for (int sy = y0; sy < y1; sy++) {
+        const int j = sy - y;
+        const bool edgeRow = j <= r || j >= h - 1 - r;
+        for (int px = xa; px < xb; px++) {
+            const int i = px - x;
+            if (!edgeRow && i > r && i < w - 1 - r) {
+                px = std::max(px, x + w - 2 - r); // jump to the right side
+                continue;
+            }
+            const int out = cornerCoverage(i, j, w, h, outer);
+            const bool in = i >= 1 && j >= 1 && i < w - 1 && j < h - 1;
+            const int inn = in ? cornerCoverage(i - 1, j - 1, w - 2, h - 2, inner) : 0;
+            const int a = out - inn;
+            if (a > 0) blendAt(c, px, sy, color, static_cast<uint8_t>(a * alpha / 255));
+        }
     }
 }
 

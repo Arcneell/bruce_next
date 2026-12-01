@@ -11,6 +11,7 @@ namespace ui {
 constexpr int kScreenW = 240;
 constexpr int kScreenH = 135;
 constexpr int kBandH = 45;
+constexpr int kThinBandH = 15; // band fallback when even 240x45 cannot be allocated
 
 // Screen rectangle.
 struct Rect {
@@ -56,8 +57,9 @@ inline void blendAt(const Canvas &c, int x, int y, uint16_t color, uint8_t a) {
 }
 
 // The single off-screen frame. render() tries a 240x135x16 sprite first and falls back to one reusable
-// 240x45 band, replaying the scene once per band. A scene must therefore draw the same picture each
-// time it is called within one render(): compute animation state before render(), not inside the scene.
+// 240x45 band (240x15 when the heap is short), replaying the scene once per band. A scene must therefore
+// draw the same picture each time it is called within one render(): compute animation state before
+// render(), not inside the scene.
 // Call only from the UI (loop) task.
 class Frame {
 public:
@@ -74,8 +76,9 @@ private:
     bool ensure();
 
     TFT_eSprite *spr_ = nullptr;
-    int mode_ = 0;    // 0 none, 1 full screen, 2 bands
-    int logged_ = -1; // last mode written to the log (logged once per change)
+    int mode_ = 0;         // 0 none, 1 full screen, 2 bands
+    int bandH_ = kScreenH; // rows per render pass
+    int logged_ = -1;      // last band height written to the log (0 = none; logged once per change)
 };
 
 } // namespace ui

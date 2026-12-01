@@ -623,7 +623,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
             String label = f.filename + (f.folder && !f.operation ? "/" : "");
             Option opt(label, []() {});
             // Matches the colors the old listFiles() drew: folders dimmer than files, "> Back" in
-            // ALCOLOR; plain files keep drawOptions()'s default (fgcolor) by leaving hasColor unset.
+            // ALCOLOR; plain files keep the list's default colour by leaving hasColor unset.
             if (f.operation) {
                 opt.hasColor = true;
                 opt.color = ALCOLOR;
