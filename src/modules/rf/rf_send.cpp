@@ -25,24 +25,23 @@ FS *filesystem = NULL;
 
 // While an RfAwardBatch is alive, sends are only counted; it awards one SubGhzReplay on exit if any
 // signal really transmitted (a whole .sub file / key list, not each repeat).
-static bool rfBatchSending = false;
+// Re-entrant batch: nested replays award a single SubGhzReplay when the outermost batch closes.
+static int rfBatchDepth = 0;
 static int rfBatchOk = 0;
 
 namespace {
 struct RfAwardBatch {
     RfAwardBatch() {
-        rfBatchSending = true;
-        rfBatchOk = 0;
+        if (rfBatchDepth++ == 0) rfBatchOk = 0;
     }
     ~RfAwardBatch() {
-        rfBatchSending = false;
-        if (rfBatchOk > 0) ocho_svc::award(ocho::Event::SubGhzReplay);
+        if (--rfBatchDepth == 0 && rfBatchOk > 0) ocho_svc::award(ocho::Event::SubGhzReplay);
     }
 };
 } // namespace
 
 static void rfAwardSent() {
-    if (rfBatchSending) rfBatchOk++;
+    if (rfBatchDepth > 0) rfBatchOk++;
     else ocho_svc::award(ocho::Event::SubGhzReplay);
 }
 

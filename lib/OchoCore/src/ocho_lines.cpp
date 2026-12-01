@@ -12,22 +12,22 @@ const char *const kIdle[] = {
 const char *const kHunting[] = {
     "Je suis sur une piste.",
     "Ça bouge. Je prends.",
-    "Reste. Je chasse.",
+    "Restez. Je chasse.",
 };
 const char *const kSatisfied[] = {
     "Encore.",
     "C'est un début.",
-    "Bien. Continue.",
+    "Bien. Continuez.",
 };
 const char *const kBored[] = {
-    "Tu me fais attendre.",
+    "Vous me faites attendre.",
     "Le silence m'use.",
-    "Ose. Lance quelque chose.",
+    "Osez. Lancez quelque chose.",
 };
 const char *const kSulking[] = {
-    "…Tu m'as oublié.",
+    "…Vous m'avez oublié.",
     "Je me souviens de tout.",
-    "Ne reviens pas pour rien.",
+    "Ne revenez pas pour rien.",
 };
 const char *const kSleeping[] = {
     "Je dors. Pas eux.",
