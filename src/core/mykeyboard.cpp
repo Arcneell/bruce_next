@@ -6,6 +6,7 @@
 #include "modules/rf/rf_send.h"
 #include "powerSave.h"
 #include "sd_functions.h"
+#include "ui/menus.h"
 #include <ArduinoJson.h>
 
 #ifndef HAS_1_BUTTON
@@ -14,9 +15,6 @@
 #undef HAS_1_BUTTON
 #define HAS_1_BUTTON 1
 #endif
-
-int max_FM_size = tftWidth / (LW * FM) - 1;
-int max_FP_size = tftWidth / (LW)-2;
 
 // QWERTY KEYSET
 const int qwerty_keyboard_width = 12;
@@ -358,25 +356,12 @@ char checkLetterShortcutPress() {
 ** Shared keyboard helper functions
 **********************************************************************/
 
-/// Handles character deletion from the text string and screen
+/// Handles character deletion from the text string (the Ocho text input redraws it)
 bool handleDelete(String &current_text, int &cursor_x, int &cursor_y) {
+    (void)cursor_x;
+    (void)cursor_y;
     if (current_text.length() == 0) return false;
-
-    // remove from string
     current_text.remove(current_text.length() - 1);
-    // delete from screen:
-    int fontSize = FM;
-    if (current_text.length() > max_FP_size) {
-        tft.setTextSize(FP);
-        fontSize = FP;
-    } else tft.setTextSize(FM);
-    tft.setCursor((cursor_x - fontSize * LW), cursor_y);
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    tft.print(" ");
-    tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), 0x5AAB);
-    tft.setCursor(cursor_x - fontSize * LW, cursor_y);
-    cursor_x = tft.getCursorX();
-    cursor_y = tft.getCursorY();
     return true;
 }
 
@@ -384,18 +369,11 @@ bool handleDelete(String &current_text, int &cursor_x, int &cursor_y) {
 bool handleCharacterAdd(
     String &current_text, char character, int &cursor_x, int &cursor_y, const int max_size, bool mask_input
 ) {
+    (void)cursor_x;
+    (void)cursor_y;
+    (void)mask_input;
     if (current_text.length() >= max_size) return false;
-
     current_text += character;
-    if (current_text.length() != (max_FP_size + 1)) {
-        if (mask_input) {
-            tft.print("*");
-        } else {
-            tft.print(character);
-        }
-    }
-    cursor_x = tft.getCursorX();
-    cursor_y = tft.getCursorY();
     return true;
 }
 
@@ -414,8 +392,6 @@ KeyboardAction handleKeyboardSelection(
     int &x, int &y, String &current_text, bool &caps, bool &direction, int &cursor_x, int &cursor_y,
     const int max_size, char character, bool mask_input
 ) {
-    tft.setCursor(cursor_x, cursor_y);
-
     if (y == -1) {
         switch (x) {
             case 0: // OK button
@@ -460,71 +436,33 @@ String generalKeyboard(
     String current_text, int max_size, String textbox_title, char keys[KeyboardHeight][KeyboardWidth][2],
     bool mask_input = false
 ) {
-    max_FM_size = tftWidth / (LW * FM) - 1;
-    max_FP_size = tftWidth / (LW)-2;
-    resetTftDisplay();
     touchPoint.Clear();
 
     /* SUPPORT VARIABLES */
     bool caps = false;
-    bool last_caps = false;
     bool selection_made = false; // used for detecting if an key or a button was selected
     bool redraw = true;
     long last_input_time = millis(); // used for input debouncing
     bool show_password = false;
-    // cursor coordinates: kep track of where the next character should be printed (in screen pixels)
+    // legacy cursor coordinates, still passed to the shared helpers (the Ocho text input draws)
     int cursor_x = 0;
     int cursor_y = 0;
     // keyboard navigation coordinates: keep track of which key (or button) is currently selected
     int x = 0;
     int y = -1; // -1 is where the buttons_strings are, out of the keys[][][] array
-    int old_x = 0;
-    int old_y = 0;
-    //       [x][y] [z], old_x and old_y are the previous position of x and y, used to redraw only that spot
-    //       on keyboard screen
 
     /*====================Initial Setup====================*/
 
     bool direction = true;
-    bool last_dir = true;
     const int password_button = 5 + HAS_1_BUTTON;
 
-    /*-----------------------------HOW btns_layout IS CALCULATED-----------------------------*/
-    // const char *buttons_strings[] = {"OK", "CAP", "DEL", "SPACE", "BACK"};
-    // // { x coord of btn border, btn width, x coord of the inside text }
-    // int btns_layout[buttons_number][3];
-    // // OK btn is special, is larger than the others considering its only two letters
-    // btns_layout[0][0] = 7;  // space between the first button and the left margin
-    // btns_layout[0][1] = 46; // we use a padding of 12px instead of 9px
-    // btns_layout[0][3] = 19; // 7+12px
-    // for (size_t i = 0; i < buttons_number; i++) {
-    //     // start of previous btn + width of that btn + 2px padding between the buttons
-    //     btns_layout[i][0] = btns_layout[i - 1][0] + btns_layout[i - 1][1] + 2;
-    //     // 12px per character (10 for char + 2 for padding before next letter) - last padding
-    //     // + 9px padding * 2 (before and after string)
-    //     btns_layout[i][1] = (strlen(buttons_strings[i]) * 12) - 2 + 9 * 2;
-    //     // x coord for start of string
-    //     btns_layout[i][2] = btns_layout[i][0] + 9;
-    // }
-    //
-    // for smaller screens is the same thing, just different values for padding etc.
-    //
-    // btns_layouts are hard coded because there is no way yet to enable/disable buttons,
-    // so these do not change
-    /*---------------------------------------------------------------------------------------*/
-
+#if defined(HAS_TOUCH)
+    // Touch areas of the legacy layout (the Ocho text input draws its own; touch boards are not built).
     const int PAD = FP + 1;
     const int KBLH = (BORDER_OFFSET_FROM_SCREEN_EDGE + 1) + LH * FM;
-    const int counter_height = LH * FP;
-    const int top_button_text_y = (FP + 1) + (KBLH - LH * FM) / 2;
-    const int counter_y = KBLH + 4;
-    const int textbox_y = KBLH + counter_height + 5;
-    const int textbox_text_y = textbox_y + 2;
-    const int keyboard_start_y = textbox_y + KBLH + 2;
-
+    const int keyboard_start_y = KBLH + LH * FP + 5 + KBLH + 2;
     const int password_button_x = 6 * PAD + 15 * LW * FM + HAS_1_BUTTON * (PAD + 4 * LW * FM);
     const int password_button_width = tftWidth - password_button_x - PAD;
-#if defined(HAS_TOUCH)
     // Keep existing controls in place and only add Show/Hide when its label fits.
     const bool password_toggle = mask_input && password_button_width >= 4 * LW * FP + 2 * PAD;
 #else
@@ -532,6 +470,7 @@ String generalKeyboard(
 #endif
     const int buttons_number = password_button + (password_toggle ? 1 : 0);
 
+#if defined(HAS_TOUCH)
     const int btns_layout[6 + HAS_1_BUTTON][3] = {
         {1 * PAD + 0 * LW * FM,  3 * LW * FM,           1 * PAD + 0 * LW * FM + LW * FM / 2  }, // Ok
         {2 * PAD + 3 * LW * FM,  3 * LW * FM,           2 * PAD + 3 * LW * FM + LW * FM / 2  }, // ab/A@
@@ -546,8 +485,7 @@ String generalKeyboard(
 
     const int key_width = tftWidth / KeyboardWidth;
     const int key_height = (tftHeight - keyboard_start_y) / KeyboardHeight;
-    const int text_offset_x = key_width / 2 - LW * FM / 2;
-    const int text_offset_y = key_height / 2 - LH * FM / 2;
+#endif
 
 #if defined(HAS_TOUCH) // filling touch box list
     // Calculate actual box count
@@ -586,8 +524,6 @@ String generalKeyboard(
     k = 0;
 #endif
 
-    tft.fillScreen(bruceConfig.bgColor); // reset the screen
-
     uint8_t longNextPress = 0;
     uint8_t longPrevPress = 0;
     unsigned long LongPressTmp = millis();
@@ -595,241 +531,34 @@ String generalKeyboard(
     // main loop
     while (1) {
         if (redraw) {
-            String visible_text =
-                mask_input && !show_password ? repeatString(current_text.length(), "*") : current_text;
-            // setup
-            tft.setCursor(0, 0);
-            tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-            tft.setTextSize(FM);
-
-            // Draw the top row buttons_strings
-            if (y < 0 || old_y < 0 || caps != last_caps || direction != last_dir) {
-                last_caps = caps;
-                last_dir = direction;
-                tft.fillRect(0, 1, tftWidth, KBLH + 2, bruceConfig.bgColor);
-                // Draw the buttons_strings borders
-                for (int i = 0; i < buttons_number; ++i) {
-                    tft.drawRect(
-                        btns_layout[i][0],
-                        2,
-                        btns_layout[i][1],
-                        KBLH,
-                        getComplementaryColor2(bruceConfig.bgColor)
-                    );
-                }
-
-                tft.drawRect(3, textbox_y, tftWidth - 3, KBLH, bruceConfig.priColor); // typed string border
-
-                /* Highlight the corresponding button when the user cursor is over it */
-                // OK
-                if (x == 0 && y == -1) {
-                    tft.setTextColor(bruceConfig.bgColor, getComplementaryColor2(bruceConfig.bgColor));
-                    tft.fillRect(
-                        btns_layout[0][0],
-                        2,
-                        btns_layout[0][1],
-                        KBLH,
-                        getComplementaryColor2(bruceConfig.bgColor)
-                    );
-                } else tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-                tft.drawString("Ok", btns_layout[0][2], top_button_text_y);
-                // CAP
-                if (x == 1 && y == -1) {
-                    tft.setTextColor(bruceConfig.bgColor, getComplementaryColor2(bruceConfig.bgColor));
-                    tft.fillRect(
-                        btns_layout[1][0],
-                        2,
-                        btns_layout[1][1],
-                        KBLH,
-                        getComplementaryColor2(bruceConfig.bgColor)
-                    );
-                } else if (caps) {
-                    tft.fillRect(btns_layout[1][0], 2, btns_layout[1][1], KBLH, TFT_DARKGREY);
-                    tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), TFT_DARKGREY);
-                } else tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-                tft.drawString(caps ? "ab" : "A@", btns_layout[1][2], top_button_text_y);
-                // DEL
-                if (x == 2 && y == -1) {
-                    tft.setTextColor(bruceConfig.bgColor, getComplementaryColor2(bruceConfig.bgColor));
-                    tft.fillRect(
-                        btns_layout[2][0],
-                        2,
-                        btns_layout[2][1],
-                        KBLH,
-                        getComplementaryColor2(bruceConfig.bgColor)
-                    );
-                } else tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-                tft.drawString("<-", btns_layout[2][2], top_button_text_y);
-                // SPACE
-                if (x == 3 && y == -1) {
-                    tft.setTextColor(bruceConfig.bgColor, getComplementaryColor2(bruceConfig.bgColor));
-                    tft.fillRect(
-                        btns_layout[3][0],
-                        2,
-                        btns_layout[3][1],
-                        KBLH,
-                        getComplementaryColor2(bruceConfig.bgColor)
-                    );
-                } else tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-                tft.drawString("_", btns_layout[3][2], top_button_text_y);
-                // BACK
-                if (x == 4 && y == -1) {
-                    tft.setTextColor(bruceConfig.bgColor, getComplementaryColor2(bruceConfig.bgColor));
-                    tft.fillRect(
-                        btns_layout[4][0],
-                        2,
-                        btns_layout[4][1],
-                        KBLH,
-                        getComplementaryColor2(bruceConfig.bgColor)
-                    );
-                } else tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-                tft.drawString("Ex", btns_layout[4][2], top_button_text_y);
-#if HAS_1_BUTTON
-                // DIRECTION
-                if (x == 5 && y == -1) {
-                    tft.setTextColor(bruceConfig.bgColor, getComplementaryColor2(bruceConfig.bgColor));
-                    tft.fillRect(
-                        btns_layout[5][0],
-                        2,
-                        btns_layout[5][1],
-                        KBLH,
-                        getComplementaryColor2(bruceConfig.bgColor)
-                    );
-                } else if (!direction) {
-                    tft.fillRect(btns_layout[5][0], 2, btns_layout[5][1], KBLH, TFT_DARKGREY);
-                    tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), TFT_DARKGREY);
-                } else tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-                tft.drawString(direction ? "R/D" : "L/U", btns_layout[5][2], top_button_text_y);
-#endif
-                if (password_toggle) {
-                    bool highlighted = (x == password_button && y == -1);
-                    uint16_t fg = getComplementaryColor2(bruceConfig.bgColor);
-                    if (highlighted)
-                        tft.fillRect(
-                            btns_layout[password_button][0], 2, btns_layout[password_button][1], KBLH, fg
-                        );
-                    tft.setTextColor(
-                        highlighted ? bruceConfig.bgColor : fg, highlighted ? fg : bruceConfig.bgColor
-                    );
-                    tft.setTextSize(FP);
-                    tft.drawCentreString(
-                        show_password ? "Hide" : "Show",
-                        btns_layout[password_button][0] + btns_layout[password_button][1] / 2,
-                        2 + (KBLH - LH * FP) / 2,
-                        1
-                    );
-                    tft.setTextSize(FM);
-                }
-            }
-
-            // Prints the chars counter
-            tft.setTextSize(FP);
-            tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-            String chars_counter = String(current_text.length()) + "/" + String(max_size);
-            tft.fillRect(
-                tftWidth - ((chars_counter.length() * LW * FP) + 2 * BORDER_PAD_X),
-                counter_y,
-                (chars_counter.length() * LW * FP) + 2 * BORDER_PAD_X,
-                LH * FP,
-                bruceConfig.bgColor
-            ); // clear previous text
-            tft.drawString(
-                chars_counter, tftWidth - ((chars_counter.length() * LW * FP) + BORDER_PAD_X), counter_y
-            );
-
-            // Prints the title of the textbox, it should report what the user has to write in it
-            tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), 0x5AAB);
-            tft.drawString(
-                textbox_title.substring(0, max_FP_size - chars_counter.length() - 1), 3, counter_y
-            );
-
-            // Drawing the textbox and the currently typed string
-            tft.setTextSize(FM);
-            // reset the text box if needed
-            if (current_text.length() == (max_FM_size) || current_text.length() == (max_FM_size + 1) ||
-                current_text.length() == (max_FP_size) || current_text.length() == (max_FP_size + 1))
-                tft.fillRect(3, textbox_y, tftWidth - 3, KBLH, bruceConfig.bgColor);
-            // Clear all old glyphs when toggling visibility or deleting text.
-            if (mask_input) tft.fillRect(4, textbox_y + 1, tftWidth - 5, KBLH - 2, bruceConfig.bgColor);
-            // write the text
-            tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor));
-
-            if (current_text.length() >
-                max_FM_size) { // if the text is too long, we try to set the smaller font
-                tft.setTextSize(FP);
-
-                if (current_text.length() >
-                    max_FP_size) { // if its still too long, we divide it into two lines
-                    tft.drawString(visible_text.substring(0, max_FP_size), 5, textbox_text_y);
-                    tft.drawString(
-                        visible_text.substring(max_FP_size, current_text.length()),
-                        5,
-                        textbox_text_y + LH * FP
-                    );
-                } else {
-                    tft.drawString(visible_text, 5, textbox_text_y);
-                }
-            } else {
-                // else if it fits, just draw the text
-                tft.drawString(visible_text, 5, textbox_text_y);
-            }
-            // Draw the textbox border again(?)
-            tft.drawRect(3, textbox_y, tftWidth - 3, KBLH, bruceConfig.priColor); // typed string border
-
-            tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), bruceConfig.bgColor);
-            tft.setTextSize(FM);
-
-            // Draw the actual keyboard
-            for (int i = 0; i < KeyboardHeight; i++) {
-                for (int j = 0; j < KeyboardWidth; j++) {
-                    // key coordinates
-                    int key_x = j * key_width;
-                    int key_y = i * key_height + keyboard_start_y;
-
-                    // Use the previous coordinates to redraw only the previous letter
-                    if (old_x == j && old_y == i) {
-                        tft.setTextColor(~bruceConfig.bgColor, bruceConfig.bgColor);
-                        tft.fillRect(key_x, key_y, key_width, key_height, bruceConfig.bgColor);
-                    }
-                    // If selected, highlight it by changing font color and filling the back rectangle
-                    if (x == j && y == i) {
-                        tft.setTextColor(bruceConfig.bgColor, ~bruceConfig.bgColor);
-                        tft.fillRect(key_x, key_y, key_width, key_height, ~bruceConfig.bgColor);
-                    }
-
-                    // Print the letters
-                    if (!caps)
-                        tft.drawString(String(keys[i][j][0]), key_x + text_offset_x, key_y + text_offset_y);
-                    else tft.drawString(String(keys[i][j][1]), key_x + text_offset_x, key_y + text_offset_y);
-
-                    // Return colors to normal to print the other letters
-                    if (x == j && y == i) { tft.setTextColor(~bruceConfig.bgColor, bruceConfig.bgColor); }
-                }
-            }
-            // backup key coordinates
-            old_x = x;
-            old_y = y;
+            // Ocho text input (ui/text_input.cpp): only what changed is redrawn.
+            ui::TextInputView view;
+            view.title = textbox_title.c_str();
+            view.text = &current_text;
+            view.maxSize = max_size;
+            view.masked = mask_input && !show_password;
+            view.keys = &keys[0][0][0];
+            view.rows = KeyboardHeight;
+            view.cols = KeyboardWidth;
+            view.caps = caps;
+            view.selX = x;
+            view.selY = y;
+            view.actions = buttons_number;
+            view.hasDirection = HAS_1_BUTTON;
+            view.direction = direction;
+            view.passwordToggle = password_toggle;
+            view.showPassword = show_password;
+            ui::drawTextInput(view);
             redraw = false;
         }
 
-        // Cursor Handler
-        if (current_text.length() > max_FM_size) {
-            tft.setTextSize(FP);
-            if (current_text.length() > (max_FP_size)) {
-                cursor_y = textbox_text_y + LH * FP;
-                cursor_x = BORDER_OFFSET_FROM_SCREEN_EDGE + (current_text.length() - max_FP_size) * LW * FP;
-            } else {
-                cursor_y = textbox_text_y;
-                cursor_x = BORDER_OFFSET_FROM_SCREEN_EDGE + current_text.length() * LW * FP;
-            }
-        } else {
-            cursor_y = textbox_text_y;
-            cursor_x = BORDER_OFFSET_FROM_SCREEN_EDGE + current_text.length() * LW * FM;
-        }
         // Prioritize Serial Input for navigation
         if (SerialCmdPress) { // only for Remote Control, if no type of input was detected on device
             if (check(SelPress)) {
                 selection_made = true;
+            } else if (check(EscPress)) { // "Esc annuler"
+                current_text = "\x1B";
+                break;
             }
             /* Next-Prev Btns to move in X axis (right-left) */
             else if (check(NextPress)) {
@@ -889,9 +618,6 @@ String generalKeyboard(
                 }
                 if (box_list[buttons_start_index + 1].contain(touchPoint.x, touchPoint.y)) { // CAPS btn
                     caps = !caps;
-                    tft.fillRect(
-                        0, keyboard_start_y, tftWidth, tftHeight - keyboard_start_y, bruceConfig.bgColor
-                    );
                     touchHandled = true;
                 }
                 if (box_list[buttons_start_index + 2].contain(touchPoint.x, touchPoint.y)) { // DEL btn
@@ -1188,46 +914,42 @@ String generalKeyboard(
 #elif defined(HAS_KEYBOARD)  // Cardputer, T-Deck and T-LoRa-Pager
             if (KeyStroke.pressed) {
                 wakeUpScreen();
-                tft.setCursor(cursor_x, cursor_y);
+                // Esc (` alone) cancels; Fn+` types the backtick instead. The other Fn combinations
+                // (arrows, Fn+Del, Tab) are not printable characters and are ignored.
+                bool cancel = false;
                 String keyStr = "";
                 for (auto i : KeyStroke.word) {
+                    const unsigned char k = static_cast<unsigned char>(i);
+                    if (k == '`') {
+                        cancel = true;
+                        break;
+                    }
+                    const char ch = k == 0xB1 ? '`' : static_cast<char>(k);
+                    if (static_cast<unsigned char>(ch) < 0x20 || static_cast<unsigned char>(ch) >= 0x7F)
+                        continue;
                     if (keyStr != "") {
-                        keyStr = keyStr + "+" + i;
+                        keyStr = keyStr + "+" + ch;
                     } else {
-                        keyStr += i;
+                        keyStr += ch;
                     }
                 }
+                if (cancel) {
+                    KeyStroke.Clear();
+                    current_text = "\x1B"; // ASCII ESC CHARACTER
+                    break;
+                }
 
-                if (current_text.length() < max_size && !KeyStroke.enter && !KeyStroke.del) {
+                if (current_text.length() < max_size && !KeyStroke.enter && !KeyStroke.del &&
+                    keyStr.length() > 0) {
                     current_text += keyStr;
-                    if (current_text.length() != (max_FM_size + 1) &&
-                        current_text.length() != (max_FM_size + 1))
-                        tft.print(mask_input && !show_password ? repeatString(keyStr.length(), "*") : keyStr);
-                    cursor_x = tft.getCursorX();
-                    cursor_y = tft.getCursorY();
-                    if (current_text.length() == (max_FM_size + 1)) redraw = true;
-                    if (current_text.length() == (max_FP_size + 1)) redraw = true;
+                    redraw = true;
                 }
                 if (KeyStroke.del && current_text.length() > 0) { // delete 0x08
                     // Handle backspace key
                     current_text.remove(current_text.length() - 1);
-                    int fontSize = FM;
-                    if (current_text.length() > max_FP_size) {
-                        tft.setTextSize(FP);
-                        fontSize = FP;
-                    } else tft.setTextSize(FM);
-                    tft.setCursor((cursor_x - fontSize * LW), cursor_y);
-                    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-                    tft.print(" ");
-                    tft.setTextColor(getComplementaryColor2(bruceConfig.bgColor), 0x5AAB);
-                    tft.setCursor(cursor_x - fontSize * LW, cursor_y);
-                    cursor_x = tft.getCursorX();
-                    cursor_y = tft.getCursorY();
-                    if (current_text.length() == max_FM_size) redraw = true;
-                    if (current_text.length() == max_FP_size) redraw = true;
+                    redraw = true;
                 }
                 if (KeyStroke.enter) { break; }
-                if (mask_input) redraw = true;
                 KeyStroke.Clear();
             }
 #if !defined(T_LORA_PAGER)   // T-LoRa-Pager does not have a select button
@@ -1368,9 +1090,14 @@ String generalKeyboard(
 #endif
     }
 
-    // Resets screen when finished writing
-    tft.fillScreen(bruceConfig.bgColor);
-    resetTftDisplay();
+    // Resets screen when finished writing (through the Frame), and the tft text state as before.
+    ui::closeTextInput();
+    if (current_text == "\x1B") Serial.println("[ui] saisie: annulée");
+    else Serial.printf("[ui] saisie: validée (%u octets)\n", current_text.length());
+    tft.setCursor(0, 0);
+    tft.setTextSize(FM);
+    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+    tft.setTextDatum(0);
 
     return current_text;
 }

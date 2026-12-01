@@ -123,59 +123,6 @@ RingView buildView(int sel, float phase) {
     return v;
 }
 
-// Antialiased segment with round ends, `width` px wide, blended at opacity `alpha` over what is already
-// drawn. Walks the major axis, a few pixels per step, and only inside the canvas clip.
-void drawLineEx(
-    Canvas &c, float ax, float ay, float bx, float by, float width, uint16_t color, uint8_t alpha
-) {
-    const float dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
-    if (alpha == 0 || len2 < 0.25f) return;
-    const float hw = width * 0.5f, reach = hw + 1.0f;
-    const Rect &k = c.clip();
-    const int x0 = std::max(k.x, static_cast<int>(floorf(std::min(ax, bx) - reach)));
-    const int x1 = std::min(k.x + k.w, static_cast<int>(ceilf(std::max(ax, bx) + reach)) + 1);
-    const int y0 = std::max(k.y, static_cast<int>(floorf(std::min(ay, by) - reach)));
-    const int y1 = std::min(k.y + k.h, static_cast<int>(ceilf(std::max(ay, by) + reach)) + 1);
-    if (x0 >= x1 || y0 >= y1) return;
-    const float len = sqrtf(len2);
-    // Coverage = outer - distance: none at or past `outer`, full within `inner`. The squared distance
-    // settles both cases; the square root is only taken on the antialiased fringe.
-    const float outer = hw + 0.5f, inner = hw - 0.5f;
-    const float outer2 = outer * outer, inner2 = inner > 0.0f ? inner * inner : -1.0f;
-    auto plot = [&](int x, int y) {
-        const float px = x + 0.5f, py = y + 0.5f;
-        float t = ((px - ax) * dx + (py - ay) * dy) / len2;
-        t = std::min(1.0f, std::max(0.0f, t));
-        const float ex = ax + t * dx - px, ey = ay + t * dy - py;
-        const float d2 = ex * ex + ey * ey;
-        if (d2 >= outer2) return;
-        uint8_t a = alpha;
-        if (d2 > inner2) {
-            const float cover = outer - sqrtf(d2);
-            if (cover <= 0.0f) return;
-            if (cover < 1.0f) a = static_cast<uint8_t>(static_cast<float>(alpha) * cover + 0.5f);
-        }
-        blendAt(c, x, y, color, a);
-    };
-    if (fabsf(dy) >= fabsf(dx)) { // steep: a short run of columns per row
-        const float half = reach * len / fabsf(dy);
-        for (int y = y0; y < y1; y++) {
-            const float xc = ax + dx * (y + 0.5f - ay) / dy;
-            const int xa = std::max(x0, static_cast<int>(floorf(xc - half)));
-            const int xb = std::min(x1, static_cast<int>(ceilf(xc + half)) + 1);
-            for (int x = xa; x < xb; x++) plot(x, y);
-        }
-    } else { // shallow: a short run of rows per column
-        const float half = reach * len / fabsf(dx);
-        for (int x = x0; x < x1; x++) {
-            const float yc = ay + dy * (x + 0.5f - ax) / dx;
-            const int ya = std::max(y0, static_cast<int>(floorf(yc - half)));
-            const int yb = std::min(y1, static_cast<int>(ceilf(yc + half)) + 1);
-            for (int y = ya; y < yb; y++) plot(x, y);
-        }
-    }
-}
-
 // From the root in Ocho's body to the edge of the icon.
 void drawTentacle(Canvas &c, const Slot &s, bool lit) {
     const float dx = s.x - s.rootX, dy = s.y - kRootY;

@@ -62,5 +62,10 @@ void fillRoundRectEx(
 );
 // 1 px antialiased outline of the same rounded rectangle (radius r on every corner).
 void strokeRoundRectEx(Canvas &, int x, int y, int w, int h, uint8_t r, uint16_t color, uint8_t alpha = 255);
+// Antialiased segment with round ends, `width` px wide, blended at opacity `alpha` over what is already
+// drawn (screen coordinates, clipped to the canvas clip).
+void drawLineEx(
+    Canvas &, float ax, float ay, float bx, float by, float width, uint16_t color, uint8_t alpha = 255
+);
 
 } // namespace ui

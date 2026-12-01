@@ -64,10 +64,12 @@ inline void blendAt(const Canvas &c, int x, int y, uint16_t color, uint8_t a) {
 class Frame {
 public:
     static Frame &get();
-    void render(const std::function<void(Canvas &)> &scene); // draws + pushes, no flicker
+    // Draws + pushes, no flicker. False when no sprite could be allocated (nothing drawn: the heap is
+    // too short even for a 240x15 band).
+    bool render(const std::function<void(Canvas &)> &scene);
     // Partial render: only `area` is redrawn and pushed, the rest of the screen keeps its pixels. The
     // scene may draw anything; drawing outside `area` is clipped away.
-    void render(const std::function<void(Canvas &)> &scene, const Rect &area);
+    bool render(const std::function<void(Canvas &)> &scene, const Rect &area);
     void releaseBuffers(); // frees the sprite before a tool runs
     bool bandMode() const;
 

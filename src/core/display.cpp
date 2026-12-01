@@ -148,206 +148,62 @@ std::vector<String> wrapText(const String &text, int maxCharsPerLine) {
 ** Function name: displayRedStripe
 ** Description:   Display Red Stripe with information (supports multi-line text wrapping)
 ***************************************************************************************/
+// Ocho restyle (ui/dialogs.cpp): rounded card in the semantic colour of the legacy stripe colour, drawn
+// at once (tools refresh it in their loops); the text colour no longer matters.
 void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
-    // detect if not running in interactive mode -> show nothing onscreen and return immediately
-    // if (server || isSleeping || isScreenOff) return; // webui is running
-
-    int size;
-    if (fgcolor == bgcolor && fgcolor == TFT_WHITE) fgcolor = TFT_BLACK;
-
-    // Calculate max chars per line based on font size
-    int maxCharsFM = (tftWidth - 2 * BORDER_PAD_X) / (LW * FM);
-    int maxCharsFP = (tftWidth - 2 * BORDER_PAD_X) / (LW * FP);
-
-    // Determine if we need to wrap the text
-    std::vector<String> wrappedLines;
-
-    if (text.length() * LW * FM < (tftWidth - 2 * FM * LW)) {
-        // Text fits with FM font
-        size = FM;
-        wrappedLines = wrapText(text, maxCharsFM);
-    } else {
-        // Text needs FP font or larger
-        size = FP;
-        wrappedLines = wrapText(text, maxCharsFP);
-    }
-
-    // Line pitch must fit the actual glyph height at this size, or wrapped lines overlap.
-    int lineHeight = LH * size + 2;
-    int boxHeight = wrappedLines.size() * lineHeight + 8;
-
-    tft.drawPixel(0, 0, 0);
-    tft.fillRoundRect(
-        BORDER_PAD_X, tftHeight / 2 - boxHeight / 2, tftWidth - 2 * BORDER_PAD_X, boxHeight, 7, bgcolor
-    );
-    tft.setTextColor(fgcolor, bgcolor);
-    tft.setTextSize(size);
-
-    // Draw each line centered
-    int startY = tftHeight / 2 - (wrappedLines.size() * lineHeight) / 2;
-    for (size_t i = 0; i < wrappedLines.size(); i++) {
-        tft.drawCentreString(wrappedLines[i], tftWidth / 2, startY + i * lineHeight);
-    }
+    (void)fgcolor;
+    ui::notice(ui::toneForLegacyColor(bgcolor), text);
 }
 
-void drawButton(
-    int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color, const char *text, bool inverted = false
-) {
-    if (inverted) {
-        tft.fillRoundRect(x, y, w, h, 5, color);
-    } else {
-        tft.fillRoundRect(x, y, w, h, 5, TFT_BLACK);
-        tft.drawRoundRect(x, y, w, h, 5, color);
-    }
-    tft.setTextColor(inverted ? TFT_BLACK : color);
-    tft.drawString(text, x + w / 2, y + h);
-}
-
+// Ocho choice dialog (ui/dialogs.cpp). Returns the index of the chosen button among the non-null ones,
+// as before, or -1 on Esc.
 int8_t displayMessage(
     const char *message, const char *leftButton, const char *centerButton, const char *rightButton,
     uint16_t color
 ) {
-
-    uint8_t oldTextDatum = tft.getTextDatum();
-
-    tft.setTextColor(color);
-    tft.setTextSize(FM);
-    tft.setTextDatum(TC_DATUM);
-
-    // Handle newline characters in message
-    String msg = String(message);
-    int y = tftHeight / 2 - 20;
-    int start = 0;
-    int end = msg.indexOf('\n');
-
-    while (end != -1) {
-        tft.drawString(msg.substring(start, end), tftWidth / 2, y);
-        y += FM * LH;
-        start = end + 1;
-        end = msg.indexOf('\n', start);
-    }
-    tft.drawString(msg.substring(start), tftWidth / 2, y);
-
-    tft.setTextDatum(BC_DATUM);
-    int16_t buttonHeight = LH * FM + 4;
-    int16_t buttonY = tftHeight - buttonHeight - BORDER_OFFSET_FROM_SCREEN_EDGE;
-    int16_t buttonWidth = tftWidth / 3 - BORDER_PAD_X;
-
-    int8_t totalButtons = (leftButton ? 1 : 0) + (centerButton ? 1 : 0) + (rightButton ? 1 : 0);
-    int8_t selected = 0; // Start at first available button
-    bool redraw = true;
-
-    while (true) {
-        if (check(PrevPress) || check(EscPress)) {
-            selected = (selected - 1 + totalButtons) % totalButtons; // Cycle backward
-            redraw = true;
-        }
-        if (check(NextPress)) {
-            selected = (selected + 1) % totalButtons; // Cycle forward
-            redraw = true;
-        }
-        if (check(SelPress)) { break; }
-
-        // Draw buttons with selection highlighting
-        int8_t index = 0;
-
-        if (redraw) {
-            if (leftButton) {
-                drawButton(
-                    BORDER_OFFSET_FROM_SCREEN_EDGE,
-                    buttonY,
-                    buttonWidth,
-                    buttonHeight,
-                    color,
-                    leftButton,
-                    selected == index
-                );
-                index++;
-            }
-
-            if (centerButton) {
-                drawButton(
-                    tftWidth / 3 + BORDER_OFFSET_FROM_SCREEN_EDGE,
-                    buttonY,
-                    buttonWidth,
-                    buttonHeight,
-                    color,
-                    centerButton,
-                    selected == index
-                );
-                index++;
-            }
-
-            if (rightButton) {
-                drawButton(
-                    tftWidth * 2 / 3 + BORDER_OFFSET_FROM_SCREEN_EDGE,
-                    buttonY,
-                    buttonWidth,
-                    buttonHeight,
-                    color,
-                    rightButton,
-                    selected == index
-                );
-            }
-            redraw = false;
-        }
-
-        delay(10);
-    }
-
-    tft.setTextDatum(oldTextDatum);
-
-    return selected;
+    return ui::choice(message, leftButton, centerButton, rightButton, color);
 }
 
+// Toasts (ui/dialogs.cpp): the text is logged first, as before; the card stays at least 200 ms, then
+// waits for any key when waitKeyPress.
 void displayError(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt);
     Serial.println("ERR: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Error, txt, waitKeyPress);
 }
 
 void displayWarning(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, TFT_BLACK, TFT_YELLOW);
     Serial.println("WARN: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Warning, txt, waitKeyPress);
 }
 
 void displayInfo(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, TFT_WHITE, TFT_BLUE);
     Serial.println("INFO: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Info, txt, waitKeyPress);
 }
 
 void displaySuccess(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, TFT_WHITE, TFT_DARKGREEN);
     Serial.println("SUCCESS: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Success, txt, waitKeyPress);
 }
 
 void displayTextLine(const String &txt, bool waitKeyPress) {
-    displayRedStripe(txt, getComplementaryColor2(bruceConfig.priColor), bruceConfig.priColor);
     Serial.println("MESSAGE: " + txt);
 #ifdef USE_DUMMY_TFT
     return;
 #endif
-    delay(200);
-    while (waitKeyPress && !check(AnyKeyPress)) vTaskDelay(10 / portTICK_PERIOD_MS);
+    ui::toast(ui::Tone::Neutral, txt, waitKeyPress);
 }
 
 void setPadCursor(int16_t padx, int16_t pady) {
@@ -516,23 +372,7 @@ int loopOptions(
 ** Dependencia: prog_handler =>>    0 - Flash, 1 - LittleFS
 ***************************************************************************************/
 void progressHandler(int progress, size_t total, const String &message) {
-    int barHeight = LH * FP + 5;
-    int barY = tftHeight - barHeight - BORDER_PAD_Y;
-    int barWidth = map(progress, 0, total, 0, tftWidth - 4 * BORDER_PAD_X);
-    if (barWidth < 3) {
-        tft.fillRect(
-            BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
-            STATUS_BAR_HEIGHT - 3,
-            tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 1),
-            tftHeight - STATUS_BAR_HEIGHT - BORDER_OFFSET_FROM_SCREEN_EDGE,
-            bruceConfig.bgColor
-        );
-        tft.drawRect(
-            2 * BORDER_PAD_X, barY - 2, tftWidth - 4 * BORDER_PAD_X, barHeight + 4, bruceConfig.priColor
-        );
-        displayRedStripe(message, TFT_WHITE, bruceConfig.priColor);
-    }
-    tft.fillRect(2 * BORDER_PAD_X, barY, barWidth, barHeight, bruceConfig.priColor);
+    ui::progress(progress, total, message); // Ocho progress screen (ui/dialogs.cpp)
 }
 
 void drawStatusBar() {

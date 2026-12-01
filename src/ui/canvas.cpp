@@ -63,15 +63,16 @@ bool Frame::ensure() {
     return true;
 }
 
-void Frame::render(const std::function<void(Canvas &)> &scene) {
-    render(scene, Rect{0, 0, kScreenW, kScreenH});
+bool Frame::render(const std::function<void(Canvas &)> &scene) {
+    return render(scene, Rect{0, 0, kScreenW, kScreenH});
 }
 
-void Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area) {
+bool Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area) {
     // Clip the area to the screen.
     const int x0 = std::max(area.x, 0), y0 = std::max(area.y, 0);
     const int x1 = std::min(area.x + area.w, kScreenW), y1 = std::min(area.y + area.h, kScreenH);
-    if (x0 >= x1 || y0 >= y1 || !ensure()) return;
+    if (x0 >= x1 || y0 >= y1) return true;
+    if (!ensure()) return false;
     const bool full = x0 == 0 && x1 == kScreenW;
     // Full screen sprite: one pass. Bands: as many passes as needed, each band starting where the
     // previous one ended (a whole-screen render gives the 0 / 45 / 90 bands).
@@ -88,6 +89,7 @@ void Frame::render(const std::function<void(Canvas &)> &scene, const Rect &area)
         spr_->resetViewport();
         spr_->pushSprite(x0, by, x0, sy, x1 - x0, rows);
     }
+    return true;
 }
 
 void Frame::releaseBuffers() {
