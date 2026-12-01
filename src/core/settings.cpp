@@ -695,7 +695,7 @@ void setRFModuleMenu() {
             return;
         }
         // else display an error
-        displayError("CC1101 not found", true);
+        displayError("CC1101 introuvable", true);
         while (!check(AnyKeyPress)) vTaskDelay(50 / portTICK_PERIOD_MS);
     }
     // fallback to "M5 RF433T/R" on errors
@@ -718,7 +718,7 @@ void setRFFreqMenu() {
         }
     }
     // else
-    displayError("Invalid frequency");
+    displayError("Fréquence invalide");
     bruceConfigPins.setRfFreq(433.92); // reset to default
     delay(1000);
 }
@@ -842,7 +842,7 @@ void setClock() {
             options.push_back({tmp.c_str(), [&]() { delay(1); }});
         }
 
-        hr = loopOptions(options, MENU_TYPE_SUBMENU, "Set Hour");
+        hr = loopOptions(options, MENU_TYPE_SUBMENU, "Heure");
         options.clear();
 
         for (int i = 0; i < 60; i++) {
@@ -850,7 +850,7 @@ void setClock() {
             options.push_back({tmp.c_str(), [&]() { delay(1); }});
         }
 
-        mn = loopOptions(options, MENU_TYPE_SUBMENU, "Set Minute");
+        mn = loopOptions(options, MENU_TYPE_SUBMENU, "Minute");
         options.clear();
 
         options = {
@@ -1180,7 +1180,7 @@ void setWifiApSsidMenu() {
              String newSsid = keyboard(bruceConfig.wifiAp.ssid, 32, "WiFi AP SSID:");
              if (newSsid != "\x1B") {
                  if (!newSsid.isEmpty()) bruceConfig.setWifiApCreds(newSsid, bruceConfig.wifiAp.pwd);
-                 else displayError("SSID cannot be empty", true);
+                 else displayError("Le SSID ne peut pas être vide", true);
              }
          },                                                                         !isDefault},
     };
@@ -1205,7 +1205,7 @@ void setWifiApPasswordMenu() {
              String newPassword = keyboard(bruceConfig.wifiAp.pwd, 32, "WiFi AP Password:", true);
              if (newPassword != "\x1B") {
                  if (!newPassword.isEmpty()) bruceConfig.setWifiApCreds(bruceConfig.wifiAp.ssid, newPassword);
-                 else displayError("Password cannot be empty", true);
+                 else displayError("Le mot de passe ne peut pas être vide", true);
              }
          },                                                                          !isDefault},
     };
@@ -1298,7 +1298,7 @@ void setBadUSBBLEKeyDelayMenu() {
         if (delayVal <= 500) {
             bruceConfig.setBadUSBBLEKeyDelay(delayVal);
         } else if (delayVal != 0) {
-            displayError("Invalid key delay value (0 to 500)", true);
+            displayError("Délai de touche invalide (0 à 500)", true);
         }
     }
 }
@@ -1338,7 +1338,7 @@ void setMacAddressMenu() {
              if (newMAC.length() == 17) {
                  bruceConfig.setWifiMAC(newMAC);
              } else {
-                 displayError("Invalid MAC format");
+                 displayError("Format MAC invalide");
              }
          }, bruceConfig.wifiMAC != ""},
         {"Random MAC", [&]() {
@@ -1476,7 +1476,7 @@ void setI2CPinsMenu(BruceConfigPins::I2CPins &value) {
     // (touch/RTC/PMIC), so its pins can't be changed independently when the board has a real,
     // distinct system I2C bus.
     if (bruceConfigPins.sys_i2c.sda >= 0 && bruceConfigPins.sys_i2c.scl >= 0) {
-        displayError("I2C Pins cannot be changed on this board", true);
+        displayError("Broches I2C non modifiables sur cette carte", true);
         return;
     }
 #endif
@@ -1699,8 +1699,8 @@ static bool ble_api_enabled = false;
 
 void enableBLEAPI() {
     if (!ble_api_enabled) {
-        // displayWarning("BLE API require huge amount of RAM.");
-        // displayWarning("Some features may stop working.");
+        // displayWarning("L'API BLE demande beaucoup de RAM.");
+        // displayWarning("Certaines fonctions peuvent cesser de marcher.");
         Serial.println(ESP.getFreeHeap());
         bleApi.setup();
         Serial.println(ESP.getFreeHeap());
@@ -1714,9 +1714,9 @@ void enableBLEAPI() {
     // looks like it does nothing and gets pressed repeatedly (which cycles the
     // BLE stack setup/teardown and can corrupt the GATT table).
     if (ble_api_enabled) {
-        displayInfo("BLE API ON > Advertising as 'Bruce'", true);
+        displayInfo("API BLE activée > annonce 'Bruce'", true);
     } else {
-        displayInfo("BLE API OFF", true);
+        displayInfo("API BLE désactivée", true);
     }
 }
 

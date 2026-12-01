@@ -21,7 +21,7 @@ void MassStorage::setup() {
     setShouldStop(false);
 
     if (!setupSdCard()) {
-        displayError("SD card not found.");
+        displayError("Carte SD introuvable.");
         delay(1000);
         return;
     }
@@ -79,7 +79,7 @@ void MassStorage::setupUsbEvent() {
 }
 
 void MassStorage::displayMessage(String message) {
-    drawMainBorderWithTitle("Mass Storage");
+    drawMainBorderWithTitle("Stockage de masse");
     padprintln("");
     padprintln(message);
 }
