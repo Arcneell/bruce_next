@@ -15,7 +15,7 @@ struct CapProbes {
     std::function<bool()> nrf24OnCs6;        // drives GPIO6 (CS) and GPIO4 (CE low)
     std::function<bool()> gpio5Toggles;      // samples GPIO5 as input for ~3 ms
     std::function<bool()> nmeaOnRx15;        // listens on UART RX15 115200 up to 1500 ms
-    std::function<bool()> sx1262OnCs5;       // drives GPIO5 (NSS) and 3 (RST); reads BUSY on 6
+    std::function<bool()> sx1262OnCs5;       // drives 3 (RST), reads BUSY 6; GPIO5 (NSS) only once BUSY low
 };
 
 struct CapResult {

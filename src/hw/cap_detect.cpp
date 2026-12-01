@@ -181,10 +181,12 @@ bool probeNmea() {
 
 // SX1262 on NSS5: RST pulse on GPIO3, wait BUSY (GPIO6) low <= 50 ms, then GetStatus (0xC0).
 // A BUSY line that never drops (pull-up, nothing there) means "not present".
+// GPIO5 is the CC1101 GDO0 output on the Cap RF: it stays an input (the pull-up keeps NSS
+// deasserted) during the reset pulse and the BUSY wait, and is driven only once BUSY went low.
 bool probeSx1262() {
     SPIClass *spi = probeBus();
     if (!spi) return false;
-    driveOut(kPin_SX_NSS, HIGH);
+    pinMode(kPin_SX_NSS, INPUT_PULLUP);
     driveOut(kPin_SX_RST, LOW);
     delay(2); // NRESET low >= 100 us
     digitalWrite(kPin_SX_RST, HIGH);
@@ -200,6 +202,7 @@ bool probeSx1262() {
     }
     uint8_t status = 0xFF;
     if (ready) {
+        driveOut(kPin_SX_NSS, HIGH);
         spi->beginTransaction(kProbeSpi);
         digitalWrite(kPin_SX_NSS, LOW);
         spi->transfer(0xC0); // GetStatus
