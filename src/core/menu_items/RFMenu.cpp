@@ -13,43 +13,35 @@
 #include "modules/rf/rf_waterfall.h"
 #include "modules/rf/rf_protopirate.h"
 
-void RFMenu::optionsMenu() {
-    options = {
-        {"Scan/copy",       [=]() { RFScan(); }       },
-        {"ProtoPirate",     rf_protopirate            },
-        {"Record RAW",      rf_raw_record             }, // Pablo-Ortiz-Lopez
-        {"Custom SubGhz",   sendCustomRF              },
-        {"Spectrum",        rf_spectrum               },
-        {"RSSI Spectrum",   rf_CC1101_rssi            }, // @Pirata
-        {"SquareWave Spec", rf_SquareWave             }, // @Pirata
-        {"Spectogram",      rf_waterfall              }, // dev_eclipse
+void RFMenu::optionsMenu() { ui::runToolMenu(tree()); }
+
+// The CC1101 module and its pins come from the cap detection (hw/cap_detect); only the frequency is
+// left to set by hand.
+ui::ToolTree RFMenu::tree() {
+    return {
+        ui::ToolId::SubGhz,
+        {
+         {"Capturer",
+             {
+                 {"Scan / copie", [=]() { RFScan(); }},
+                 {"ProtoPirate", rf_protopirate},
+                 {"Enregistrer RAW", rf_raw_record},
 #if defined(RF_LISTEN_H)
-        {"Listen",          rf_listen                 }, // dev_eclipse
+                 {"Écouter", rf_listen},
 #endif
-        {"Bruteforce",      rf_bruteforce             }, // dev_eclipse
-        {"Jammer",          [=]() { RFJammer(true); } },
-        {"Config",          [this]() { configMenu(); }},
+             }},
+         {"Émettre",
+             {{"Envoi perso", sendCustomRF},
+              {"Bruteforce", rf_bruteforce},
+              {"Brouilleur", [=]() { RFJammer(true); }}}},
+         {"Spectre",
+             {{"Spectre", rf_spectrum},
+              {"Spectre RSSI", rf_CC1101_rssi},
+              {"Onde carrée", rf_SquareWave},
+              {"Spectrogramme", rf_waterfall}}},
+         {"Réglages", {{"Fréquence", setRFFreqMenu}}},
+         }
     };
-    addOptionToMainMenu();
-
-    delay(200);
-    String txt = "Radio Frequency";
-    if (bruceConfigPins.rfModule == CC1101_SPI_MODULE) txt += " (CC1101)"; // Indicates if CC1101 is connected
-    else txt += " Tx: " + String(bruceConfigPins.rfTx) + " Rx: " + String(bruceConfigPins.rfRx);
-
-    loopOptions(options, MENU_TYPE_SUBMENU, txt.c_str());
-}
-
-void RFMenu::configMenu() {
-    options = {
-        {"RF TX Pin", lambdaHelper(gsetRfTxPin, true)},
-        {"RF RX Pin", lambdaHelper(gsetRfRxPin, true)},
-        {"RF Module", setRFModuleMenu},
-        {"RF Frequency", setRFFreqMenu},
-        {"Back", [this]() { optionsMenu(); }},
-    };
-
-    loopOptions(options, MENU_TYPE_SUBMENU, "RF Config");
 }
 
 void RFMenu::drawIcon(float scale) {

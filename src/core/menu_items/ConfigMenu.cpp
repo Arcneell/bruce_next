@@ -28,39 +28,27 @@ static void redetectCap() {
 **  Function: optionsMenu
 **  Main Config menu entry point
 **********************************************************************/
-void ConfigMenu::optionsMenu() {
-    returnToMenu = false;
-    while (true) {
-        // Check if we need to exit to Main Menu (e.g., DevMode disabled)
-        if (returnToMenu) {
-            returnToMenu = false; // Reset flag
-            return;
-        }
+void ConfigMenu::optionsMenu() { ui::runToolMenu(tree()); }
 
-        std::vector<Option> localOptions = {
-            {"Display & UI",  [this]() { displayUIMenu(); }},
-            {"LED Config",    [this]() { ledMenu(); }      },
-            {"Audio Config",  [this]() { audioMenu(); }    },
-            {"System Config", [this]() { systemMenu(); }   },
-            {"Power",         [this]() { powerMenu(); }    },
-            {"Interface Web", loopOptionsWebUi             },
-            {"Stockage USB",  []() { MassStorage(); }      },
-            {"Redétecter le cap", []() { redetectCap(); }},
-        };
+ui::ToolTree ConfigMenu::tree() {
+    std::vector<ui::ToolAction> apropos{{"À propos", showDeviceInfo}};
+    if (bruceConfig.devMode) apropos.push_back({"Mode dev", [this]() { devMenu(); }});
 
-        if (bruceConfig.devMode) {
-            localOptions.push_back({"Dev Mode", [this]() { devMenu(); }});
-        }
-
-        localOptions.push_back({"About", showDeviceInfo});
-        localOptions.push_back({"Main Menu", []() {}});
-
-        int selected = loopOptions(localOptions, MENU_TYPE_SUBMENU, "Config");
-
-        // Exit to Main Menu only if user pressed Back
-        if (selected == -1 || selected == localOptions.size() - 1) { return; }
-        // Otherwise rebuild Config menu after submenu returns
-    }
+    return {
+        ui::ToolId::Settings,
+        {
+         {"Affichage", {{"Affichage & interface", [this]() { displayUIMenu(); }}}},
+         {"Ocho", {{"Régler l'heure", []() { setClock(); }}}},
+         {"Système",
+             {{"LED", [this]() { ledMenu(); }},
+              {"Audio", [this]() { audioMenu(); }},
+              {"Système", [this]() { systemMenu(); }},
+              {"Alimentation", [this]() { powerMenu(); }}}},
+         {"Transfert", {{"Interface Web", loopOptionsWebUi}, {"Stockage USB", []() { MassStorage(); }}}},
+         {"Cap", {{"Redétecter le cap", []() { redetectCap(); }}}},
+         {"À propos", apropos},
+         }
+    };
 }
 
 /*********************************************************************

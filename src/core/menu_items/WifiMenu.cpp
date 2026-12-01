@@ -40,66 +40,60 @@
 // global toggle - controls whether scanNetworks includes hidden SSIDs
 bool showHiddenNetworks = false;
 
-void WifiMenu::optionsMenu() {
-    returnToMenu = false;
-    options.clear();
-    // Note: WiFi features will cleanly stop WebUI automatically when they start
-    // User can navigate menu normally even with WebUI active
+void WifiMenu::optionsMenu() { ui::runToolMenu(tree()); }
+
+ui::ToolTree WifiMenu::tree() {
+    std::vector<ui::ToolAction> connexion;
     if (!WiFi.isConnected() && !WiFi.AP.started()) {
-        options = {
-            {"Connect to Wifi", lambdaHelper(wifiConnectMenu, WIFI_STA)},
-            {"Start WiFi AP", [=]() {
-                 wifiConnectMenu(WIFI_AP);
-                 displayInfo("pwd: " + bruceConfig.wifiAp.pwd, true);
-             }},
-        };
+        connexion.push_back({"Se connecter", lambdaHelper(wifiConnectMenu, WIFI_STA)});
+        connexion.push_back({"Point d'accès", [=]() {
+                                 wifiConnectMenu(WIFI_AP);
+                                 displayInfo("pwd: " + bruceConfig.wifiAp.pwd, true);
+                             }});
     }
-    if (WiFi.getMode() != WIFI_MODE_NULL) { options.push_back({"Turn Off WiFi", wifiDisconnect}); }
-    if (WiFi.getMode() & WIFI_MODE_STA && WiFi.isConnected()) {
-        options.push_back({"AP info", displayAPInfo});
-    }
-    options.push_back({"Wifi Atks", wifi_atk_menu});
-    options.push_back({"Evil Portal", [=]() {
-                           // WebUI cleanup now handled automatically inside EvilPortal constructor
-                           EvilPortal();
-                       }});
-    options.push_back({"NetCut", [=]() { netcutMenu(); }});
-    options.push_back({"Listen TCP", listenTcpPort});
-    options.push_back({"Client TCP", clientTCP});
-    options.push_back({"SOCKS4 Proxy", []() { socks4Proxy(1080); }});
-    options.push_back({"TelNET", telnet_setup});
-    options.push_back({"SSH", lambdaHelper(ssh_setup, String(""))});
-    options.push_back({"Sniffer", sniffer_setup});
-    options.push_back({"Channel Analyzer", channel_analyzer_setup});
-    options.push_back({"Jam Detect", jam_detect_setup});
-    options.push_back({"SDR", sdr_menu});
-    options.push_back({"Scan Hosts", [=]() {
-                           bool doScan = true;
-                           if (!WiFi.isConnected()) doScan = wifiConnectMenu();
+    if (WiFi.getMode() != WIFI_MODE_NULL) connexion.push_back({"Couper le WiFi", wifiDisconnect});
+    if (WiFi.getMode() & WIFI_MODE_STA && WiFi.isConnected())
+        connexion.push_back({"Infos AP", displayAPInfo});
 
-                           if (doScan) {
-                               esp_netif_t *esp_netinterface =
-                                   esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-                               if (esp_netinterface == nullptr) {
-                                   Serial.println("Failed to get netif handle");
-                                   return;
-                               }
-                               ARPScanner{esp_netinterface};
-                           }
-                       }});
-    options.push_back({"Wireguard", wg_setup});
-    options.push_back({"Responder", responder});
-    options.push_back({"Brucegotchi", brucegotchi_start});
-    options.push_back({"WiFite", wifite_menu});
-    options.push_back({"WiFi Pass Recovery", wifi_recover_menu});
-
-    options.push_back({"Config", [this]() { configMenu(); }});
-
-    addOptionToMainMenu();
-
-    loopOptions(options, MENU_TYPE_SUBMENU, "WiFi");
-
-    options.clear();
+    return {
+        ui::ToolId::Wifi,
+        {
+         {"Connexion", connexion},
+         {"Attaques",
+             {{"Attaques WiFi", wifi_atk_menu},
+              {"Evil Portal", [=]() { EvilPortal(); }},
+              {"NetCut", [=]() { netcutMenu(); }}}},
+         {"Réseau",
+             {{"Écoute TCP", listenTcpPort},
+              {"Client TCP", clientTCP},
+              {"Proxy SOCKS4", []() { socks4Proxy(1080); }},
+              {"TelNET", telnet_setup},
+              {"SSH", lambdaHelper(ssh_setup, String(""))},
+              {"WireGuard", wg_setup}}},
+         {"Analyse",
+             {{"Sniffer", sniffer_setup},
+              {"Analyseur de canaux", channel_analyzer_setup},
+              {"Détecteur de brouillage", jam_detect_setup},
+              {"SDR", sdr_menu},
+              {"Scan d'hôtes",
+               [=]() {
+                   bool doScan = true;
+                   if (!WiFi.isConnected()) doScan = wifiConnectMenu();
+                   if (doScan) {
+                       esp_netif_t *esp_netinterface = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+                       if (esp_netinterface == nullptr) {
+                           Serial.println("Failed to get netif handle");
+                           return;
+                       }
+                       ARPScanner{esp_netinterface};
+                   }
+               }},
+              {"Responder", responder},
+              {"Récupération de mot de passe", wifi_recover_menu}}},
+         {"Pwnagotchi", {{"Brucegotchi", brucegotchi_start}, {"WiFite", wifite_menu}}},
+         {"Réglages", {{"Configuration WiFi", [this]() { configMenu(); }}}},
+         }
+    };
 }
 
 void WifiMenu::configMenu() {

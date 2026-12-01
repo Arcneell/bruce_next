@@ -12,6 +12,8 @@ public:
     bool hasTheme() { return bruceConfig.theme.wifi; }
     const String& themePath() override { return bruceConfig.theme.paths.wifi; }
 
+    ui::ToolTree tree() override;
+
 private:
     void configMenu(void);
 };
