@@ -8,9 +8,7 @@
 #include "core/massStorage.h"
 #include "core/wifi/wifi_common.h"
 #include "core/wifi/webInterface.h"
-#ifdef HAS_RGB_LED
 #include "core/led_control.h"
-#endif
 #include "hw/cap_detect.h"
 
 /*********************************************************************
@@ -41,12 +39,8 @@ void ConfigMenu::optionsMenu() {
 
         std::vector<Option> localOptions = {
             {"Display & UI",  [this]() { displayUIMenu(); }},
-#ifdef HAS_RGB_LED
             {"LED Config",    [this]() { ledMenu(); }      },
-#endif
-#if !defined(LITE_VERSION)
             {"Audio Config",  [this]() { audioMenu(); }    },
-#endif
             {"System Config", [this]() { systemMenu(); }   },
             {"Power",         [this]() { powerMenu(); }    },
             {"Interface Web", loopOptionsWebUi             },
@@ -81,9 +75,6 @@ void ConfigMenu::displayUIMenu() {
             {"Orientation", [this]() { lambdaHelper(gsetRotation, true)(); }},
             {"UI Color",    [this]() { setUIColor(); }                      },
             {"UI Theme",    [this]() { setTheme(); }                        },
-#if defined(HAS_RESISTIVE_TOUCH)
-            {"Calibrate Touch", []() { calibrateTouch(); }                  },
-#endif
             {"Back",        []() {}                                         },
         };
 
@@ -99,7 +90,6 @@ void ConfigMenu::displayUIMenu() {
 **  Function: ledMenu
 **  LED configuration submenu with auto-rebuild for toggles
 **********************************************************************/
-#ifdef HAS_RGB_LED
 void ConfigMenu::ledMenu() {
     while (true) {
         std::vector<Option> localOptions = {
@@ -134,7 +124,6 @@ void ConfigMenu::ledMenu() {
         // Menu rebuilds to update toggle label
     }
 }
-#endif
 /*********************************************************************
 **  Function: audioMenu
 **  Audio configuration submenu with auto-rebuild for toggles
@@ -142,17 +131,13 @@ void ConfigMenu::ledMenu() {
 void ConfigMenu::audioMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-#if !defined(LITE_VERSION)
             {String("Sound: ") + (bruceConfig.soundEnabled ? "ON" : "OFF"),
                                                                 [this]() {
                  // Toggle sound setting
                  bruceConfig.soundEnabled = !bruceConfig.soundEnabled;
                  bruceConfig.saveFile();
              }                                                                            },
-#if defined(HAS_SPEAKER)
             {"Sound Volume",                                                [this]() { setSoundVolume(); }},
-#endif  //  HAS_SPEAKER
-#endif  //  LITE_VERSION
             {"Back",                                                        []() {}                       },
         };
 
@@ -207,10 +192,8 @@ void ConfigMenu::advancedMenu() {
     while (true) {
         std::vector<Option> localOptions = {
             {"Set Device pins", [this]() { pinsMenu(); }           },
-#if !defined(LITE_VERSION)
             {"Toggle BLE API",  [this]() { enableBLEAPI(); }       },
             {"BadUSB/BLE",      [this]() { setBadUSBBLEMenu(); }   },
-#endif
             {"BLE name",
              [this]() {
                  String name = keyboard(bruceConfigPins.bleName, 30, "BLE device name");
@@ -312,20 +295,14 @@ void ConfigMenu::pinsMenu() {
             {"I2C Finder",     [this]() { find_i2c_addresses(); }                       },
             {"CC1101 Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.CC1101_bus); } },
             {"NRF24  Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.NRF24_bus); }  },
-#if !defined(LITE_VERSION)
             {"LoRa Pins",      [this]() { setSPIPinsMenu(bruceConfigPins.LoRa_bus); }   },
             {"W5500 Pins",     [this]() { setSPIPinsMenu(bruceConfigPins.W5500_bus); }  },
-#endif
             {"SDCard Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },
             {"I2C Pins",       [this]() { setI2CPinsMenu(bruceConfigPins.i2c_bus); }    },
             {"UART Pins",      [this]() { setUARTPinsMenu(bruceConfigPins.uart_bus); }  },
             {"GPS Pins",       [this]() { setUARTPinsMenu(bruceConfigPins.gps_bus); }   },
             {"BadUSB Pins",    [this]() { setUARTPinsMenu(bruceConfigPins.badusb_bus); }},
-#if defined(HAS_SPEAKER)
             {"Speaker Pins",   []() { setSpeakerPinsMenu(bruceConfigPins.speaker_bus); }},
-#else
-            {"Buzzer Pin",     []() { setBuzzerPinMenu(); }                             },
-#endif
 #if defined(HAS_MICROPHONE)
             {"Mic Pins",       []() { setMicPinsMenu(bruceConfigPins.mic_bus); }        },
 #endif

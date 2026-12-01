@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#if !defined(LITE_VERSION)
 #include "rf_protopirate.h"
 #include "core/mykeyboard.h"
 #include "core/scrollableTextArea.h"
@@ -741,4 +740,3 @@ void rf_protopirate() {
     }
     keeloq_engine_keystore_free();
 }
-#endif

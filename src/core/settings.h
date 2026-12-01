@@ -16,13 +16,6 @@ int gsetRotation(bool set = false);
 
 void setBrightnessMenu();
 
-#if defined(HAS_RESISTIVE_TOUCH)
-// Touchscreen calibration (XPT2046). Stored in the NVS namespace "touch_cal", the same one the
-// Launcher uses, so both firmwares share it.
-bool loadTouchCalibration();
-bool saveTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1, uint8_t rot);
-void calibrateTouch();
-#endif
 
 void setUIColor();
 
@@ -87,9 +80,7 @@ void setSoundConfig();
 
 void setSoundVolume();
 
-#ifdef HAS_RGB_LED
 void setLedBlinkConfig();
-#endif
 
 void setWifiStartupConfig();
 
@@ -120,8 +111,6 @@ void setTheme();
 
 void setMacAddressMenu();
 
-#if !defined(LITE_VERSION)
 void enableBLEAPI();
-#endif
 
 #endif

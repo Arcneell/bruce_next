@@ -1,6 +1,5 @@
 #ifndef KARMA_ATTACK_H
 #define KARMA_ATTACK_H
-#ifndef LITE_VERSION
 #include "evil_portal.h"
 #include <Arduino.h>
 #include <FS.h>
@@ -322,5 +321,4 @@ String getDisplayName(const String &fullPath, bool isSD);
 void matchAPSignal(uint8_t channel);
 void setChannelWithSecond(uint8_t channel); // Helper for channel setting
 
-#endif
 #endif

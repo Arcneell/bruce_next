@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "nrf_jammer_api.h"
 #include "core/display.h"
 #include "modules/ble/BLE_Suite.h"
@@ -190,4 +189,3 @@ bool jamDuringConnect(NimBLEAddress target) {
     }
     return false;
 }
-#endif

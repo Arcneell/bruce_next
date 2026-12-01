@@ -17,9 +17,7 @@
 // Native RF decoding runs beneath the menu callbacks on loopTask. The default
 // 8 KiB stack overflows on the full protocol path (including RAW fallback).
 // Keep the smaller framework default on Lite builds without stream codecs.
-#if !defined(LITE_VERSION)
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
-#endif
 
 io_expander ioExpander;
 BruceConfig bruceConfig;
@@ -70,9 +68,6 @@ volatile bool SerialCmdPress = false;
 volatile int forceMenuOption = -1;
 volatile uint8_t menuOptionType = 0;
 String menuOptionLabel = "";
-#ifdef HAS_ENCODER_LED
-volatile int EncoderLedChange = 0;
-#endif
 
 BruceTouchPoint touchPoint;
 volatile bool touchZoneOutsideFooterEnabled = true;
@@ -135,19 +130,8 @@ bool dimmer = false;
 char timeStr[16];
 time_t localTime;
 struct tm *timeInfo;
-#if defined(HAS_RTC)
-#if defined(HAS_RTC_PCF85063A)
-pcf85063_RTC _rtc;
-#else
-cplus_RTC _rtc;
-#endif
-RTC_TimeTypeDef _time;
-RTC_DateTypeDef _date;
-bool clock_set = true;
-#else
 ESP32Time rtc;
 bool clock_set = false;
-#endif
 
 std::vector<Option> options;
 // Protected global variables
@@ -155,12 +139,7 @@ tft_logger tft = tft_logger(); // Invoke custom library
 tft_sprite sprite = tft_sprite(&tft);
 tft_sprite draw = tft_sprite(&tft);
 volatile int tftWidth = TFT_HEIGHT;
-#ifdef HAS_TOUCH
-volatile int tftHeight = TFT_WIDTH - TOUCH_FOOTER_HEIGHT; // reserved to draw the TouchFooter(), were the btns
-                                                          // are being read in touch devices.
-#else
 volatile int tftHeight = TFT_WIDTH;
-#endif
 
 #include "core/bus_HAL.h"
 #include "core/display.h"
@@ -257,11 +236,7 @@ void begin_tft() {
     tft.invertDisplay(bruceConfig.colorInverted);
     tft.setRotation(bruceConfigPins.rotation);
     tftWidth = tft.width();
-#ifdef HAS_TOUCH
-    tftHeight = tft.height() - TOUCH_FOOTER_HEIGHT;
-#else
     tftHeight = tft.height();
-#endif
     resetTftDisplay();
     setBrightness(bruceConfig.bright, false);
 }
@@ -271,28 +246,6 @@ void begin_tft() {
  **  Clock initialisation for propper display in menu
  *********************************************************************/
 void init_clock() {
-#if defined(HAS_RTC)
-    _rtc.begin();
-#if defined(HAS_RTC_BM8563)
-    _rtc.GetBm8563Time();
-#endif
-#if defined(HAS_RTC_PCF85063A)
-    _rtc.GetPcf85063Time();
-#endif
-    _rtc.GetTime(&_time);
-    _rtc.GetDate(&_date);
-
-    struct tm timeinfo = {};
-    timeinfo.tm_sec = _time.Seconds;
-    timeinfo.tm_min = _time.Minutes;
-    timeinfo.tm_hour = _time.Hours;
-    timeinfo.tm_mday = _date.Date;
-    timeinfo.tm_mon = _date.Month > 0 ? _date.Month - 1 : 0;
-    timeinfo.tm_year = _date.Year >= 1900 ? _date.Year - 1900 : 0;
-    time_t epoch = mktime(&timeinfo);
-    struct timeval tv = {.tv_sec = epoch};
-    settimeofday(&tv, nullptr);
-#else
     struct tm timeinfo = {};
     timeinfo.tm_year = CURRENT_YEAR - 1900;
     timeinfo.tm_mon = 0x05;
@@ -303,7 +256,6 @@ void init_clock() {
     struct timeval tv = {.tv_sec = epoch};
     settimeofday(&tv, nullptr);
     restorePersistedClock(); // override the default with the last-saved time (NVS) + start periodic save
-#endif
 }
 
 /*********************************************************************
@@ -311,9 +263,7 @@ void init_clock() {
  **  Led initialisation
  *********************************************************************/
 void init_led() {
-#ifdef HAS_RGB_LED
     beginLed();
-#endif
 }
 
 /*********************************************************************
@@ -322,8 +272,6 @@ void init_led() {
  *********************************************************************/
 void startup_sound() {
     if (bruceConfig.soundEnabled == 0) return; // if sound is disabled, do not play sound
-#if !defined(LITE_VERSION)
-#if defined(HAS_SPEAKER)
     // play a boot sound
     if (bruceConfig.theme.boot_sound) {
         playAudioFile(bruceConfig.themeFS(), bruceConfig.getThemeItemImg(bruceConfig.theme.paths.boot_sound));
@@ -332,15 +280,6 @@ void startup_sound() {
     } else if (LittleFS.exists("/boot.wav")) {
         playAudioFile(&LittleFS, "/boot.wav");
     }
-#else
-    // Bip M5 just because it can. Does not bip if splashscreen is bypassed.
-    // _tone() is a no-op while no buzzer pin is configured.
-    _tone(5000, 50);
-    delay(200);
-    _tone(5000, 50);
-    /*  2fix: menu infinite loop */
-#endif
-#endif
 }
 
 /*********************************************************************
@@ -426,10 +365,6 @@ void setup() {
     // end of post gpio begin
 
     inputLockInit();
-#if defined(HAS_RESISTIVE_TOUCH)
-    // Runs before the input task exists; asks for the calibration when nothing is stored in the NVS
-    if (!loadTouchCalibration()) calibrateTouch();
-#endif
     // This task keeps running all the time, will never stop
     xTaskCreate(
         taskInputHandler,              // Task function

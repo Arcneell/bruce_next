@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "channel_analyzer.h"
 
 #include "esp_err.h"
@@ -144,4 +143,3 @@ void channel_analyzer_setup() {
     ca_stop_wifi();
 }
 
-#endif

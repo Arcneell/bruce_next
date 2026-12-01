@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define RENAULT_PROTOCOL_V0_NAME "Renault V0"
@@ -807,4 +806,3 @@ RfStreamProtocolStatus
     return status;
 }
 
-#endif

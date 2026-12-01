@@ -42,7 +42,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-#if !defined(LITE_VERSION) && !defined(BRUCE_NO_SDR_JAMMER)
 // Everything below needs the ESP32-S3: the undocumented MAC dump engine with
 // its DAC side only exists there. CONFIG_IDF_TARGET_ESP32S3 comes from
 // sdkconfig.h, pulled in by the Arduino headers above — it is not visible to a
@@ -62,9 +61,7 @@
 #include <heap_memory_layout.h>
 #include <nvs_flash.h>
 #include <soc/soc.h>
-#if defined(CONFIG_IDF_TARGET_ESP32S3)
 #include <soc/sensitive_reg.h>
-#endif
 
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -72,7 +69,6 @@
 #include "core/wifi/webInterface.h"
 #include "core/wifi/wifi_common.h"
 
-#if defined(CONFIG_IDF_TARGET_ESP32S3)
 
 // ---------------------------------------------------------------------------
 // Radio entry points: ROM stubs (esp32s3.rom.ld, linked on every Arduino S3
@@ -168,11 +164,7 @@ void stop_tx_tone(unsigned int en);
 // Measured on Cardputer: ~90 kB free heap at the main menu without, ~24 kB with.
 // Boards that cannot spare it set -DBRUCE_NO_SDR_JAMMER in their env
 // build_flags, which also removes the menu entry.
-#if !defined(BRUCE_NO_SDR_JAMMER)
 #define J_RESERVE_BANK 1
-#else
-#define J_RESERVE_BANK 0
-#endif
 
 #if J_RESERVE_BANK
 SOC_RESERVE_MEMORY_REGION(J_BANK_ADDR, J_BANK_ADDR + J_BANK_LEN, bruce_sdr_bank);
@@ -1270,5 +1262,3 @@ void sdr_menu() {
     opts.clear();
 }
 
-#endif // CONFIG_IDF_TARGET_ESP32S3
-#endif // !LITE_VERSION && !BRUCE_NO_SDR_JAMMER

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#if !defined(LITE_VERSION)
 #include "rf_stream.h"
 #include "rf_decode_limits.h"
 #include <atomic>
@@ -56,4 +55,3 @@ const char *rf_stream_write_pulses(
     busy.clear();
     return error;
 }
-#endif

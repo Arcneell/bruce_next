@@ -1,11 +1,7 @@
 #include "gauge.h"
 #include <soc/soc_caps.h>
 
-#if defined(GAUGE_BQ27220)
-#include <bq27220.h>
-
-static BQ27220 gauge;
-#elif defined(ANALOG_BAT_PIN)
+#if   defined(ANALOG_BAT_PIN)
 #include <Arduino.h>
 
 #ifndef ANALOG_BAT_MULTIPLIER
@@ -37,11 +33,7 @@ static float analogMv() { return (float)analogReadMilliVolts(analogPin) * analog
 #endif
 
 bool hal_gauge_init(const DeviceGauge &cfg) {
-#if defined(GAUGE_BQ27220)
-    if (cfg.design_capacity_mah == 0) return true; // don't do anything
-    if (gauge.getDesignCap() != cfg.design_capacity_mah) gauge.setDesignCap(cfg.design_capacity_mah);
-    return true;
-#elif defined(ANALOG_BAT_PIN)
+#if   defined(ANALOG_BAT_PIN)
     if (cfg.analog_pin >= 0) analogPin = cfg.analog_pin;
     if (cfg.analog_multiplier > 0) analogMultiplier = cfg.analog_multiplier;
     if (cfg.analog_min_mv > 0) analogMinMv = cfg.analog_min_mv;
@@ -56,11 +48,7 @@ bool hal_gauge_init(const DeviceGauge &cfg) {
 }
 
 int hal_gauge_get_percent() {
-#if defined(GAUGE_BQ27220)
-    int percent = gauge.getChargePcnt();
-    if (percent == 65535) return -1;
-    return (percent < 0) ? 0 : (percent >= 100) ? 100 : percent;
-#elif defined(ANALOG_BAT_PIN)
+#if   defined(ANALOG_BAT_PIN)
     analogSetup();
     if (analogPin < 0 || analogMaxMv <= analogMinMv) return -1;
     float voltage = analogMv();
@@ -72,9 +60,6 @@ int hal_gauge_get_percent() {
 }
 
 bool hal_gauge_is_charging() {
-#if defined(GAUGE_BQ27220)
-    return gauge.getIsCharging();
-#else
     bool charging = false;
 #if SOC_USB_SERIAL_JTAG_SUPPORTED
     charging = usb_serial_jtag_is_connected();
@@ -115,35 +100,13 @@ bool hal_gauge_is_charging() {
     charging = charging || plugged;
 #endif
     return charging;
-#endif
 }
 
 bool hal_gauge_has_info() {
-#if defined(GAUGE_BQ27220)
-    return true;
-#else
     return false;
-#endif
 }
 
 bool hal_gauge_get_info(DeviceGaugeInfo &out) {
-#if defined(GAUGE_BQ27220)
-    out.remain_cap_mah = gauge.getRemainCap();
-    out.full_cap_mah = gauge.getFullChargeCap();
-    out.design_cap_mah = gauge.getDesignCap();
-    out.charging = gauge.getIsCharging();
-    out.charging_mv = gauge.getVolt(VOLT_MODE::VOLT_CHARGING);
-    out.charging_ma = gauge.getCurr(CURR_MODE::CURR_CHARGING);
-    out.time_to_empty_min = gauge.getTimeToEmpty();
-    out.avg_power_mw = gauge.getAvgPower();
-    out.volt_mv = gauge.getVolt(VOLT_MODE::VOLT);
-    out.volt_raw_mv = gauge.getVolt(VOLT_MODE::VOLT_RWA);
-    out.curr_instant_ma = gauge.getCurr(CURR_MODE::CURR_INSTANT);
-    out.curr_average_ma = gauge.getCurr(CURR_MODE::CURR_AVERAGE);
-    out.curr_raw_ma = gauge.getCurr(CURR_MODE::CURR_RAW);
-    return true;
-#else
     (void)out;
     return false;
-#endif
 }

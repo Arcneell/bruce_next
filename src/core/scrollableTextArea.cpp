@@ -87,28 +87,6 @@ void ScrollableTextArea::show(bool force) {
 uint32_t ScrollableTextArea::getMaxVisibleTextLength() { return _maxVisibleLines * _maxCharactersPerLine; }
 
 void ScrollableTextArea::update(bool force) {
-#ifdef HAS_ENCODER
-    int32_t rotarySteps = drainRotarySteps();
-    if (rotarySteps != 0) {
-        check(PrevPress);
-        check(NextPress);
-        check(UpPress);
-        check(DownPress);
-        while (rotarySteps > 0) {
-            scrollUp();
-            rotarySteps--;
-        }
-        while (rotarySteps < 0) {
-            scrollDown();
-            rotarySteps++;
-        }
-        vTaskDelay(4 / portTICK_PERIOD_MS);
-        PrevPress = false;
-        NextPress = false;
-        UpPress = false;
-        DownPress = false;
-    }
-#endif
 
     if (check(PrevPress) || check(UpPress)) scrollUp();
     else if (check(NextPress) || check(DownPress)) scrollDown();

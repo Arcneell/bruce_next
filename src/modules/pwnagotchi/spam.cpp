@@ -6,7 +6,6 @@ Thanks to thoses developers for their projects:
 
 Thanks to @bmorcelli for his help doing a better code.
 */
-#if !defined(LITE_VERSION)
 #include "esp_wifi.h"
 #include "nvs_flash.h"
 #include <ArduinoJson.h>
@@ -170,9 +169,6 @@ void displaySpamStatus() {
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.println("PwnGrid Spam Running...");
 
-#if defined(HAS_TOUCH)
-    TouchFooter();
-#endif
 
     int current_face_index = 0;
     int current_name_index = 0;
@@ -404,4 +400,3 @@ void send_pwnagotchi_beacon_main() {
     // Display the spam status and wait for user input
     displaySpamStatus();
 }
-#endif

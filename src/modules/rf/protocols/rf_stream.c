@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Stateful protocol lifecycle; derived from ProtoPirate. See THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "rf_stream.h"
 #include "rf_decode_limits.h"
 #include "rf_stream_internal.h"
@@ -197,4 +196,3 @@ const char *
 rf_stream_write(const RfStreamCodec *codec, const char *record, RfStreamEncoded encoded, void *context) {
     RF_STREAM_RUN(write_impl(codec, record, encoded, context));
 }
-#endif

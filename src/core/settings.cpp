@@ -14,9 +14,6 @@
 #include "ocho/ocho_service.h"
 #include <globals.h>
 #include <nvs.h>
-#if defined(HAS_RESISTIVE_TOUCH)
-#include <CYD28_TouchscreenR.h>
-#endif
 
 int currentScreenBrightness = -1;
 
@@ -92,18 +89,10 @@ int gsetRotation(bool set) {
 
     if (result & 0b01) { // if 1 or 3
         tftWidth = TFT_HEIGHT;
-#if defined(HAS_TOUCH)
-        tftHeight = TFT_WIDTH - TOUCH_FOOTER_HEIGHT;
-#else
         tftHeight = TFT_WIDTH;
-#endif
     } else { // if 2 or 0
         tftWidth = TFT_WIDTH;
-#if defined(HAS_TOUCH)
-        tftHeight = TFT_HEIGHT - TOUCH_FOOTER_HEIGHT;
-#else
         tftHeight = TFT_HEIGHT;
-#endif
     }
     return result;
 }
@@ -179,29 +168,6 @@ void setBrightnessMenu() {
             redraw = false;
         }
 
-#if defined(HAS_TOUCH)
-        if (touchPoint.pressed) {
-            const int touchX = touchPoint.x;
-            const int touchY = touchPoint.y;
-            touchPoint.Clear();
-
-            const int touchPadding = 10;
-            if (touchX >= boxX && touchX <= boxX + contentWidth && touchY >= trackY - touchPadding &&
-                touchY <= trackY + sliderH + touchPadding) {
-                int clampedX = touchX;
-                if (clampedX < trackX) clampedX = trackX;
-                if (clampedX > trackX + trackW) clampedX = trackX + trackW;
-                int newVal = ((clampedX - trackX) * 100 + trackW / 2) / trackW;
-                newVal = (newVal / 5) * 5;
-                if (newVal > 100) newVal = 100;
-                if (newVal < 0) newVal = 0;
-                if (newVal != val) {
-                    val = newVal;
-                    redraw = true;
-                }
-            }
-        }
-#endif
 
         if (check(NextPress)) {
             val += 5;
@@ -523,7 +489,6 @@ void setSoundVolume() {
     loopOptions(options, bruceConfig.soundVolume);
 }
 
-#ifdef HAS_RGB_LED
 /*********************************************************************
 **  Function: setLedBlinkConfig - 01/2026 - Refactored "ConfigMenu" (this function manteined for
 * retrocompatibility)
@@ -536,7 +501,6 @@ void setLedBlinkConfig() {
     };
     loopOptions(options, bruceConfig.ledBlinkEnabled);
 }
-#endif
 
 /*********************************************************************
 **  Function: setWifiStartupConfig
@@ -778,15 +742,6 @@ WiFiUDP ntpUDP;
 NTPClient timeClient(ntpUDP, ntpServer, 0, 0);
 
 void setClock() {
-#if defined(HAS_RTC)
-    RTC_TimeTypeDef TimeStruct;
-#if defined(HAS_RTC_BM8563)
-    _rtc.GetBm8563Time();
-#endif
-#if defined(HAS_RTC_PCF85063A)
-    _rtc.GetPcf85063Time();
-#endif
-#endif
 
     options = {
         {"Via NTP Set Timezone",                                                 [&]() { bruceConfig.setAutomaticTimeUpdateViaNTP(true); } },
@@ -814,7 +769,6 @@ void setClock() {
 
         options.clear();
 
-#ifndef LITE_VERSION
 
         struct TimezoneMapping {
             const char *name;
@@ -873,26 +827,6 @@ void setClock() {
             ++i;
         }
 
-#else
-        constexpr float timezoneOffsets[] = {-12, -11, -10,  -9.5, -9,  -8,    -7, -6, -5,   -4,
-                                             -3,  -2,  -1,   0,    0.5, 1,     2,  3,  3.5,  4,
-                                             4.5, 5,   5.5,  5.75, 6,   6.5,   7,  8,  8.75, 9,
-                                             9.5, 10,  10.5, 11,   12,  12.75, 13, 14};
-
-        int idx = 0;
-        int i = 0;
-        for (const auto &offset : timezoneOffsets) {
-            if (bruceConfig.tmz == offset) idx = i;
-
-            options.emplace_back(
-                ("UTC" + String(offset >= 0 ? "+" : "") + String(offset)).c_str(),
-                [=]() { bruceConfig.setTmz(offset); },
-                bruceConfig.tmz == offset
-            );
-            ++i;
-        }
-
-#endif
 
         addOptionToMainMenu();
 
@@ -926,31 +860,11 @@ void setClock() {
 
         loopOptions(options);
 
-#if defined(HAS_RTC)
-        TimeStruct.Hours = hr + am;
-        TimeStruct.Minutes = mn;
-        TimeStruct.Seconds = 0;
-        _rtc.SetTime(&TimeStruct);
-        _rtc.GetTime(&_time);
-        _rtc.GetDate(&_date);
-
-        struct tm timeinfo = {};
-        timeinfo.tm_sec = _time.Seconds;
-        timeinfo.tm_min = _time.Minutes;
-        timeinfo.tm_hour = _time.Hours;
-        timeinfo.tm_mday = _date.Date;
-        timeinfo.tm_mon = _date.Month > 0 ? _date.Month - 1 : 0;
-        timeinfo.tm_year = _date.Year >= 1900 ? _date.Year - 1900 : 0;
-        time_t epoch = mktime(&timeinfo);
-        struct timeval tv = {.tv_sec = epoch};
-        settimeofday(&tv, nullptr);
-#else
         rtc.setTime(0, mn, hr + am, 20, 06, CURRENT_YEAR); // send me a gift, @Pirata!
         struct tm t = rtc.getTimeStruct();
         time_t epoch = mktime(&t);
         struct timeval tv = {.tv_sec = epoch};
         settimeofday(&tv, nullptr);
-#endif
         clock_set = true;
         ocho_svc::setTimeTrusted(); // manually set by the user
     }
@@ -961,15 +875,6 @@ void runClockLoop(bool showMenuHint) {
     unsigned long hintStartTime = millis();
     bool hintVisible = showMenuHint;
 
-#if defined(HAS_RTC)
-#if defined(HAS_RTC_BM8563)
-    _rtc.GetBm8563Time();
-#endif
-#if defined(HAS_RTC_PCF85063A)
-    _rtc.GetPcf85063Time();
-#endif
-    _rtc.GetTime(&_time);
-#endif
 
     // Delay due to SelPress() detected on run
     tft.fillScreen(bruceConfig.bgColor);
@@ -977,11 +882,7 @@ void runClockLoop(bool showMenuHint) {
 
     for (;;) {
         if (millis() - tmp > 1000) {
-#if defined(HAS_RTC)
-            updateTimeStr(_rtc.getTimeStruct());
-#else
             updateTimeStr(rtc.getTimeStruct());
-#endif
             Serial.print("Current time: ");
             Serial.println(timeStr);
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
@@ -1766,14 +1667,12 @@ void setTheme() {
              bruceConfig.secColor = DEFAULT_SECCOLOR;
              bruceConfig.bgColor = TFT_BLACK;
              bruceConfig.setUiColor(DEFAULT_PRICOLOR);
-#ifdef HAS_RGB_LED
              bruceConfig.ledBright = 50;
              bruceConfig.ledColor = 0x960064;
              bruceConfig.ledEffect = 0;
              bruceConfig.ledEffectSpeed = 5;
              bruceConfig.ledEffectDirection = 1;
              ledSetup();
-#endif
              bruceConfig.saveFile();
              fs = nullptr;
          }                                     },
@@ -1795,7 +1694,6 @@ void setTheme() {
         bruceConfig.saveFile();
     }
 }
-#if !defined(LITE_VERSION)
 BLE_API bleApi;
 static bool ble_api_enabled = false;
 
@@ -1822,242 +1720,4 @@ void enableBLEAPI() {
     }
 }
 
-#endif
 
-#if defined(HAS_RESISTIVE_TOUCH)
-extern CYD28_TouchR touch; // defined by hal/inputs/touch.cpp
-
-static constexpr const char *TOUCH_CAL_NAMESPACE = "touch_cal";
-
-static bool validTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1) {
-    return x0 > 0 && x1 > 0 && y0 > 0 && y1 > 0 && x0 != x1 && y0 != y1;
-}
-
-static esp_err_t readTouchCalibrationItems(
-    nvs_handle_t handle, uint16_t &x0, uint16_t &x1, uint16_t &y0, uint16_t &y1, uint8_t &rot
-) {
-    esp_err_t err = nvs_get_u16(handle, "x0", &x0);
-    err |= nvs_get_u16(handle, "x1", &x1);
-    err |= nvs_get_u16(handle, "y0", &y0);
-    err |= nvs_get_u16(handle, "y1", &y1);
-    err |= nvs_get_u8(handle, "r", &rot);
-    if (err == ESP_OK) return err;
-
-    // Older builds used single-letter keys.
-    err = nvs_get_u16(handle, "x", &x0);
-    err |= nvs_get_u16(handle, "X", &x1);
-    err |= nvs_get_u16(handle, "y", &y0);
-    err |= nvs_get_u16(handle, "Y", &y1);
-    err |= nvs_get_u8(handle, "r", &rot);
-    return err;
-}
-
-static bool getTouchCalibration(uint16_t &x0, uint16_t &x1, uint16_t &y0, uint16_t &y1, uint8_t &rot) {
-    x0 = x1 = y0 = y1 = 0;
-    rot = 0;
-
-    nvs_handle_t handle;
-    if (nvs_open(TOUCH_CAL_NAMESPACE, NVS_READONLY, &handle) != ESP_OK) {
-        log_i("getTouchCalibration: no %s namespace found", TOUCH_CAL_NAMESPACE);
-        return false;
-    }
-    esp_err_t err = readTouchCalibrationItems(handle, x0, x1, y0, y1, rot);
-    nvs_close(handle);
-    rot &= 0x07;
-    return err == ESP_OK && validTouchCalibration(x0, x1, y0, y1);
-}
-
-// Loads the calibration from the NVS namespace "touch_cal" and applies it to the touch driver.
-// Returns false when there is no valid calibration stored.
-bool loadTouchCalibration() {
-    uint16_t x0, x1, y0, y1;
-    uint8_t rot;
-
-    if (!getTouchCalibration(x0, x1, y0, y1, rot)) {
-        Serial.println("loadTouchCalibration: Failed to load valid calibration data");
-        return false;
-    }
-
-    uint16_t parameters[5] = {x0, x1, y0, y1, rot};
-    touch.setTouch(parameters);
-    Serial.printf(
-        "loadTouchCalibration: Loaded calibration - x0:%u x1:%u y0:%u y1:%u rot:%u\n", x0, x1, y0, y1, rot
-    );
-    return true;
-}
-
-bool saveTouchCalibration(uint16_t x0, uint16_t x1, uint16_t y0, uint16_t y1, uint8_t rot) {
-    if (!validTouchCalibration(x0, x1, y0, y1)) {
-        Serial.printf(
-            "saveTouchCalibration: Invalid calibration - x0:%u x1:%u y0:%u y1:%u rot:%u\n",
-            x0,
-            x1,
-            y0,
-            y1,
-            rot
-        );
-        return false;
-    }
-
-    nvs_handle_t handle;
-    esp_err_t err = nvs_open(TOUCH_CAL_NAMESPACE, NVS_READWRITE, &handle);
-    if (err != ESP_OK) {
-        Serial.printf("saveTouchCalibration: Failed to open %s namespace\n", TOUCH_CAL_NAMESPACE);
-        return false;
-    }
-
-    rot &= 0x07;
-    err = nvs_set_u16(handle, "x0", x0);
-    err |= nvs_set_u16(handle, "x1", x1);
-    err |= nvs_set_u16(handle, "y0", y0);
-    err |= nvs_set_u16(handle, "y1", y1);
-    err |= nvs_set_u8(handle, "r", rot);
-    if (err == ESP_OK) err = nvs_commit(handle);
-    nvs_close(handle);
-
-    if (err == ESP_OK) {
-        Serial.printf(
-            "saveTouchCalibration: Saved calibration - x0:%u x1:%u y0:%u y1:%u rot:%u\n", x0, x1, y0, y1, rot
-        );
-        return true;
-    }
-    Serial.printf("saveTouchCalibration: Failed to save calibration data: %s\n", esp_err_to_name(err));
-    return false;
-}
-
-// Asks the user to touch the 4 corners, computes the calibration, applies it and stores it in NVS.
-void calibrateTouch() {
-    // The input task reads the same touch driver: keep it out while the raw readings are taken.
-    inputLock();
-    tft.setRotation(0);
-    tft.fillScreen(bruceConfig.bgColor);
-    wakeUpScreen();
-    const uint16_t _w = tft.width();
-    const uint16_t _h = tft.height();
-
-    struct RawTouchPoint {
-        uint16_t x;
-        uint16_t y;
-    };
-
-    auto drawCenteredLine = [&](const char *text, int16_t y) { tft.drawCentreString(text, _w / 2, y, 1); };
-
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    tft.setTextSize(FP);
-    const int16_t lineHeight = LH;
-    int16_t y = (_h - lineHeight * 4) / 2;
-    drawCenteredLine("Bruce Touch Calibration", y);
-    y += lineHeight;
-    drawCenteredLine("---------------------------", y);
-    y += lineHeight;
-    drawCenteredLine("Touch the screen corners", y);
-    y += lineHeight;
-    drawCenteredLine("indicated by the arrows", y);
-    delay(500);
-
-    auto drawArrow = [&](uint8_t corner) {
-        tft.fillRect(0, 0, 30, 30, bruceConfig.bgColor);
-        tft.fillRect(0, _h - 30, 30, 30, bruceConfig.bgColor);
-        tft.fillRect(_w - 30, 0, 30, 30, bruceConfig.bgColor);
-        tft.fillRect(_w - 30, _h - 30, 30, 30, bruceConfig.bgColor);
-        const int16_t edge = 0;
-        const int16_t len = 28;
-        const int16_t head = 8;
-        const bool right = corner == 1 || corner == 2;
-        const bool bottom = corner >= 2;
-        const int16_t x0 = right ? _w - edge : edge;
-        const int16_t y0 = bottom ? _h - edge : edge;
-        const int16_t sx = right ? -1 : 1;
-        const int16_t sy = bottom ? -1 : 1;
-
-        tft.drawLine(x0 + sx * len, y0 + sy * len, x0, y0, bruceConfig.priColor);
-        tft.drawLine(x0, y0, x0 + sx * head, y0, bruceConfig.priColor);
-        tft.drawLine(x0, y0, x0, y0 + sy * head, bruceConfig.priColor);
-        tft.drawLine(x0 + 1, y0 + sy, x0 + sx * (head + 1), y0 + sy, bruceConfig.priColor);
-        tft.drawLine(x0 + sx, y0 + 1, x0 + sx, y0 + sy * (head + 1), bruceConfig.priColor);
-    };
-
-    auto logRaw = [&](const char *phase) {
-        static unsigned long lastLog = 0;
-        if (millis() - lastLog < 1000) return;
-        lastLog = millis();
-        auto r = touch.getPointRaw();
-        Serial.printf(
-            "calibrateTouch[%s]: raw x=%d y=%d z=%d isrWake=%d\n", phase, r.x, r.y, r.z, touch.isrWake
-        );
-    };
-    auto readRawPoint = [&]() {
-        while (touch.touched()) {
-            logRaw("release");
-            delay(10);
-        }
-        while (!touch.touched()) {
-            logRaw("wait");
-            delay(10);
-        }
-
-        uint32_t sx = 0;
-        uint32_t sy = 0;
-        const uint8_t samples = 6;
-        for (uint8_t i = 0; i < samples; ++i) {
-            auto p = touch.getPointRaw();
-            sx += p.x;
-            sy += p.y;
-            delay(18);
-        }
-
-        while (touch.touched()) { delay(10); }
-        return RawTouchPoint{uint16_t(sx / samples), uint16_t(sy / samples)};
-    };
-
-    RawTouchPoint p[4];
-    for (uint8_t i = 0; i < 4; ++i) {
-        drawArrow(i);
-        p[i] = readRawPoint();
-    }
-
-    const int32_t leftRawX = (int32_t(p[0].x) + p[3].x) / 2;
-    const int32_t rightRawX = (int32_t(p[1].x) + p[2].x) / 2;
-    const int32_t leftRawY = (int32_t(p[0].y) + p[3].y) / 2;
-    const int32_t rightRawY = (int32_t(p[1].y) + p[2].y) / 2;
-
-    const uint8_t swapXY = abs(rightRawX - leftRawX) < abs(rightRawY - leftRawY);
-    const uint8_t invertX = swapXY ? p[0].y > p[1].y : p[0].x > p[1].x;
-    const uint8_t invertY = swapXY ? p[0].x > p[3].x : p[0].y > p[3].y;
-    // Same bit layout the Launcher stores (swapXY and invertX are inverted for compatibility with
-    // the CYD28_TouchscreenR orientation handling), so both firmwares can share the NVS values.
-    const uint8_t rot = !swapXY | (invertY << 1) | (!invertX << 2);
-    uint16_t xMin = !swapXY ? p[0].y : p[0].x;
-    uint16_t xMax = xMin;
-    uint16_t yMin = !swapXY ? p[0].x : p[0].y;
-    uint16_t yMax = yMin;
-    for (uint8_t i = 1; i < 4; ++i) {
-        const uint16_t rx = !swapXY ? p[i].y : p[i].x;
-        const uint16_t ry = !swapXY ? p[i].x : p[i].y;
-        if (rx < xMin) xMin = rx;
-        if (rx > xMax) xMax = rx;
-        if (ry < yMin) yMin = ry;
-        if (ry > yMax) yMax = ry;
-    }
-
-    uint16_t parameters[5] = {xMin, xMax, yMin, yMax, rot};
-    touch.setTouch(parameters);
-    saveTouchCalibration(xMin, xMax, yMin, yMax, rot);
-
-    Serial.printf(
-        "calibrateTouch: x0:%u x1:%u y0:%u y1:%u rot:%u swap:%u invX:%u invY:%u\n",
-        xMin,
-        xMax,
-        yMin,
-        yMax,
-        rot,
-        swapXY,
-        invertX,
-        invertY
-    );
-    tft.setRotation(bruceConfigPins.rotation);
-    tft.fillScreen(bruceConfig.bgColor);
-    wakeUpScreen();
-    inputUnlock();
-}
-#endif

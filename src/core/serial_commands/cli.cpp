@@ -43,14 +43,10 @@ void SerialCli::setup() {
     createUtilCommands(&_cli);
     createWifiCommands(&_cli);
 
-#ifdef USB_as_HID
     createBadUsbCommands(&_cli);
-#endif
 #ifndef USE_DUMMY_TFT
     createScreenCommands(&_cli);
 #endif
-#ifdef HAS_RGB_LED
     createLedCommands(&_cli);
-#endif
     createSoundCommands(&_cli);
 }

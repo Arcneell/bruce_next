@@ -1,16 +1,11 @@
 #ifndef __DUCKY_TYPER_H
 #define __DUCKY_TYPER_H
-#if !defined(LITE_VERSION)
 #include <Arduino.h>
 #include <SD.h>
 #include <USB.h>
 #include <globals.h>
 
-#ifdef USB_as_HID
 #include <USBHIDKeyboard.h>
-#else
-#include <CH9329_Keyboard.h>
-#endif
 #include <BleKeyboard.h>
 
 extern HIDInterface *hid_usb;
@@ -64,5 +59,4 @@ void cleanupDuckyBLE(HIDInterface *&hid);
 // Double cleanup with cooling delay
 void safeCleanupDuckyBLE(HIDInterface *&hid);
 
-#endif
 #endif

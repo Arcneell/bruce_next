@@ -50,14 +50,11 @@
 #include "decoders/rf_decoder_revers_rb2.h"
 #include "decoders/rf_decoder_megacode.h"
 
-#if !defined(LITE_VERSION)
 #include "decoders/rf_vehicle_protocols.h"
-#endif
 
 #define DECODE RF_PF_HAS_DECODER
 
 static const RfProtocolDef rf_ext_protocols[] = {
-#if !defined(LITE_VERSION)
     // Specific vehicle framing is tested before broad generic matches.
     rf_stream_definition<&chrysler_protocol_v0>("Chrysler V0"),
     rf_stream_definition<&fiat_protocol_v0>("Fiat V0"),
@@ -85,7 +82,6 @@ static const RfProtocolDef rf_ext_protocols[] = {
     rf_stream_definition<&rf_stream_protocol_star_line>("Star Line"),
     rf_stream_definition<&subaru_protocol>("Subaru"),
     rf_stream_definition<&vag_protocol>("VAG"),
-#endif
 
     // name                   te    sync    zero     one     bits  inv  flags                decode                           encode
     {"FAAC_SLH",              255,  {0, 0}, {0, 0},  {0, 0}, 64,   false, DECODE | RF_PF_FIXED_LEN,

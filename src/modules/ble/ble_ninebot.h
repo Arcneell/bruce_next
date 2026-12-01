@@ -1,6 +1,5 @@
 #ifndef __BLE_SCOOTER_H__
 #define __BLE_SCOOTER_H__
-#if !defined(LITE_VERSION)
 #include <Arduino.h>
 #include <NimBLEDevice.h>
 
@@ -19,5 +18,4 @@ private:
     void clientDisconnect(void);
     void redrawMainBorder(void);
 };
-#endif
 #endif

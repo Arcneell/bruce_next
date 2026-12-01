@@ -282,7 +282,6 @@ uint32_t rfTxFileCallback(cmd *c) {
 }
 
 uint32_t rfTxBufferCallback(cmd *c) {
-#ifndef LITE_VERSION
     if (!(_setupPsramFs())) return false;
 
     char *txt = _readFileFromSerial();
@@ -302,9 +301,6 @@ uint32_t rfTxBufferCallback(cmd *c) {
     PSRamFS.remove(tmpfilepath);
 
     return r;
-#else
-    return false;
-#endif
 }
 
 uint32_t rfSendCallback(cmd *c) {

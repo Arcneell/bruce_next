@@ -6,7 +6,6 @@ Thanks to thoses developers for their projects:
 
 Thanks to @bmorcelli for his help doing a better code.
 */
-#if !defined(LITE_VERSION)
 #include "ui.h"
 #include "../wifi/sniffer.h"
 
@@ -110,9 +109,6 @@ void updateUi(bool show_toolbars) {
     // Draw mood
     drawMood(mood_face, mood_phrase, mood_broken);
 
-#if defined(HAS_TOUCH)
-    TouchFooter();
-#endif
 }
 
 void drawTopCanvas() {
@@ -161,4 +157,3 @@ void drawMood(const String &face, const String &phrase, bool broken) {
     tft.drawPixel(0, 0, 0);
     tft.drawCentreString(phrase, canvas_center_x, canvas_h - 30, SMOOTH_FONT);
 }
-#endif

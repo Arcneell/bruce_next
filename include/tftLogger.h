@@ -31,17 +31,10 @@ enum tftFuncs : uint8_t { // DO NOT CHANGE THE ORDER, ADD NEW FUNCTIONS TO THE E
 
     SCREEN_INFO = 99 // 99
 };
-#if defined(BOARD_HAS_PSRAM)
-#define MAX_LOG_ENTRIES 64
-#define MAX_LOG_SIZE 128
-#define MAX_LOG_IMAGES 1
-#define MAX_LOG_IMG_PATH 512
-#else
 #define MAX_LOG_ENTRIES 40
 #define MAX_LOG_SIZE 64
 #define MAX_LOG_IMAGES 1
 #define MAX_LOG_IMG_PATH 256
-#endif
 #define LOG_PACKET_HEADER 0xAA
 
 struct tftLog {

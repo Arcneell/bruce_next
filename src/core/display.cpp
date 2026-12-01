@@ -33,21 +33,6 @@ bool __attribute__((weak)) isCharging() { return hal_gauge_is_charging(); }
 ** Description:   Draw touch screen footer
 ***************************************************************************************/
 void TouchFooter(uint16_t color) {
-#if defined(HAS_TOUCH)
-    tft.drawRoundRect(
-        BORDER_OFFSET_FROM_SCREEN_EDGE,
-        tftHeight + BORDER_OFFSET_FROM_SCREEN_EDGE - 3,
-        tftWidth - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE,
-        TOUCH_FOOTER_HEIGHT - BORDER_OFFSET_FROM_SCREEN_EDGE + 3,
-        FP + 4,
-        color
-    );
-    tft.setTextColor(color);
-    tft.setTextSize(FM);
-    tft.drawCentreString("PREV", tftWidth / 6, tftHeight + BORDER_OFFSET_FROM_SCREEN_EDGE - 1, 1);
-    tft.drawCentreString("SEL", tftWidth / 2, tftHeight + BORDER_OFFSET_FROM_SCREEN_EDGE - 1, 1);
-    tft.drawCentreString("NEXT", 5 * tftWidth / 6, tftHeight + BORDER_OFFSET_FROM_SCREEN_EDGE - 1, 1);
-#endif
 }
 /***************************************************************************************
 ** Function name: TouchFooter
@@ -400,11 +385,7 @@ void drawStatusBar() {
     if (clock_set) {
         setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
         tft.fillRect(BORDER_PAD_X, BORDER_PAD_X, LW * FP * 10, LH * FP, bruceConfig.bgColor);
-#if defined(HAS_RTC)
-        updateTimeStr(_rtc.getTimeStruct());
-#else
         updateTimeStr(rtc.getTimeStruct());
-#endif
         tft.print(timeStr);
     } else {
         setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
@@ -414,11 +395,7 @@ void drawStatusBar() {
     int iconCount = 0;
     bool showSD = sdcardMounted;
     bool showGPS = gpsConnected;
-#ifdef CONFIG_IDF_TARGET_ESP32P4
-    bool showWifi = WiFi.isConnected() || WiFi.AP.started();
-#else
     bool showWifi = (WiFi.getMode() != 0);
-#endif
     bool showWeb = isWebUIActive;
     bool showBLE = BLEConnected;
     bool showWG = isConnectedWireguard;
@@ -491,9 +468,6 @@ void drawMainBorder(bool clear) {
 
     drawStatusBar();
 
-#if defined(HAS_TOUCH)
-    TouchFooter();
-#endif
 }
 
 void drawMainBorderWithTitle(const String &title, bool clear) {
@@ -901,7 +875,6 @@ bool showJpeg(const uint8_t *data_array, size_t data_size, int x, int y, bool ce
     return true;
 }
 
-#if !defined(LITE_VERSION)
 // ####################################################################################################
 //  Draw a GIF on the TFT
 //  derived from
@@ -1100,7 +1073,6 @@ bool showGif(
 
     return true;
 }
-#endif
 /***************************************************************************************
 ** Function name: getComplementaryColor2
 ** Description:   Get simple complementary color in RGB565 format
@@ -1330,17 +1302,14 @@ bool drawImg(
     else if (ext.endsWith("bmp")) return drawBmp(fs, filename, x, y, center);
     else if (ext.endsWith("png")) return drawPNG(fs, filename, x, y, center);
 
-#if !defined(LITE_VERSION)
 
     else if (ext.endsWith("gif"))
         return showGif(&fs, filename.c_str(), x, y, center, playDurationMs, resetButtonStatus);
-#endif
     else log_e("Image not supported");
 
     return false;
 }
 
-#if !defined(LITE_VERSION)
 /// Draw PNG files
 
 #include <PNGdec.h>
@@ -1562,13 +1531,3 @@ bool preparePngBin(FS &fs, const String &filename) {
     pngCacheOnly = previous;
     return ok;
 }
-#else
-bool preparePngBin(FS &fs, const String &filename) {
-    log_w("PNG: Not supported in this version");
-    return true;
-}
-bool drawPNG(FS &fs, const String &filename, int x, int y, bool center) {
-    log_w("PNG: Not supported in this version");
-    return false;
-}
-#endif

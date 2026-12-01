@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "fastpair_crypto.h"
 #include "esp_random.h"
 #include <mbedtls/ccm.h>
@@ -212,4 +211,3 @@ void FastPairCrypto::hexDump(const char *label, const uint8_t *data, size_t len)
     }
     Serial.println();
 }
-#endif

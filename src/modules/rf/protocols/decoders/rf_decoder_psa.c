@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #include "rf_vehicle_support.h"
@@ -1470,4 +1469,3 @@ void rf_stream_protocol_decoder_psa_get_string(void* context, RfText* output) {
     }
 }
 
-#endif

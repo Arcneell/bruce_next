@@ -156,7 +156,6 @@ void BruceConfigPins::fromJson(JsonObject obj) {
         count++;
         log_e("Fail");
     }
-#if !defined(LITE_VERSION)
     if (!root["W5500_Pins"].isNull()) {
         W5500_bus.fromJson(root["W5500_Pins"].as<JsonObject>());
     } else {
@@ -176,7 +175,6 @@ void BruceConfigPins::fromJson(JsonObject obj) {
         log_e("Fail");
     }
 
-#endif
     // DO NOT UPDATE THESE VALIES, THEY ARE USED INTERNALLY BY THE SYSTEM,
     // THEY NEVER CHANGE EXCEPT FOR CARDPUTER/CARDPUTER ADV environment
     // if (!root["sys_i2c"].isNull()) {
@@ -267,13 +265,11 @@ void BruceConfigPins::toJson(JsonObject obj) const {
     JsonObject _SD = root["SDCard_Pins"].to<JsonObject>();
     SDCARD_bus.toJson(_SD);
 
-#if !defined(LITE_VERSION)
     JsonObject _W5500 = root["W5500_Pins"].to<JsonObject>();
     W5500_bus.toJson(_W5500);
 
     JsonObject _LoRa = root["LoRa_Pins"].to<JsonObject>();
     LoRa_bus.toJson(_LoRa);
-#endif
     JsonObject _si2c = root["sys_i2c"].as<JsonObject>();
     sys_i2c.toJson(_si2c);
     JsonObject _di2c = root["i2c_bus"].to<JsonObject>();
@@ -390,10 +386,8 @@ void BruceConfigPins::validateConfig() {
     validateRfScanRangeValue();
     validateRfModuleValue();
     validateGpsBaudrateValue();
-#if !defined(LITE_VERSION)
     validateSpiPins(LoRa_bus);
     validateSpiPins(W5500_bus);
-#endif
     validateSpiPins(CC1101_bus);
     validateSpiPins(NRF24_bus);
     validateSpiPins(SDCARD_bus);
@@ -406,7 +400,6 @@ void BruceConfigPins::validateConfig() {
     validateMicPins(mic_bus);
     validateBuzzerPin();
 }
-#if !defined(LITE_VERSION)
 void BruceConfigPins::setLoRaPins(SPIPins value) {
     LoRa_bus = value;
     validateSpiPins(LoRa_bus);
@@ -417,7 +410,6 @@ void BruceConfigPins::setW5500Pins(SPIPins value) {
     validateSpiPins(W5500_bus);
     saveFile();
 }
-#endif
 void BruceConfigPins::setCC1101Pins(SPIPins value) {
     CC1101_bus = value;
     validateSpiPins(CC1101_bus);

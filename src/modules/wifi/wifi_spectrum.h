@@ -1,6 +1,5 @@
 #pragma once
 
-#if !defined(LITE_VERSION)
 
 #include "core/spectrum_plot.h"
 #include <Arduino.h>
@@ -44,4 +43,3 @@ private:
     uint8_t _disp[CH_MAX] = {0};
 };
 
-#endif

@@ -310,9 +310,6 @@ void drawWebUiScreen(bool mode_ap) {
     tft.setTextSize(FP);
     tft.drawCentreString("press Esc to stop", tftWidth / 2, tftHeight - 2 * LH * FP - 5, 1);
 
-#if defined(HAS_TOUCH)
-    TouchFooter();
-#endif
 }
 
 /**********************************************************************

@@ -1,5 +1,4 @@
 #pragma once
-#if !defined(LITE_VERSION)
 #include "BruceBLEService.hpp"
 
 #include <SerialDevice.h>
@@ -73,4 +72,3 @@ public:
     // Called when the central goes away: nothing can be delivered any more.
     void onDisconnected();
 };
-#endif

@@ -3,7 +3,6 @@
 #include "core/display.h"
 #include "core/utils.h"
 #include <globals.h>
-#ifdef HAS_RGB_LED
 #define FASTLED_RMT_BUILTIN_DRIVER 1  // Use the ESP32 RMT built-in driver
 #define FASTLED_RMT_MAX_CHANNELS 1    // Maximum number of RMT channels
 #define FASTLED_ESP32_RMT_CHANNEL_0 0 // Use RMT channel 0 for FastLED
@@ -95,18 +94,8 @@ void ledEffectTask(void *pvParameters) {
         if (ledEffect == LED_EFFECT_COLOR_CYCLE || ledEffect == LED_EFFECT_COLOR_WHEEL) {
             short delayMs = 50;
 
-#ifdef HAS_ENCODER_LED
-            if ((ledEffectSpeed == 11 && EncoderLedChange != 0)) {
-                offset = (offset + (static_cast<short>(20 / 1000.0f * 360.0f)) * EncoderLedChange) % 360;
-                EncoderLedChange = 0;
-            } else if (ledEffectSpeed < 11) {
-                float speed = 0.2f * ledEffectSpeed;
-                offset = (offset + static_cast<short>(speed * delayMs / 1000.0f * 360.0f)) % 360;
-            }
-#else
             float speed = 0.2f * ledEffectSpeed;
             offset = (offset + static_cast<short>(speed * delayMs / 1000.0f * 360.0f)) % 360;
-#endif
             if (ledEffect == LED_EFFECT_COLOR_CYCLE) {
                 short hue = ((offset * -ledEffectDirection) % 360 + 360) % 360;
                 // Serial.printf("LED Effect Cycle: hue=%d, offset=%d", hue, offset);
@@ -122,22 +111,9 @@ void ledEffectTask(void *pvParameters) {
         } else if (ledEffect == LED_COLOR_BREATHE) {
 
             float phase;
-#ifdef HAS_ENCODER_LED
-            if ((ledEffectSpeed == 11 && EncoderLedChange != 0) || (ledEffectSpeed < 11)) {
-                if ((ledEffectSpeed == 11 && EncoderLedChange != 0)) {
-                    phase = sinf(frame / 20.0f * PI);
-                    frame += EncoderLedChange;
-                    EncoderLedChange = 0;
-                } else {
-                    float time = millis() / 1000.0f;
-                    float speed = 0.2f * ledEffectSpeed;
-                    phase = sinf(time * speed * PI);
-                }
-#else
             float time = millis() / 1000.0f;
             float speed = 0.2f * ledEffectSpeed;
             phase = sinf(time * speed * PI);
-#endif
                 uint8_t value = (uint8_t)((phase + 1.0f) * 127.5f);
 
                 for (int i = 0; i < LED_COUNT; i++) {
@@ -145,27 +121,13 @@ void ledEffectTask(void *pvParameters) {
                         (baseColor.r * value) / 255, (baseColor.g * value) / 255, (baseColor.b * value) / 255
                     );
                 }
-#ifdef HAS_ENCODER_LED
-            }
-#endif
 
 #if LED_COUNT > 1
         } else if (ledEffect == LED_EFFECT_CHASE || ledEffect == LED_EFFECT_CHASE_TAIL) {
             uint8_t cycleFrames = 11 - ledEffectSpeed;
 
-#ifdef HAS_ENCODER_LED
-            if ((ledEffectSpeed == 11 && EncoderLedChange != 0) ||
-                (ledEffectSpeed < 11 && frame % cycleFrames == 0)) {
-                if ((ledEffectSpeed == 11 && EncoderLedChange != 0)) {
-                    currentLED = (currentLED + EncoderLedChange + LED_COUNT) % LED_COUNT;
-                    EncoderLedChange = 0;
-                } else {
-                    currentLED = (currentLED + ledEffectDirection + LED_COUNT) % LED_COUNT;
-                }
-#else
             if (frame % cycleFrames == 0) {
                 currentLED = (currentLED + ledEffectDirection + LED_COUNT) % LED_COUNT;
-#endif
 
                 fill_solid(leds, LED_COUNT, CRGB::Black);
 
@@ -187,19 +149,8 @@ void ledEffectTask(void *pvParameters) {
         } else if (ledEffect == LED_EFFECT_RAINBOW_CHASE) {
             uint8_t cycleFrames = 11 - ledEffectSpeed;
 
-#ifdef HAS_ENCODER_LED
-            if ((ledEffectSpeed == 11 && EncoderLedChange != 0) ||
-                (ledEffectSpeed < 11 && frame % cycleFrames == 0)) {
-                if ((ledEffectSpeed == 11 && EncoderLedChange != 0)) {
-                    currentLED = (currentLED + EncoderLedChange + LED_COUNT) % LED_COUNT;
-                    EncoderLedChange = 0;
-                } else {
-                    currentLED = (currentLED + ledEffectDirection + LED_COUNT) % LED_COUNT;
-                }
-#else
             if (frame % cycleFrames == 0) {
                 currentLED = (currentLED + ledEffectDirection + LED_COUNT) % LED_COUNT;
-#endif
                 fill_solid(leds, LED_COUNT, CRGB::Black);
 
                 for (int i = 0; i < LED_COUNT; ++i) {
@@ -216,24 +167,10 @@ void ledEffectTask(void *pvParameters) {
 
         } else if (ledEffect == LED_EFFECT_RAINBOW_BREATHE) {
             float phase;
-#ifdef HAS_ENCODER_LED
-            if ((ledEffectSpeed == 11 && EncoderLedChange != 0) || (ledEffectSpeed < 11)) {
-                if ((ledEffectSpeed == 11 && EncoderLedChange != 0)) {
-                    phase = sinf(frame / 20.0f * PI);
-                    frame += EncoderLedChange;
-                    EncoderLedChange = 0;
-                } else {
-                    float time = millis() / 1000.0f;
-                    float speed = 0.2f * ledEffectSpeed;
-                    phase = sinf(time * speed * PI);
-                    offset = (offset + static_cast<short>(speed * 1.0f)) % 360;
-                }
-#else
             float time = millis() / 1000.0f;
             float speed = 0.2f * ledEffectSpeed;
             phase = sinf(time * speed * PI);
             offset = (offset + static_cast<short>(speed * 1.0f)) % 360;
-#endif
                 uint8_t value = (uint8_t)((phase + 1.0f) * 127.5f);
 
                 for (int i = 0; i < LED_COUNT; i++) {
@@ -245,19 +182,10 @@ void ledEffectTask(void *pvParameters) {
                         (rainbowColor.b * value) / 255
                     );
                 }
-#ifdef HAS_ENCODER_LED
-            }
-#endif
 
         } else if (ledEffect == LED_EFFECT_DISCO) {
             uint8_t cycleFrames = 11 - ledEffectSpeed;
-#ifdef HAS_ENCODER_LED
-            if ((ledEffectSpeed == 11 && EncoderLedChange != 0) ||
-                (ledEffectSpeed < 11 && frame % cycleFrames == 0)) {
-                if (ledEffectSpeed == 11 && EncoderLedChange != 0) { EncoderLedChange = 0; }
-#else
             if (frame % cycleFrames == 0) {
-#endif
                 for (int i = 0; i < LED_COUNT; i++) {
                     short randomHue = random(0, 360);
                     leds[i] = hsvToRgb(randomHue, 255, 255);
@@ -266,13 +194,7 @@ void ledEffectTask(void *pvParameters) {
             frame++;
         } else if (ledEffect == LED_EFFECT_FIRE) {
             uint8_t cycleFrames = 11 - ledEffectSpeed;
-#ifdef HAS_ENCODER_LED
-            if ((ledEffectSpeed == 11 && EncoderLedChange != 0) ||
-                (ledEffectSpeed < 11 && frame % cycleFrames == 0)) {
-                if (ledEffectSpeed == 11 && EncoderLedChange != 0) { EncoderLedChange = 0; }
-#else
             if (frame % cycleFrames == 0) {
-#endif
                 for (int i = 0; i < LED_COUNT; i++) {
                     uint8_t flicker = random(150, 255);
                     uint8_t isRed = random(0, 2);
@@ -358,9 +280,6 @@ void blinkLed(int blinkTime) {
 void setLedColor(CRGB color) {
     if (isPreviewLed && previewLedEffect != LED_EFFECT_SOLID) {
         previewLedColor = color;
-#ifdef HAS_ENCODER_LED
-        EncoderLedChange = 1;
-#endif
     } else {
         for (int i = 0; i < LED_COUNT; i++) leds[i] = color;
         FastLED.show();
@@ -369,9 +288,6 @@ void setLedColor(CRGB color) {
 
 void setLedEffect(int effect) {
     previewLedEffect = effect;
-#ifdef HAS_ENCODER_LED
-    if (isPreviewLed && previewLedEffect != LED_EFFECT_SOLID) { EncoderLedChange = 1; }
-#endif
 }
 
 void setLedBrightness(int value) {
@@ -656,11 +572,7 @@ void setLedEffectSpeedConfig() {
         return false;
     };
 
-#ifdef HAS_ENCODER_LED
-    static int speedStorage[11];
-#else
     static int speedStorage[10];
-#endif
     int i = 0;
     while (i < 10) {
         speedStorage[i] = i;
@@ -678,16 +590,6 @@ void setLedEffectSpeedConfig() {
         ++i;
     }
 
-#ifdef HAS_ENCODER_LED
-    speedStorage[10] = 11;
-    options.emplace_back(
-        "Sync To Encoder",
-        []() { bruceConfig.setLedEffectSpeed(11); },
-        (bruceConfig.ledEffectSpeed == 11),
-        hoverFunction,
-        &speedStorage[10]
-    );
-#endif
 
     addOptionToMainMenu();
 
@@ -815,4 +717,3 @@ void setLedBrightnessConfig() {
     loopOptions(options, idx);
     setLedBrightness(bruceConfig.ledBright);
 }
-#endif

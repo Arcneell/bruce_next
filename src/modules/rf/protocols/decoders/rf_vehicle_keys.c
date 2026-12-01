@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "rf_vehicle_support.h"
 
 #define KIA_KEY1 10u
@@ -104,4 +103,3 @@ bool rf_vehicle_keys_has_kia_v5_key(void) {
     return kia_v5_key_loaded;
 }
 
-#endif

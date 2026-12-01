@@ -27,11 +27,7 @@ void IRAM_ATTR onPulse() {
 // The key detail learned from that script: the I2S speaker needs a long tone (~500ms) to be
 // audible - short beeps get swallowed by the DMA buffer before it drains.
 static void rf_listen_beep(unsigned int hz, unsigned long ms) {
-#if defined(HAS_SPEAKER)
     serialCli.parse("tone " + String(hz) + " " + String(ms));
-#else
-    if (bruceConfigPins.buzzer > 0) tone((uint8_t)bruceConfigPins.buzzer, hz, ms); // non-blocking buzzer
-#endif
 }
 
 void rf_listen() {

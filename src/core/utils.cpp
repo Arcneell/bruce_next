@@ -50,26 +50,15 @@ void updateClockTimezone() {
 
     localTime = timeClient.getEpochTime() + (bruceConfig.dst ? 3600 : 0);
 
-#if defined(HAS_RTC)
-    struct tm *timeinfo = localtime(&localTime);
-    RTC_TimeTypeDef TimeStruct;
-    TimeStruct.Hours = timeinfo->tm_hour;
-    TimeStruct.Minutes = timeinfo->tm_min;
-    TimeStruct.Seconds = timeinfo->tm_sec;
-    _rtc.SetTime(&TimeStruct);
-    updateTimeStr(_rtc.getTimeStruct());
-#else
     rtc.setTime(localTime);
     updateTimeStr(rtc.getTimeStruct());
     clock_set = true;
-#endif
     // Update Internal clock to system time
     struct timeval tv = {.tv_sec = localTime};
     settimeofday(&tv, nullptr);
     if (timeClient.isTimeSet()) ocho_svc::setTimeTrusted(); // real NTP answer, not a stale value
 }
 
-#if !defined(HAS_RTC)
 // --- Persistent software clock (boards without an RTC chip) ---
 // Boards without an RTC lose a set time on a full power-off. Periodically save
 // the current epoch to NVS and restore it on boot, so the clock comes back
@@ -113,7 +102,6 @@ void restorePersistedClock() {
     }
     xTaskCreate(time_persist_task, "clockSave", 4096, NULL, 1, NULL);
 }
-#endif
 
 void updateTimeStr(struct tm timeInfo) {
     if (bruceConfig.clock24hr) {
@@ -199,10 +187,8 @@ void showDeviceInfo() {
     addSpiBusLine("CC1101", bruceConfigPins.CC1101_bus);
     addSpiBusLine("nRF24", bruceConfigPins.NRF24_bus);
     addSpiBusLine("SDCard", bruceConfigPins.SDCARD_bus);
-#if !defined(LITE_VERSION)
     addSpiBusLine("W5500", bruceConfigPins.W5500_bus);
     addSpiBusLine("LoRa", bruceConfigPins.LoRa_bus);
-#endif
     area.addLine("");
 
     area.addLine("[BAT]");
@@ -234,44 +220,6 @@ void showDeviceInfo() {
     area.show();
 }
 
-#if defined(HAS_TOUCH)
-/*********************************************************************
-** Function: touchHeatMap
-** Touchscreen Mapping, include this function after reading the touchPoint
-**********************************************************************/
-void touchHeatMap(struct BruceTouchPoint t) {
-    int third_x = tftWidth / 3;
-    int third_y = tftHeight / 3;
-
-    // The footer band always reads as PREV/SEL/NEXT (the labels TouchFooter() draws there).
-    // Everything above it is opt-out via touchZoneOutsideFooterEnabled, so a screen that wants to
-    // hit-test raw taps itself (see loopOptions()) can turn zone-reading off without losing the footer.
-    if (t.y <= tftHeight && !touchZoneOutsideFooterEnabled) return;
-
-    if (t.x > third_x * 0 && t.x < third_x * 1) PrevPress = true;
-    if (t.x > third_x * 1 && t.x < third_x * 2 && ((t.y > third_y && t.y < third_y * 2) || t.y > tftHeight))
-        SelPress = true;
-    if (t.x > third_x * 2 && t.x < third_x * 3 && t.y > third_y) NextPress = true;
-    if (t.x > third_x * 2 && t.x < third_x * 3 && t.y < third_y) EscPress = true;
-    if (t.x > third_x * 1 && t.x < third_x * 2 && t.y < third_y) UpPress = true;
-    if (t.x > third_x * 1 && t.x < third_x * 2 && t.y > third_y * 2 && t.y < third_y * 3) DownPress = true;
-    /*
-                        Touch area Map
-                ________________________________ 0
-                |         |   UP    |   Esc   |
-                |         |_________|_________|_> third_y
-                |         |   Sel   |         |
-                |  Prev   |_________|  Next   |_> third_y*2
-                |         |  Down   |         |
-                |_________|_________|_________|_> third_y*3
-                |__Prev___|___Sel___|__Next___| 20 pixel touch area where the touchFooter is drawn
-                0         L third_x |         |
-                                    Lthird_x*2|
-                                              Lthird_x*3
-    */
-}
-
-#endif
 
 String getOptionsJSON() {
     String menutype = "regular_menu";

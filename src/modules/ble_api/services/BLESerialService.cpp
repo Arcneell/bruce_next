@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "BLESerialService.h"
 #include "modules/ble/ble_common.h" // bleNotifyRetry
 #include <NimBLEDevice.h>
@@ -231,4 +230,3 @@ size_t BLESerialService::write(uint8_t *str, size_t size) {
 
 void BLESerialService::setMTU(uint16_t mtu) { this->mtu = mtu; }
 
-#endif

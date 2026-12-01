@@ -14,9 +14,7 @@
 #include <sstream>
 #include <string>
 #include <esp_heap_caps.h>
-#if !defined(LITE_VERSION)
 #include "rf_stream.h"
-#endif
 
 namespace {
 using Fields = std::map<std::string, std::string>;
@@ -309,7 +307,6 @@ String rf_protocol_decode_json(const char *input) {
     JsonDocument doc;
     doc["ok"] = true;
     JsonArray frames = doc["frames"].to<JsonArray>();
-#if !defined(LITE_VERSION)
     auto decode = [&](const RfProtocolDef *def) -> const char * {
         std::vector<RfStreamResult> records;
         const char *error = rf_stream_read_frames(def->stream, input, pulses, records);
@@ -335,7 +332,6 @@ String rf_protocol_decode_json(const char *input) {
     } else if (definition && definition->stream) {
         if (const char *error = decode(definition)) return failure(error);
     }
-#endif
     if (!raw && nativeName(name.c_str()) && !(definition && definition->stream)) {
         RfCodes code;
         if (!nativeFields(fields, code)) return failure("Invalid native protocol fields");
@@ -399,7 +395,6 @@ String rf_protocol_encode_json(const char *input) {
     Fields fields;
     if (!input || strlen(input) > 16384 || !parse(input, fields)) return failure("Invalid decoded file");
     const auto *definition = rf_find_protocol(fields["Protocol"].c_str());
-#if !defined(LITE_VERSION)
     if (definition && definition->stream) {
         std::vector<int> pulses;
         String updated;
@@ -423,7 +418,6 @@ String rf_protocol_encode_json(const char *input) {
         doc["updated"] = std::string(updated.c_str());
         return doc.overflowed() ? failure("Not enough memory") : jsonString(doc);
     }
-#endif
     if (!nativeName(fields["Protocol"].c_str())) return failure("Protocol unavailable in this build");
     if (fields.count("Bruce_Buffer_Full") && fields["Bruce_Buffer_Full"] != "0")
         return failure("Truncated capture");

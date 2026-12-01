@@ -29,7 +29,6 @@
  */
 
 #include "ble_spam.h"
-#include "ble_p4_compat.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/radio_mem.h"
@@ -687,11 +686,9 @@ static const uint32_t BLE_SPAM_STATS_UPDATE_MS = 500;
 static const uint32_t BLE_SPAM_BLINK_MS = 250;
 
 static const BleSpamAttackOption BLE_SPAM_ATTACK_OPTIONS[] = {
-#if !defined(LITE_VERSION)
     {BLE_SPAM_ATTACK_APPLE_PAIRING,         "Apple Pairing Prompt" },
     {BLE_SPAM_ATTACK_APPLE_ACTION,          "Apple Action Modal"   },
     {BLE_SPAM_ATTACK_APPLE_NOT_YOUR_DEVICE, "Apple Not Your Device"},
-#endif
     {BLE_SPAM_ATTACK_ANDROID_ALERT,         "Android Device Alert" },
     {BLE_SPAM_ATTACK_WINDOWS_SWIFT_PAIR,    "Windows Swift Pair"   },
     {BLE_SPAM_ATTACK_SAMSUNG,               "Samsung BLE Spam"     },
@@ -699,7 +696,6 @@ static const BleSpamAttackOption BLE_SPAM_ATTACK_OPTIONS[] = {
     {BLE_SPAM_ATTACK_RANDOM_ALL,            "Random / All"         }
 };
 
-#if !defined(LITE_VERSION)
 struct BleSpamAppleDevice {
     const char *ui_name;
     const char *payload_name;
@@ -758,7 +754,6 @@ static const BleSpamAppleDevice BLE_SPAM_APPLE_ACTION_DEVICES[] = {
     {"Pair Apple TV",       "Pair AppleTV"      },
     {"Setup New iPad",      "Setup New iPad"    }
 };
-#endif
 
 static const char *BLE_SPAM_ANDROID_DEVICES[] = {"Pixel Fast Pair", "Generic Android Alert", "Random / All"};
 // Windows: indices 0..3 are presets, 4 = Random/All, 5 = custom name (handled dynamically)
@@ -1029,12 +1024,10 @@ static const char *bleSpamGetAttackLabel(int index) { return BLE_SPAM_ATTACK_OPT
 
 static int bleSpamGetDeviceCount(BleSpamAttackType type) {
     switch (type) {
-#if !defined(LITE_VERSION)
         case BLE_SPAM_ATTACK_APPLE_PAIRING: return APPLE_PROXIMITY_DEVICE_COUNT + 1; // +1 Random/All
         case BLE_SPAM_ATTACK_APPLE_ACTION:
             return sizeof(BLE_SPAM_APPLE_ACTION_DEVICES) / sizeof(BleSpamAppleDevice) + 1;   // +1 Random/All
         case BLE_SPAM_ATTACK_APPLE_NOT_YOUR_DEVICE: return APPLE_PROXIMITY_DEVICE_COUNT + 1; // +1 Random/All
-#endif
         case BLE_SPAM_ATTACK_ANDROID_ALERT:
             return sizeof(BLE_SPAM_ANDROID_DEVICES) / sizeof(BLE_SPAM_ANDROID_DEVICES[0]);
         case BLE_SPAM_ATTACK_WINDOWS_SWIFT_PAIR: {
@@ -1059,7 +1052,6 @@ static char bleSpamDeviceNameBuf[48];
 
 static const char *bleSpamGetDeviceName(BleSpamAttackType type, int index) {
     switch (type) {
-#if !defined(LITE_VERSION)
         case BLE_SPAM_ATTACK_APPLE_PAIRING: {
             if (index >= 0 && index < APPLE_PROXIMITY_DEVICE_COUNT)
                 return APPLE_PROXIMITY_DEVICES[index].name;
@@ -1078,7 +1070,6 @@ static const char *bleSpamGetDeviceName(BleSpamAttackType type, int index) {
             if (index == APPLE_PROXIMITY_DEVICE_COUNT) return "Random / All";
             return "Apple";
         }
-#endif
         case BLE_SPAM_ATTACK_ANDROID_ALERT:
             if (index >= 0 &&
                 index < (int)(sizeof(BLE_SPAM_ANDROID_DEVICES) / sizeof(BLE_SPAM_ANDROID_DEVICES[0])))
@@ -1129,7 +1120,6 @@ static const char *bleSpamGetDeviceName(BleSpamAttackType type, int index) {
     }
 }
 
-#if !defined(LITE_VERSION)
 // Builds a real ProximityPair advertisement (31 bytes), ported from the current
 // Flipper Zero ble_spam app. Status byte, battery, and the 16-byte "encrypted
 // payload" tail are regenerated fresh on every packet. prefix=0x07 triggers the
@@ -1169,7 +1159,6 @@ static uint16_t bleSpamResolveProximityDeviceId(int deviceIndex) {
     }
     return APPLE_PROXIMITY_DEVICES[deviceIndex].device_id;
 }
-#endif
 
 static void bleSpamPickRandomSelection(BleSpamAttackType &attackType, int &deviceIndex) {
     struct AttackCount {
@@ -1178,11 +1167,9 @@ static void bleSpamPickRandomSelection(BleSpamAttackType &attackType, int &devic
     };
 
     AttackCount counts[] = {
-#if !defined(LITE_VERSION)
         {BLE_SPAM_ATTACK_APPLE_PAIRING,
                                   bleSpamGetDeviceCount(BLE_SPAM_ATTACK_APPLE_PAIRING) - 1                                   }, // -1 to exclude Random/All sentinel
         {BLE_SPAM_ATTACK_APPLE_ACTION,       bleSpamGetDeviceCount(BLE_SPAM_ATTACK_APPLE_ACTION) - 1},
-#endif
         {BLE_SPAM_ATTACK_ANDROID_ALERT,      2                                                      }, // only Pixel + Generic, not Random/All
         {BLE_SPAM_ATTACK_WINDOWS_SWIFT_PAIR,
                                   (int)(sizeof(BLE_SPAM_WINDOWS_PRESETS) / sizeof(BLE_SPAM_WINDOWS_PRESETS[0]))              },
@@ -1332,7 +1319,6 @@ static bool bleSpamBuildAdvertisementData(
     BleSpamAttackType attackType, int deviceIndex, BLEAdvertisementData &advertisementData
 ) {
     switch (attackType) {
-#if !defined(LITE_VERSION)
         case BLE_SPAM_ATTACK_APPLE_PAIRING: {
             // ProximityPair device popup (AirPods, Beats etc.) — prefix 0x07 = new device.
             uint16_t deviceId = bleSpamResolveProximityDeviceId(deviceIndex);
@@ -1348,7 +1334,6 @@ static bool bleSpamBuildAdvertisementData(
             uint16_t deviceId = bleSpamResolveProximityDeviceId(deviceIndex);
             return buildAppleProximityPair(0x01, deviceId, advertisementData);
         }
-#endif
         case BLE_SPAM_ATTACK_ANDROID_ALERT: {
             bool useSamsung = false;
             if (deviceIndex == BLE_SPAM_ANDROID_RANDOM_IDX) {

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #include "rf_vehicle_support.h"
@@ -879,4 +878,3 @@ void kia_protocol_decoder_v3_v4_get_string(void* context, RfText* output) {
         instance->crc);
 }
 
-#endif

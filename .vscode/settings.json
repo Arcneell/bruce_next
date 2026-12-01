@@ -93,8 +93,6 @@
         "main"
     ],
 
-    "cmake.ignoreCMakeListsMissing": true,
-    "cmake.sourceDirectory": "C:/Projetos/Bruce/lib/M5GFX",
 
     "[cpp]": {
         "editor.defaultFormatter": "ms-vscode.cpptools",

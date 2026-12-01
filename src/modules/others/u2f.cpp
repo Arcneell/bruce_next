@@ -4,7 +4,6 @@
 #include <cstdio>
 #include <cstring>
 
-#ifdef USB_as_HID
 
 #include "globals.h"
 #include <Preferences.h>
@@ -1777,8 +1776,3 @@ void u2f_setup() {
     device.end();
 }
 
-#else
-
-void u2f_setup() { displayError("USB HID disabled"); }
-
-#endif

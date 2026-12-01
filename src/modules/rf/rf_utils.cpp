@@ -386,37 +386,6 @@ void setMHZ(float frequency) {
         // T_EMBED_1101 must enable the antenna switch even when the Arduino board
         // variant no longer supplies T_EMBED. Otherwise SW0/SW1 stay low and the
         // CC1101 board loses receive sensitivity.
-#if defined(T_EMBED) || defined(T_EMBED_1101)
-        static uint8_t antenna =
-            200; // 0=(<300), 1=(350-468), 2=(>778), 200=start to settle at the fisrt time
-        bool change = true;
-#if !defined(T_EMBED_1101)
-        // there's one version of T-Embed (White whith orange wheel) that has CC1101
-        // which antenna has the same circuit as the new CC1101 version with different pinouts
-        // this device uses 17 for CS
-        if (bruceConfigPins.CC1101_bus.cs != 17) change = false;
-#endif
-
-        // SW1:1  SW0:0 --- 315MHz
-        // SW1:0  SW0:1 --- 868/915MHz
-        // SW1:1  SW0:1 --- 434MHz
-        if (frequency <= 350 && antenna != 0 && change) {
-            digitalWrite(CC1101_SW1_PIN, HIGH);
-            digitalWrite(CC1101_SW0_PIN, LOW);
-            antenna = 0;
-            vTaskDelay(10 / portTICK_PERIOD_MS); // time to settle the antenna signal
-        } else if (frequency > 350 && frequency < 468 && antenna != 1 && change) {
-            digitalWrite(CC1101_SW1_PIN, HIGH);
-            digitalWrite(CC1101_SW0_PIN, HIGH);
-            antenna = 1;
-            vTaskDelay(10 / portTICK_PERIOD_MS); // time to settle the antenna signal
-        } else if (frequency > 778 && antenna != 2 && change) {
-            digitalWrite(CC1101_SW1_PIN, LOW);
-            digitalWrite(CC1101_SW0_PIN, HIGH);
-            antenna = 2;
-            vTaskDelay(10 / portTICK_PERIOD_MS); // time to settle the antenna signal
-        }
-#endif
         const bool preciseCalibration = (bruceConfigPins.rfFxdFreq);
         const uint8_t previousMode = preciseCalibration ? ELECHOUSE_cc1101.getMode() : 0;
         const uint8_t targetMode =

@@ -21,16 +21,10 @@ GPSTracker::~GPSTracker() {
     add_final_file_data();
     if (gpsConnected) end();
     ioExpander.turnPinOnOff(IO_EXP_GPS, LOW);
-#ifdef USE_BOOST
-    hal_pmic_disable_otg();
-#endif
 }
 
 void GPSTracker::setup() {
     ioExpander.turnPinOnOff(IO_EXP_GPS, HIGH);
-#ifdef USE_BOOST /// ENABLE 5V OUTPUT
-    hal_pmic_enable_otg();
-#endif
     display_banner();
     padprintln("Initializing...");
 
@@ -247,10 +241,8 @@ void GPSTracker::releasePins() {
     rxPinReleased = false;
     if (bruceConfigPins.CC1101_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
         bruceConfigPins.NRF24_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
-#if !defined(LITE_VERSION)
         bruceConfigPins.W5500_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
         bruceConfigPins.LoRa_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
-#endif
         bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.gps_bus.rx)) {
         // T-Embed CC1101 and T-Display S3 Touch ties this pin to the NRF24 CS; switch it to input so the GPS
         // UART can drive it.
@@ -263,20 +255,16 @@ void GPSTracker::restorePins() {
     if (rxPinReleased) {
         if (bruceConfigPins.CC1101_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
             bruceConfigPins.NRF24_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
-#if !defined(LITE_VERSION)
             bruceConfigPins.W5500_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
             bruceConfigPins.LoRa_bus.checkConflict(bruceConfigPins.gps_bus.rx) ||
-#endif
             bruceConfigPins.SDCARD_bus.checkConflict(bruceConfigPins.gps_bus.rx)) {
             // Restore the original board state after leaving the GPS app s
             // o the radio/other peripherals behave as expected
             pinMode(bruceConfigPins.gps_bus.rx, OUTPUT);
             if (bruceConfigPins.gps_bus.rx == bruceConfigPins.CC1101_bus.cs ||
                 bruceConfigPins.gps_bus.rx == bruceConfigPins.NRF24_bus.cs ||
-#if !defined(LITE_VERSION)
                 bruceConfigPins.gps_bus.rx == bruceConfigPins.W5500_bus.cs ||
                 bruceConfigPins.gps_bus.rx == bruceConfigPins.W5500_bus.cs ||
-#endif
                 bruceConfigPins.gps_bus.rx == bruceConfigPins.SDCARD_bus.cs) {
                 // If it is conflicting to an SPI CS pin, keep it HIGH
                 digitalWrite(bruceConfigPins.gps_bus.rx, HIGH);

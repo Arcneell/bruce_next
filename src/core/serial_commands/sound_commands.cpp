@@ -89,12 +89,10 @@ void createSoundCommands(SimpleCLI *cli) {
     toneCmd.addPosArg("frequency", "500UL");
     toneCmd.addPosArg("duration", "500UL");
 
-#ifdef HAS_SPEAKER
     Command playCmd = cli->addCommand("play,music_player", playCallback);
     playCmd.addPosArg("song");
 
     Command ttsCmd = cli->addSingleArgCmd("tts,say", ttsCallback);
-#endif
 
     // TODO: webradio
     // https://github.com/earlephilhower/ESP8266Audio/tree/master/examples/WebRadio

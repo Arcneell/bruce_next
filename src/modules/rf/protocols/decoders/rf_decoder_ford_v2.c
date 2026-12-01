@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define FORD_PROTOCOL_V2_NAME "Ford V2"
@@ -833,4 +832,3 @@ const RfStreamCodec ford_protocol_v2 = {
 #endif
 };
 
-#endif

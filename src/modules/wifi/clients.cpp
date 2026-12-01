@@ -1,4 +1,3 @@
-#ifndef LITE_VERSION
 // SSH borrowed from https://github.com/m5stack/M5Cardputer :)
 
 #include "clients.h"
@@ -1080,7 +1079,6 @@ void runSessionUiLoop(const String &title) {
         if (!output.isEmpty()) { renderSessionOutput(title, output); }
         bool isDelPressed = false;
 
-#ifdef HAS_KEYBOARD
         keyStroke key = _getKeyPress();
         isDelPressed = key.del;
         if (key.pressed) {
@@ -1158,28 +1156,6 @@ void runSessionUiLoop(const String &title) {
                 }
             }
         }
-#else
-        if (check(SelPress)) {
-            String message = keyboard("", 76, title + " Command:");
-
-            if (message == "\x1B") {
-                // cancelled: nothing is sent
-            } else if (message == "cls" || message == "clear") {
-                appendSessionCommandToLog(message);
-                resetClientScreen(title.c_str());
-            } else {
-                tft.setTextSize(FP);
-                appendSessionCommandToLog(message);
-                queueSessionCommand(message + "\r");
-                tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-                tft.println("> " + message);
-                tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            }
-            resetCommandBufferToPrompt();
-            renderPrompt();
-            SelPress = false; // Resets button state to avoid repeated prompts
-        }
-#endif
 
         if (check(EscPress) && isDelPressed == false) {
             if (isSessionConnecting()) { displayWarning("Closing session...", false); }
@@ -1299,4 +1275,3 @@ void telnet_setup() {
     startSessionLog(ClientProtocol::Telnet);
     runSessionUiLoop("TELNET");
 }
-#endif

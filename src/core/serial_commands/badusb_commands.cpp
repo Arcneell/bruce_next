@@ -4,7 +4,6 @@
 #include "modules/badusb_ble/ducky_typer.h"
 
 uint32_t badusbFileCallback(cmd *c) {
-#ifndef LITE_VERSION
     // badusb run_from_file HelloWorld.txt
 
     Command cmd(c);
@@ -27,7 +26,6 @@ uint32_t badusbFileCallback(cmd *c) {
         return false;
     }
 
-#ifdef USB_as_HID
     ducky_startKb(hid_usb, false);
     key_input(*fs, filepath, hid_usb);
     delete hid_usb;
@@ -39,16 +37,9 @@ uint32_t badusbFileCallback(cmd *c) {
     // serialDevice->begin(115200);
 
     return true;
-#else
-    return false;
-#endif
-#else
-    return false;
-#endif
 }
 
 uint32_t badusbBufferCallback(cmd *c) {
-#ifndef LITE_VERSION
     if (!(_setupPsramFs())) return false;
 
     char *txt = _readFileFromSerial();
@@ -60,7 +51,6 @@ uint32_t badusbBufferCallback(cmd *c) {
     f.close();
     free(txt);
 
-#ifdef USB_as_HID
     ducky_startKb(hid_usb, false);
     key_input(PSRamFS, tmpfilepath, hid_usb);
     delete hid_usb;
@@ -68,22 +58,13 @@ uint32_t badusbBufferCallback(cmd *c) {
 
     PSRamFS.remove(tmpfilepath);
     return true;
-#else
-    PSRamFS.remove(tmpfilepath);
-    return false;
-#endif
-#else
-    return false;
-#endif
 }
 
 void createBadUsbCommands(SimpleCLI *cli) {
-#ifndef LITE_VERSION
     Command badusbCmd = cli->addCompositeCmd("bu,badusb");
 
     Command fileCmd = badusbCmd.addCommand("run_from_file", badusbFileCallback);
     fileCmd.addPosArg("filepath");
 
     Command bufferCmd = badusbCmd.addCommand("run_from_buffer", badusbBufferCallback);
-#endif
 }

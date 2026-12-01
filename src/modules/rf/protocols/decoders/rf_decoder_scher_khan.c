@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include "../rf_stream_internal.h"
 #include "../rf_keeloq_core.h"
 #define SUBGHZ_PROTOCOL_SCHER_KHAN_NAME "Scher-Khan"
@@ -425,4 +424,3 @@ void rf_stream_protocol_decoder_scher_khan_get_string(void* context, RfText* out
         instance->protocol_name);
 }
 
-#endif

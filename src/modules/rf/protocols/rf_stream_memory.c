@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Derived from ProtoPirate and Flipper Zero; see THIRD_PARTY.md.
-#if !defined(LITE_VERSION)
 #include <setjmp.h>
 
 #include <stdint.h>
@@ -79,4 +78,3 @@ void rf_stream_memory_finish(void *keep) {
     active = 0;
 }
 
-#endif

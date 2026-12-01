@@ -203,10 +203,8 @@ public:
         (gpio_num_t)SDCARD_SCK, (gpio_num_t)SDCARD_MISO, (gpio_num_t)SDCARD_MOSI, (gpio_num_t)SDCARD_CS
     };
 
-#if !defined(LITE_VERSION)
     SPIPins W5500_bus;
     SPIPins LoRa_bus;
-#endif
     // Board's default/generic SPI bus (used directly by drivers that don't have their own
     // dedicated bus, e.g. the RC522-SPI RFID2 driver and some M5Stack Cap presets). Set per-board
     // in _setup_gpio(); no fallback macro (was SPI_SCK_PIN/SPI_MISO_PIN/SPI_MOSI_PIN/SPI_SS_PIN,
@@ -273,10 +271,8 @@ public:
     void setCC1101Pins(SPIPins value);
     void setNrf24Pins(SPIPins value);
     void setSDCardPins(SPIPins value);
-#if !defined(LITE_VERSION)
     void setLoRaPins(SPIPins value);
     void setW5500Pins(SPIPins value);
-#endif
     void setSpiPins(SPIPins value);
     void setI2CPins(I2CPins value);
     void setUARTPins(UARTPins value);

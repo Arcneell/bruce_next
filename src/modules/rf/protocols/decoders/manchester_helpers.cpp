@@ -50,7 +50,6 @@ ManchesterEvent manchester_event_for(bool level, unsigned int dur,
     return ManchesterEventReset;
 }
 
-#if !defined(LITE_VERSION)
 extern "C" void rf_stream_memory_fail(void);
 bool rf_manchester_advance(RfManchesterState state, RfManchesterEvent event,
                            RfManchesterState *next_state, bool *data) {
@@ -124,7 +123,6 @@ RfManchesterEncoderResult rf_manchester_encoder_finish(RfManchesterEncoderState*
     return (RfManchesterEncoderResult)((state->prev_bit << 1) + state->prev_bit);
 }
 
-#endif
 
 bool manchester_half_advance(ManchesterHalfState &state, bool high, bool &bit) {
     switch(state) {

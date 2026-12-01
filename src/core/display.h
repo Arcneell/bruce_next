@@ -21,7 +21,6 @@ void panelSleep(bool on);
 void turnOffDisplay();
 bool wakeUpScreen();
 
-#if !defined(LITE_VERSION)
 
 #include <AnimatedGIF.h>
 
@@ -71,7 +70,6 @@ private:
 
     static void GIFDraw(GIFDRAW *pDraw);
 };
-#endif
 /*
  * @name drawImg
  * @param fs: File system
@@ -88,12 +86,10 @@ bool drawImg(
 bool drawPNG(FS &fs, const String &filename, int x, int y, bool center);
 bool preparePngBin(FS &fs, const String &filename);
 bool drawBmp(FS &fs, const String &filename, int x = 0, int y = 0, bool center = false);
-#if !defined(LITE_VERSION)
 bool showGif(
     FS *fs, const char *filename, int x = 0, int y = 0, bool center = false, int playDurationMs = 0,
     bool clearButtonStatus = true
 );
-#endif
 bool showJpeg(FS &fs, const String &filename, int x = 0, int y = 0, bool center = false);
 bool showJpeg(const uint8_t *data_array, size_t data_size, int x, int y, bool center = false);
 
@@ -214,7 +210,6 @@ void TouchFooter(uint16_t color = bruceConfig.priColor);
 
 void MegaFooter(uint16_t color = bruceConfig.priColor);
 
-#if !defined(LITE_VERSION)
 #define bruce_small_width 60
 #define bruce_small_height 34
 PROGMEM const unsigned char bruce_small_bits[] = {
@@ -476,5 +471,4 @@ PROGMEM const unsigned char bits[] = {
     0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x1F,
 };
 
-#endif
 #endif

@@ -1,4 +1,3 @@
-#if !defined(LITE_VERSION)
 #include "ducky_typer.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -10,17 +9,12 @@
 #include "modules/ble/ble_common.h"
 #include <NimBLEDevice.h>
 #include <map>
-#if defined(USB_as_HID)
 #include "tusb.h"
-#endif
 
 #define DEF_DELAY 100
 
 int currentOutputY = 0;
 
-#if !defined(USB_as_HID)
-HardwareSerial mySerial(1);
-#endif
 
 HIDInterface *hid_usb = nullptr;
 HIDInterface *hid_ble = nullptr;
@@ -696,7 +690,6 @@ void ducky_startKb(HIDInterface *&hid, bool ble, int functionId) {
             Serial.println("[ducky_startKb] HID service started, advertising");
             return;
         } else {
-#if defined(USB_as_HID)
             hid = new USBHIDKeyboard();
             USB.begin();
 
@@ -706,13 +699,6 @@ void ducky_startKb(HIDInterface *&hid, bool ble, int functionId) {
             }
 
             printStatusBadUSBBLE("USB Host Connected");
-#else
-            mySerial.begin(
-                CH9329_DEFAULT_BAUDRATE, SERIAL_8N1, bruceConfigPins.badusb_bus.rx, bruceConfigPins.badusb_bus.tx
-            );
-            delay(100);
-            hid = new CH9329_Keyboard_();
-#endif
         }
     }
 
@@ -732,21 +718,10 @@ void ducky_startKb(HIDInterface *&hid, bool ble, int functionId) {
         hid->begin(layout);
         hid->setDelay(bruceConfig.badUSBBLEKeyDelay);
     } else {
-#if defined(USB_as_HID)
         const uint8_t *layout =
             (const uint8_t *)pgm_read_ptr(&keyboardLayouts[bruceConfig.badUSBBLEKeyboardLayout]);
         hid->begin(layout);
         hid->setDelay(bruceConfig.badUSBBLEKeyDelay);
-#else
-        mySerial.begin(
-            CH9329_DEFAULT_BAUDRATE, SERIAL_8N1, bruceConfigPins.badusb_bus.rx, bruceConfigPins.badusb_bus.tx
-        );
-        delay(100);
-        const uint8_t *layout =
-            (const uint8_t *)pgm_read_ptr(&keyboardLayouts[bruceConfig.badUSBBLEKeyboardLayout]);
-        hid->begin(mySerial, layout);
-        hid->setDelay(bruceConfig.badUSBBLEKeyDelay);
-#endif
     }
 }
 
@@ -797,21 +772,6 @@ void ducky_setup(HIDInterface *&hid, bool ble) {
             if (returnToMenu) goto EXIT;
             first_time = false;
             if (!ble) {
-#if !defined(USB_as_HID)
-                mySerial.write(0x00);
-                while (mySerial.available() <= 0) {
-                    if (mySerial.available() <= 0) {
-                        displayTextLine("CH9329 -> USB");
-                        delay(200);
-                        mySerial.write(0x00);
-                    } else break;
-                    if (check(EscPress)) {
-                        displayError("CH9329 not found");
-                        delay(500);
-                        goto EXIT;
-                    }
-                }
-#endif
                 printStatusBadUSBBLE("Preparing USB");
                 delay(2000);
             } else {
@@ -841,10 +801,6 @@ EXIT:
     if (!ble) {
         delete hid;
         hid = nullptr;
-#if !defined(USB_as_HID)
-        mySerial.end();
-        Serial.begin(115200);
-#endif
     }
     if (ble) safeCleanupDuckyBLE(hid);
     returnToMenu = true;
@@ -1036,9 +992,6 @@ void key_input_from_string(const String &text) {
     hid_usb->print(text.c_str());
     delete hid_usb;
     hid_usb = nullptr;
-#if !defined(USB_as_HID)
-    mySerial.end();
-#endif
 }
 
 #ifndef KB_HID_EXIT_MSG
@@ -1090,7 +1043,6 @@ void ducky_keyboard(HIDInterface *&hid, bool ble) {
     tft.setTextSize(FP);
 
     while (1) {
-#if defined(HAS_KEYBOARD)
         key = _getKeyPress();
         if (key.pressed && (millis() - debounce > 200)) {
             if (key.alt) hid->press(KEY_LEFT_ALT);
@@ -1126,102 +1078,6 @@ void ducky_keyboard(HIDInterface *&hid, bool ble) {
             }
             debounce = millis();
         }
-#else
-        hid->releaseAll();
-        static int menuIndex = 0;
-        bool exitKeyboard = false;
-        bool queueRecording = false;
-        std::vector<QueuedHIDKey> queuedKeys;
-        String menuTitle = ble ? "BLE Keyboard" : "USB Keyboard";
-
-        while (!exitKeyboard) {
-            options = {
-                {"Keyboard",      [&]() { keyboardSectionAction(hid, queueRecording, queuedKeys); }},
-                {"Modifiers",
-                 [&]() {
-                     openKeySection(
-                         hid,
-                         "Modifier keys",
-                         modifierMenuKeys,
-                         sizeof(modifierMenuKeys) / sizeof(modifierMenuKeys[0]),
-                         queueRecording,
-                         queuedKeys
-                     );
-                 }                                                                                 },
-                {"Navigation",
-                 [&]() {
-                     openKeySection(
-                         hid,
-                         "Navigation keys",
-                         navigationMenuKeys,
-                         sizeof(navigationMenuKeys) / sizeof(navigationMenuKeys[0]),
-                         queueRecording,
-                         queuedKeys
-                     );
-                 }                                                                                 },
-                {"Special keys",
-                 [&]() {
-                     openKeySection(
-                         hid,
-                         "Special keys",
-                         specialMenuKeys,
-                         sizeof(specialMenuKeys) / sizeof(specialMenuKeys[0]),
-                         queueRecording,
-                         queuedKeys
-                     );
-                 }                                                                                 },
-                {"Function keys",
-                 [&]() {
-                     openKeySection(
-                         hid,
-                         "Function keys",
-                         functionMenuKeys,
-                         sizeof(functionMenuKeys) / sizeof(functionMenuKeys[0]),
-                         queueRecording,
-                         queuedKeys
-                     );
-                 }                                                                                 },
-                {"Numpad keys",   [&]() {
-                     openKeySection(
-                         hid,
-                         "Numpad keys",
-                         numpadMenuKeys,
-                         sizeof(numpadMenuKeys) / sizeof(numpadMenuKeys[0]),
-                         queueRecording,
-                         queuedKeys
-                     );
-                 }                                                  },
-            };
-
-            String startQueueLabel = queueRecording ? "Start Queue [ON]" : "Start Queue";
-            options.push_back({startQueueLabel, [&]() {
-                                   queuedKeys.clear();
-                                   queueRecording = true;
-                                   displayInfo("Queue capture started");
-                               }});
-
-            String sendQueueLabel = "Send Queue";
-            if (!queuedKeys.empty()) sendQueueLabel += " (" + String(queuedKeys.size()) + ")";
-            options.push_back({sendQueueLabel, [&]() { sendQueuedKeys(hid, queueRecording, queuedKeys); }});
-            options.back().enabled = !queuedKeys.empty();
-
-            options.push_back({"Reset Queue", [&]() {
-                                   queuedKeys.clear();
-                                   queueRecording = false;
-                                   displayWarning("Queue cleared");
-                               }});
-            options.back().enabled = !queuedKeys.empty();
-
-            options.push_back({"Exit Keyboard", [&]() { exitKeyboard = true; }});
-
-            menuIndex = loopOptions(options, MENU_TYPE_REGULAR, menuTitle.c_str(), menuIndex);
-
-            if (menuIndex < 0) exitKeyboard = true;
-            options.clear();
-        }
-
-        break;
-#endif
     }
 EXIT:
     if (ble) safeCleanupDuckyBLE(hid);
@@ -1229,10 +1085,6 @@ EXIT:
     if (!ble) {
         delete hid;
         hid = nullptr;
-#if !defined(USB_as_HID)
-        mySerial.end();
-        Serial.begin(115200);
-#endif
     }
 }
 
@@ -1604,4 +1456,3 @@ void PresenterMode(HIDInterface *&hid, bool ble) {
     if (ble) safeCleanupDuckyBLE(hid);
     returnToMenu = true;
 }
-#endif
