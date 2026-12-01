@@ -26,7 +26,7 @@ GPSTracker::~GPSTracker() {
 void GPSTracker::setup() {
     ioExpander.turnPinOnOff(IO_EXP_GPS, HIGH);
     display_banner();
-    padprintln("Initializing...");
+    padprintln("Initialisation…");
 
     if (!begin_gps()) return;
 
@@ -41,13 +41,13 @@ bool GPSTracker::begin_gps() {
     );
 
     int count = 0;
-    padprintln("Waiting for GPS data");
+    padprintln("En attente des données GPS");
     while (GPSserial.available() <= 0) {
         if (check(EscPress)) {
             end();
             return false;
         }
-        displayTextLine("Waiting GPS: " + String(count) + "s");
+        displayTextLine("Attente GPS : " + String(count) + "s");
         count++;
         vTaskDelay(1000 / portTICK_PERIOD_MS);
     }
@@ -77,11 +77,11 @@ void GPSTracker::loop() {
             while (GPSserial.available() > 0) gps.encode(GPSserial.read());
 
             if (gps.location.isUpdated()) {
-                padprintln("GPS location updated");
+                padprintln("Position GPS mise à jour");
                 set_position();
                 add_coord();
             } else {
-                padprintln("GPS location not updated");
+                padprintln("Position GPS non mise à jour");
                 dump_gps_data();
 
                 if (filename == "" && gps.date.year() >= CURRENT_YEAR && gps.date.year() < CURRENT_YEAR + 5)
@@ -89,10 +89,10 @@ void GPSTracker::loop() {
             }
         } else {
             if (count > 5) {
-                displayError("GPS not Found!");
+                displayError("GPS introuvable !");
                 return end();
             }
-            padprintln("No GPS data available");
+            padprintln("Aucune donnée GPS");
             count++;
         }
 
@@ -120,12 +120,12 @@ void GPSTracker::set_position() {
 }
 
 void GPSTracker::display_banner() {
-    drawMainBorderWithTitle("GPS Tracker");
+    drawMainBorderWithTitle("Tracker GPS");
     padprintln("");
 
     if (gpsCoordCount > 0) {
-        padprintln("File: " + filename.substring(0, filename.length() - 4), 2);
-        padprintln("GPS Coordinates: " + String(gpsCoordCount), 2);
+        padprintln("Fichier : " + filename.substring(0, filename.length() - 4), 2);
+        padprintln("Coordonnées GPS : " + String(gpsCoordCount), 2);
         padprintf(2, "Distance: %.2fkm\n", distance / 1000);
     }
 
@@ -134,7 +134,7 @@ void GPSTracker::display_banner() {
 
 void GPSTracker::dump_gps_data() {
     if (!date_time_updated && (!gps.date.isUpdated() || !gps.time.isUpdated())) {
-        padprintln("Waiting for valid GPS data");
+        padprintln("En attente de données GPS valides");
         return;
     }
     date_time_updated = true;
@@ -202,7 +202,7 @@ void GPSTracker::add_final_file_data() {
 void GPSTracker::add_coord() {
     FS *fs;
     if (!getFsStorage(fs)) {
-        padprintln("Storage setup error");
+        padprintln("Erreur de stockage");
         returnToMenu = true;
         return;
     }
@@ -216,7 +216,7 @@ void GPSTracker::add_coord() {
     File file = (*fs).open("/BruceGPS/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
 
     if (!file) {
-        padprintln("Failed to open file for writing");
+        padprintln("Échec d'ouverture du fichier");
         returnToMenu = true;
         return;
     }

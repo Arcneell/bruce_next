@@ -53,7 +53,7 @@ void Wardriving::setup() {
     bluetoothDeviceCount = 0;
     ioExpander.turnPinOnOff(IO_EXP_GPS, HIGH);
     display_banner();
-    padprintln("Initializing...");
+    padprintln("Initialisation…");
 
     loadAlertMACs();
     begin_wifi();
@@ -77,13 +77,13 @@ bool Wardriving::begin_gps() {
     );
 
     int count = 0;
-    padprintln("Waiting for GPS data");
+    padprintln("En attente des données GPS");
     while (GPSserial.available() <= 0) {
         if (check(EscPress)) {
             end();
             return false;
         }
-        displayTextLine("Waiting GPS: " + String(count) + "s");
+        displayTextLine("Attente GPS : " + String(count) + "s");
         count++;
         vTaskDelay(1000 / portTICK_PERIOD_MS);
     }
@@ -124,11 +124,11 @@ void Wardriving::loop() {
             // }
             // Serial.println(txt);
             if (gps.location.isUpdated()) {
-                padprintln("GPS location updated");
+                padprintln("Position GPS mise à jour");
                 set_position();
                 scanWiFiBLE();
             } else {
-                padprintln("GPS location not updated");
+                padprintln("Position GPS non mise à jour");
                 dump_gps_data();
 
                 if (filename == "" && gps.date.year() >= CURRENT_YEAR && gps.date.year() < CURRENT_YEAR + 5)
@@ -136,10 +136,10 @@ void Wardriving::loop() {
             }
         } else {
             if (count > 5) {
-                displayError("GPS not Found!");
+                displayError("GPS introuvable !");
                 return end();
             }
-            padprintln("No GPS data available");
+            padprintln("Aucune donnée GPS");
             count++;
         }
 
@@ -169,12 +169,12 @@ void Wardriving::display_banner() {
     drawMainBorderWithTitle("Wardriving");
 
     padprintln("");
-    if (filename != "") padprintln("File: " + filename.substring(0, filename.length() - 4));
+    if (filename != "") padprintln("Fichier : " + filename.substring(0, filename.length() - 4));
     String txt = "Found";
     if (scanWiFi) txt += " WiFi: " + String(wifiNetworkCount);
     if (scanBLE) txt += " BLE: " + String(bluetoothDeviceCount);
     padprint(txt);
-    if (foundMACAddressCount) padprint(" Alert: " + String(foundMACAddressCount));
+    if (foundMACAddressCount) padprint(" Alerte : " + String(foundMACAddressCount));
 
     padprintln("");
     uint32_t elapsedMs = millis() - sessionStartMs;
@@ -188,7 +188,7 @@ void Wardriving::display_banner() {
 
 void Wardriving::dump_gps_data() {
     if (!date_time_updated && (!gps.date.isUpdated() || !gps.time.isUpdated())) {
-        padprintln("Waiting for valid GPS data");
+        padprintln("En attente de données GPS valides");
         return;
     }
     date_time_updated = true;
@@ -216,8 +216,8 @@ String Wardriving::auth_mode_to_string(wifi_auth_mode_t authMode) {
 void Wardriving::scanWiFiBLE() {
     FS *fs;
     if (!getFsStorage(fs)) {
-        padprintln("Storage setup error");
-        displayError("Storage setup error", true);
+        padprintln("Erreur de stockage");
+        displayError("Erreur de stockage", true);
         returnToMenu = true;
         return;
     }
@@ -231,8 +231,8 @@ void Wardriving::scanWiFiBLE() {
     File file = (*fs).open("/BruceWardriving/" + filename, is_new_file ? FILE_WRITE : FILE_APPEND);
 
     if (!file) {
-        padprintln("Failed to open file for writing");
-        displayError("Failed to open file for writing", true);
+        padprintln("Échec d'ouverture du fichier");
+        displayError("Échec d'ouverture du fichier", true);
         returnToMenu = true;
         return;
     }
@@ -250,7 +250,7 @@ void Wardriving::scanWiFiBLE() {
     }
 
     padprintf("Coord: %.6f, %.6f\n", gps.location.lat(), gps.location.lng());
-    padprintln("Start Scanning...");
+    padprintln("Début du scan…");
 
     if (scanBLE && pBLEScan != nullptr && pBLEScan->isScanning()) {
         pBLEScan->stop();
@@ -433,7 +433,7 @@ void Wardriving::enforceRegisteredMACLimit() {
 
     registeredMACs.clear();
     macCacheClears++;
-    padprintln("MAC cache cleared to prevent heap overflow");
+    padprintln("Cache MAC vidé (protection mémoire)");
 }
 
 int Wardriving::scanWiFiNetworks() {
@@ -461,7 +461,7 @@ void Wardriving::loadAlertMACs() {
                 }
             }
             alertFile.close();
-            if (alertMACs.size() > 0) { padprintln("Loaded " + String(alertMACs.size()) + " alert MACs"); }
+            if (alertMACs.size() > 0) { padprintln(String(alertMACs.size()) + " MAC d'alerte chargées"); }
         }
     } else {
         // Create sample alert file
