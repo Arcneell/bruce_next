@@ -477,7 +477,7 @@ NimBLEClient *attemptConnectionWithStrategies(NimBLEAddress target, String &conn
         pClient->setConnectTimeout(12);
         pClient->setConnectionParams(6, 6, 0, 100);
         if (pClient->connect(target, false)) {
-            connectionMethod = "Aggressive connection";
+            connectionMethod = "Connexion agressive";
             return pClient;
         }
         BLEStateManager::unregisterClient(pClient);
@@ -2499,7 +2499,7 @@ bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
         std::vector<String> lines = {
             "BROUILLEUR BLE ACTIF",
             "Mode: " + String(
-                           bleMode == BLE_JAM_ADV_CHANNELS ? "Advertising Channels"
+                           bleMode == BLE_JAM_ADV_CHANNELS ? "Canaux d'annonce"
                            : bleMode == BLE_JAM_HOP_ADV    ? "Hopping Adv Channels"
                            : bleMode == BLE_JAM_HOP_ALL    ? "Hopping All BLE Channels"
                                                            : "Unknown"
@@ -2550,7 +2550,7 @@ bool MultiConnectionAttack::jamAndConnect(NimBLEAddress target) {
         cleanup.disable();
 
         if (exploitSuccess) showAttackResult(true, "Jam & Connect exploit successful!");
-        else showAttackResult(true, "Connected but exploit failed");
+        else showAttackResult(true, "Connecté mais exploit échoué");
         return true;
     }
     showAttackResult(false, "Jam & Connect attack failed");
@@ -2877,7 +2877,7 @@ bool PairingAttackServiceClass::bruteForcePIN(NimBLEAddress target) {
     }
 
     cleanup.disable();
-    if (!success) showAttackResult(false, "All common PINs failed");
+    if (!success) showAttackResult(false, "Tous les PIN courants ont échoué");
     return success;
 }
 
@@ -3160,7 +3160,7 @@ String selectFileFromSD() {
 
     File root = SD.open("/");
     if (!root) {
-        showErrorMessage("Cannot open SD");
+        showErrorMessage("Impossible d'ouvrir la SD");
         return "";
     }
 
@@ -3231,7 +3231,7 @@ String getScriptFromUser() {
     scripts[scriptCount++] = "Example: Reverse Shell";
     scripts[scriptCount++] = "Example: Rickroll";
     scripts[scriptCount++] = "Load from SD";
-    scripts[scriptCount++] = "Cancel";
+    scripts[scriptCount++] = "Annuler";
 
     BleRowDrawer row = [&scripts](int idx, int x, int y, int w, bool sel) {
         tft.setTextSize(FP);
@@ -3805,7 +3805,7 @@ void FastPairExploitEngine::logExploitResult(NimBLEAddress target, FastPairExplo
         case FP_EXPLOIT_CRYPTO_OVERFLOW: exploitName = "Crypto Overflow"; break;
         case FP_EXPLOIT_HANDSHAKE_FAULT: exploitName = "Handshake Fault"; break;
         case FP_EXPLOIT_RAPID_CONNECTION: exploitName = "Rapid Connection"; break;
-        case FP_EXPLOIT_ALL: exploitName = "All Exploits"; break;
+        case FP_EXPLOIT_ALL: exploitName = "Tous les exploits"; break;
     }
 
     Serial.println(
@@ -4730,7 +4730,7 @@ void runMultiTargetAttack() {
     if (result.isEmpty() && targets.empty()) return;
 
     if (targets.size() > 0) {
-        const char *options[] = {"Connection Flood", "Advertising Spam"};
+        const char *options[] = {"Déluge de connexions", "Spam d'annonces"};
         int choice = showSubMenu("Multi-Target Attack", options, 2);
 
         MultiConnectionAttack multi;
@@ -4821,17 +4821,17 @@ void BleSuiteMenu() {
 
     const int MENU_ITEMS = 12;
     const char *menuItems[] = {
-        "Quick Vulnerability Scan",
-        "Deep Device Profiling",
-        "FastPair Attack Suite",
-        "HFP (Hands-Free) Suite",
-        "Audio Suite",
-        "HID Attack Suite",
-        "Memory Corruption Suite",
-        "DoS Attacks",
-        "Payload Delivery",
-        "Testing Tools",
-        "Universal Attack Chain",
+        "Scan de vulnérabilités rapide",
+        "Profilage approfondi",
+        "Suite d'attaques FastPair",
+        "Suite HFP (mains libres)",
+        "Suite audio",
+        "Suite d'attaques HID",
+        "Suite corruption mémoire",
+        "Attaques DoS",
+        "Envoi de charge",
+        "Outils de test",
+        "Chaîne d'attaque universelle",
         "BLE Sniffer"
     };
 
@@ -5045,7 +5045,7 @@ void showAudioSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
         "AVRCP Media Control", "Audio Stack Crash", "Telephony Alert Test", "Run All Audio Tests"
     };
 
-    int choice = showSubMenu("Audio Attacks", options, 4);
+    int choice = showSubMenu("Attaques audio", options, 4);
     if (choice == -1) return;
 
     AudioAttackService audio;
@@ -5184,10 +5184,10 @@ void showMemorySubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
 
 void showDoSSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
     const char *options[] = {
-        "Connection Flood", "Advertising Spam", "Jam & Connect (NRF24)", "Protocol Fuzzer"
+        "Déluge de connexions", "Spam d'annonces", "Jam & Connect (NRF24)", "Protocol Fuzzer"
     };
 
-    int choice = showSubMenu("DoS Attacks", options, 4);
+    int choice = showSubMenu("Attaques DoS", options, 4);
     if (choice == -1) return;
 
     DoSAttackServiceClass dos;
@@ -5202,9 +5202,9 @@ void showDoSSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
 }
 
 void showPayloadSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
-    const char *options[] = {"DuckyScript Injection", "PIN Brute Force", "Auth Bypass Suite"};
+    const char *options[] = {"DuckyScript Injection", "PIN Brute Force", "Suite contournement d'auth"};
 
-    int choice = showSubMenu("Payload Delivery", options, 3);
+    int choice = showSubMenu("Envoi de charge", options, 3);
     if (choice == -1) return;
 
     switch (choice) {
@@ -5220,10 +5220,10 @@ void showPayloadSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
 
 void showTestingSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
     const char *options[] = {
-        "Write Access Test", "Audio Control Test", "Protocol Fuzzer", "HID Service Test"
+        "Write Access Test", "Test de contrôle audio", "Protocol Fuzzer", "HID Service Test"
     };
 
-    int choice = showSubMenu("Testing Tools", options, 4);
+    int choice = showSubMenu("Outils de test", options, 4);
     if (choice == -1) return;
 
     switch (choice) {
@@ -5274,13 +5274,13 @@ void runUniversalAttack(NimBLEAddress target, SelectedDevice deviceInfo) {
     }
 
     lines.push_back("");
-    lines.push_back("Attack chain completed");
+    lines.push_back("Chaîne d'attaque terminée");
     cleanup.disable();
 
     if (hfpSuccess || fpSuccess || hidSuccess) {
-        showDeviceInfoScreen("ATTACK SUCCESS", lines, TFT_GREEN, TFT_BLACK);
+        showDeviceInfoScreen("ATTAQUE RÉUSSIE", lines, TFT_GREEN, TFT_BLACK);
     } else {
-        showDeviceInfoScreen("ATTACK FAILED", lines, TFT_RED, TFT_WHITE);
+        showDeviceInfoScreen("ATTAQUE ÉCHOUÉE", lines, TFT_RED, TFT_WHITE);
     }
 }
 
@@ -5652,7 +5652,7 @@ void executeAudioTest(int testIndex, NimBLEAddress target) {
         case 3:
             showAttackProgress("Testing all audio services...", TFT_WHITE);
             audioAttack.executeAudioAttack(target);
-            showAttackResult(true, "Complete audio test done");
+            showAttackResult(true, "Test audio complet terminé");
             break;
     }
     pClient->disconnect();
@@ -5755,14 +5755,14 @@ void showAttackProgress(const char *message, uint16_t color) {
 }
 
 void showAttackResult(bool success, const char *message) {
-    String msg = message ? String(message) : String(success ? "Attack successful" : "Attack failed");
+    String msg = message ? String(message) : String(success ? "Attaque réussie" : "Attaque échouée");
     if (success) displaySuccess(msg, true);
     else displayError(msg, true);
 }
 
 bool confirmAttack(const char *targetName) {
     BleUiGeom g = bleUiGeom();
-    drawMainBorderWithTitle("Confirm Attack");
+    drawMainBorderWithTitle("Confirmer l'attaque");
     tft.setTextSize(FP);
 
     tft.setTextColor(bleDim(), bruceConfig.bgColor);
@@ -5785,7 +5785,7 @@ bool confirmAttack(const char *targetName) {
 
 bool requireSimpleConfirmation(const char *message) {
     BleUiGeom g = bleUiGeom();
-    drawMainBorderWithTitle("Confirm");
+    drawMainBorderWithTitle("Confirmer");
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     bleWrapText(String(message), g.listL, g.top, g.listW - 12, g.footY - 2);
 

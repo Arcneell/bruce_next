@@ -1857,11 +1857,11 @@ void loadPortalTemplates() {
 bool selectPortalTemplate(bool isInitialSetup) {
     loadPortalTemplates();
     if (portalTemplates.empty()) {
-        displayTextLine("No templates found!");
+        displayTextLine("Aucun modèle trouvé !");
         delay(2000);
         return false;
     }
-    drawMainBorderWithTitle("SELECT TEMPLATE");
+    drawMainBorderWithTitle("CHOISIR UN MODÈLE");
     std::vector<Option> templateOptions;
     for (const auto &tmpl : portalTemplates) {
         String displayName = tmpl.name;
@@ -1871,22 +1871,22 @@ bool selectPortalTemplate(bool isInitialSetup) {
                                        selectedTemplate = tmpl;
                                        templateSelected = true;
                                        if (isInitialSetup) {
-                                           drawMainBorderWithTitle("KARMA SETUP");
-                                           displayTextLine("Selected: " + tmpl.name);
+                                           drawMainBorderWithTitle("CONFIG KARMA");
+                                           displayTextLine("Choisi : " + tmpl.name);
                                            delay(1000);
                                        }
                                    }});
     }
     templateOptions.push_back(
         {"Load Custom File", [=]() {
-             drawMainBorderWithTitle("LOAD FROM");
+             drawMainBorderWithTitle("CHARGER DEPUIS");
              std::vector<Option> directOptions;
 
              FS *fs = nullptr;
              if (getFsStorage(fs) && fs == &SD) {
                  directOptions.push_back(
                      {"SD Card", [=]() {
-                          drawMainBorderWithTitle("BROWSE SD");
+                          drawMainBorderWithTitle("PARCOURIR SD");
                           String templateFile = loopSD(SD, true, "HTML", "/");
                           if (templateFile.length() > 0) {
                               PortalTemplate customTmpl;
@@ -1911,8 +1911,8 @@ bool selectPortalTemplate(bool isInitialSetup) {
                               displayTextLine(customTmpl.name);
                               delay(1500);
                               if (isInitialSetup) {
-                                  drawMainBorderWithTitle("KARMA SETUP");
-                                  displayTextLine("Selected: " + customTmpl.name);
+                                  drawMainBorderWithTitle("CONFIG KARMA");
+                                  displayTextLine("Choisi : " + customTmpl.name);
                                   delay(1000);
                               }
                           }
@@ -1922,7 +1922,7 @@ bool selectPortalTemplate(bool isInitialSetup) {
 
              directOptions.push_back(
                  {"LittleFS", [=]() {
-                      drawMainBorderWithTitle("BROWSE LITTLEFS");
+                      drawMainBorderWithTitle("PARCOURIR LITTLEFS");
                       if (setupLittleFS()) {
                           String templateFile = loopSD(LittleFS, true, "HTML", "/");
                           if (templateFile.length() > 0) {
@@ -1948,13 +1948,13 @@ bool selectPortalTemplate(bool isInitialSetup) {
                               displayTextLine(customTmpl.name);
                               delay(1500);
                               if (isInitialSetup) {
-                                  drawMainBorderWithTitle("KARMA SETUP");
-                                  displayTextLine("Selected: " + customTmpl.name);
+                                  drawMainBorderWithTitle("CONFIG KARMA");
+                                  displayTextLine("Choisi : " + customTmpl.name);
                                   delay(1000);
                               }
                           }
                       } else {
-                          displayTextLine("LittleFS error!");
+                          displayTextLine("Erreur LittleFS !");
                           delay(1000);
                       }
                   }}
@@ -1962,21 +1962,21 @@ bool selectPortalTemplate(bool isInitialSetup) {
 
              directOptions.push_back({"Back", [=]() {}});
              loopOptions(directOptions);
-             drawMainBorderWithTitle("SELECT TEMPLATE");
+             drawMainBorderWithTitle("CHOISIR UN MODÈLE");
          }}
     );
     templateOptions.push_back({"Disable Auto-Portal", [=]() {
                                    karmaConfig.enableAutoPortal = false;
                                    templateSelected = false;
                                    if (isInitialSetup) {
-                                       drawMainBorderWithTitle("KARMA SETUP");
-                                       displayTextLine("Auto-portal disabled");
+                                       drawMainBorderWithTitle("CONFIG KARMA");
+                                       displayTextLine("Portail auto désactivé");
                                        delay(1000);
                                    }
                                }});
     templateOptions.push_back({"Reload Templates", [=]() {
                                    loadPortalTemplates();
-                                   displayTextLine("Templates reloaded");
+                                   displayTextLine("Modèles rechargés");
                                    delay(1000);
                                }});
     loopOptions(templateOptions);
@@ -2211,10 +2211,10 @@ void saveProbesToPCAP(FS &fs) {
 
     if (written > 0) {
         Serial.printf("[PCAP] Saved %d probe requests to %s\n", written, filename.c_str());
-        displayTextLine("PCAP: " + String(written) + " packets");
+        displayTextLine("PCAP: " + String(written) + " paquets");
     } else {
         Serial.println("[PCAP] No probe frames to save");
-        displayTextLine("No probe frames captured");
+        displayTextLine("Aucune trame probe captée");
     }
     delay(1000);
 }
@@ -2439,24 +2439,24 @@ void updateKarmaDisplay() {
         if (karmaPaused) {
             tft.setTextColor(TFT_RED, bruceConfig.bgColor);
             tft.setCursor(BORDER_PAD_X, y);
-            tft.print("KARMA PAUSED");
+            tft.print("KARMA EN PAUSE");
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
             y += LH + 2;
         }
 
-        padprint("Total:" + String(totalProbes));
-        padprint("Uniq:" + String(uniqueClients), 7);
-        padprint("Act:" + String(activeNetworks.size()), 13);
-        padprintln("Pend:" + String(pendingPortals.size()), 19);
+        padprint("Total :" + String(totalProbes));
+        padprint("Uniq :" + String(uniqueClients), 7);
+        padprint("Act :" + String(activeNetworks.size()), 13);
+        padprintln("Att :" + String(pendingPortals.size()), 19);
 
-        padprint("Queue:" + String(responseQueue.size()));
-        padprint("Beac:" + String(beaconsSent), 7);
-        padprint("Karma:" + String(karmaResponsesSent), 13);
-        padprintln("Clone:" + String(cloneAttacksLaunched), 19);
+        padprint("File :" + String(responseQueue.size()));
+        padprint("Beac :" + String(beaconsSent), 7);
+        padprint("Karma :" + String(karmaResponsesSent), 13);
+        padprintln("Clone :" + String(cloneAttacksLaunched), 19);
 
-        padprint("Port:" + String(autoPortalsLaunched) + "/" + String(activePortalCount()));
+        padprint("Port :" + String(autoPortalsLaunched) + "/" + String(activePortalCount()));
         padprint("HS:" + String(handshakeBuffer.size()), 10);
-        padprintln("PMKID:" + String(pmkidCaptured), 16);
+        padprintln("PMKID :" + String(pmkidCaptured), 16);
 
         padprint("Ch:" + String(pgm_read_byte(&karma_channels[channl % 14])));
         String hopStatus = String(auto_hopping ? "Auto:" : "Man:") + String(hop_interval) + "ms";
@@ -2501,13 +2501,13 @@ void updateKarmaDisplay() {
         }
 
         if (broadcastAttack.isActive()) {
-            padprintln("Broadcast:" + broadcastAttack.getProgressString());
+            padprintln("Diffusion :" + broadcastAttack.getProgressString());
         } else {
             padprintln("");
         }
 
         tft.setCursor(10, tftHeight - 15);
-        tft.print("SEL/ESC:Menu | Prev/Next:Channel");
+        tft.print("OK/Esc : menu | Préc./Suiv. : canal");
     }
 }
 
@@ -2535,7 +2535,7 @@ void saveNetworkHistory(FS &fs) {
 
 void karma_setup() {
     if (!ensureKarmaState()) {
-        displayError("Karma alloc failed", true);
+        displayError("Allocation Karma échouée", true);
         return;
     }
 
@@ -2543,18 +2543,18 @@ void karma_setup() {
     esp_err_t err = esp_wifi_get_mode(&mode);
 
     if (err == ESP_ERR_WIFI_NOT_INIT) {
-        drawMainBorderWithTitle("ENHANCED KARMA ATK");
-        displayTextLine("Starting WiFi...");
+        drawMainBorderWithTitle("KARMA AMÉLIORÉ");
+        displayTextLine("Démarrage WiFi…");
         delay(500);
 
         WiFi.mode(WIFI_MODE_APSTA);
         delay(100);
 
-        displayTextLine("WiFi started!");
+        displayTextLine("WiFi démarré !");
         delay(500);
     } else if (err == ESP_OK) {
-        drawMainBorderWithTitle("ENHANCED KARMA ATK");
-        displayTextLine("WiFi ready");
+        drawMainBorderWithTitle("KARMA AMÉLIORÉ");
+        displayTextLine("WiFi prêt");
         delay(500);
     }
 
@@ -2607,17 +2607,17 @@ void karma_setup() {
 
     karmaMode = MODE_PASSIVE;
 
-    drawMainBorderWithTitle("MODERN KARMA ATTACK");
-    displayTextLine("Enhanced Karma v3.0");
+    drawMainBorderWithTitle("ATTAQUE KARMA MODERNE");
+    displayTextLine("Karma amélioré v3.0");
     delay(500);
 
     if (!selectPortalTemplate(true)) {
-        drawMainBorderWithTitle("KARMA SETUP");
-        displayTextLine("Starting without portal...");
+        drawMainBorderWithTitle("CONFIG KARMA");
+        displayTextLine("Démarrage sans portail…");
         delay(1000);
     }
 
-    drawMainBorderWithTitle("ENHANCED KARMA ATK");
+    drawMainBorderWithTitle("KARMA AMÉLIORÉ");
     FS *Fs = nullptr;
     String FileSys = "LittleFS";
     if (getFsStorage(Fs)) {
@@ -2635,11 +2635,11 @@ void karma_setup() {
     if (storageAvailable && !Fs->exists("/ProbeData")) Fs->mkdir("/ProbeData");
 
     forceFullRedraw();
-    drawMainBorderWithTitle("ENHANCED KARMA ATK");
+    drawMainBorderWithTitle("KARMA AMÉLIORÉ");
     tft.setTextSize(FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    padprintln("Saved to " + FileSys);
-    padprintln("Modern Karma Started");
+    padprintln("Sauvé dans " + FileSys);
+    padprintln("Karma moderne démarré");
 
     clearProbes();
 
@@ -2671,7 +2671,7 @@ void karma_setup() {
     ensureWifiPlatform();
     if (!ensureKarmaApInterface(pgm_read_byte(&karma_channels[channl % 14]))) {
         releaseKarmaState();
-        displayError("Fail starting AP", true);
+        displayError("Échec du démarrage AP", true);
         return;
     }
 
@@ -2770,21 +2770,21 @@ void karma_setup() {
             std::vector<Option> options = {
                 {"Enhanced Stats",
                  [&]() {
-                     drawMainBorderWithTitle("ADVANCED STATS");
+                     drawMainBorderWithTitle("STATS AVANCÉES");
                      int y = BORDER_PAD_Y;
                      tft.setTextSize(FP);
                      tft.setCursor(BORDER_PAD_X, y);
-                     padprint("Total: " + String(totalProbes));
-                     padprintln("Unique: " + String(uniqueClients), 10);
-                     padprint("Karma: " + String(karmaResponsesSent));
-                     padprintln("Beacons: " + String(beaconsSent), 10);
-                     padprint("Active: " + String(activeNetworks.size()));
-                     padprintln("Pending: " + String(pendingPortals.size()), 10);
-                     padprint("Portals: " + String(activePortalCount()));
-                     padprintln("Blacklist: " + String(macBlacklist.size()), 10);
-                     padprint("PMKID: " + String(pmkidCaptured));
-                     padprintln("Handshakes: " + String(handshakeBuffer.size()), 10);
-                     padprintln("Sel: Back");
+                     padprint("Total : " + String(totalProbes));
+                     padprintln("Uniques : " + String(uniqueClients), 10);
+                     padprint("Karma : " + String(karmaResponsesSent));
+                     padprintln("Beacons : " + String(beaconsSent), 10);
+                     padprint("Actifs : " + String(activeNetworks.size()));
+                     padprintln("En attente : " + String(pendingPortals.size()), 10);
+                     padprint("Portails : " + String(activePortalCount()));
+                     padprintln("Liste noire : " + String(macBlacklist.size()), 10);
+                     padprint("PMKID : " + String(pmkidCaptured));
+                     padprintln("Handshakes : " + String(handshakeBuffer.size()), 10);
+                     padprintln("OK : retour");
                      while (!check(SelPress) && !check(EscPress)) {
                          if (check(PrevPress)) break;
                          delay(50);
@@ -2797,10 +2797,10 @@ void karma_setup() {
                      karmaPaused = !karmaPaused;
                      if (karmaPaused) {
                          esp_wifi_set_promiscuous(false);
-                         displayTextLine("Karma PAUSED");
+                         displayTextLine("Karma en pause");
                      } else {
                          esp_wifi_set_promiscuous(true);
-                         displayTextLine("Karma RESUMED");
+                         displayTextLine("Karma repris");
                      }
                      delay(1000);
                      screenNeedsRedraw = true;
@@ -2810,7 +2810,7 @@ void karma_setup() {
                  [&]() {
                      generateRandomBSSID(currentBSSID);
                      lastMACRotation = millis();
-                     displayTextLine("MAC rotated");
+                     displayTextLine("MAC changée");
                      delay(1000);
                      screenNeedsRedraw = true;
                  }                   },
@@ -2823,7 +2823,7 @@ void karma_setup() {
                               karmaMode = MODE_PASSIVE;
                               broadcastAttack.stop();
                               attackConfig.enableBeaconing = false;
-                              displayTextLine("Passive mode");
+                              displayTextLine("Mode passif");
                               delay(1000);
                           }},
                          {                           "Broadcast (Advertise SSIDs)",
@@ -2833,7 +2833,7 @@ void karma_setup() {
                                   broadcastAttack.start();
                                   attackConfig.enableBeaconing = true;
                               }
-                              displayTextLine("Broadcast mode");
+                              displayTextLine("Mode diffusion");
                               delay(1000);
                           }},
                          {                                             "Full (Both)",
@@ -2843,7 +2843,7 @@ void karma_setup() {
                                   broadcastAttack.start();
                                   attackConfig.enableBeaconing = true;
                               }
-                              displayTextLine("Full mode");
+                              displayTextLine("Mode complet");
                               delay(1000);
                           }},
                          {                                             "Back",                                             [&]() {}}
@@ -2863,7 +2863,7 @@ void karma_setup() {
                               setChannelWithSecond(pgm_read_byte(&karma_channels[channl % 14]));
                               screenNeedsRedraw = true;
                               if (!karmaPaused) esp_wifi_set_promiscuous(true);
-                              displayTextLine("Channel: " + String(karma_channels[channl % 14]));
+                              displayTextLine("Canal : " + String(karma_channels[channl % 14]));
                               delay(1000);
                           }},
                          {                                             "Previous Channel",
@@ -2874,13 +2874,13 @@ void karma_setup() {
                               setChannelWithSecond(pgm_read_byte(&karma_channels[channl % 14]));
                               screenNeedsRedraw = true;
                               if (!karmaPaused) esp_wifi_set_promiscuous(true);
-                              displayTextLine("Channel: " + String(karma_channels[channl % 14]));
+                              displayTextLine("Canal : " + String(karma_channels[channl % 14]));
                               delay(1000);
                           }},
                          {"Auto Hop ON/OFF",
                  [&]() {
                               auto_hopping = !auto_hopping;
-                              displayTextLine(auto_hopping ? "Auto Hop ON" : "Auto Hop OFF");
+                              displayTextLine(auto_hopping ? "Saut auto ON" : "Saut auto OFF");
                               delay(1000);
                           }},
                          {"Set Interval",
@@ -2913,7 +2913,7 @@ void karma_setup() {
                          {karmaConfig.enableAutoPortal ? "* Auto Portal" : "- Auto Portal",
                  [&]() {
                               if (!templateSelected) {
-                                  displayTextLine("Select template first!");
+                                  displayTextLine("Choisissez un modèle !");
                                   delay(1000);
                                   return;
                               }
@@ -2969,7 +2969,7 @@ void karma_setup() {
                                   } else {
                                       karmaMode = MODE_PASSIVE;
                                   }
-                                  displayTextLine("Broadcast stopped");
+                                  displayTextLine("Diffusion arrêtée");
                               } else {
                                   broadcastAttack.start();
                                   if (attackConfig.enableBeaconing) {
@@ -2978,13 +2978,13 @@ void karma_setup() {
                                       karmaMode = MODE_BROADCAST;
                                   }
                                   size_t total = SSIDDatabase::getCount();
-                                  displayTextLine("Broadcast started: " + String(total) + " SSIDs");
+                                  displayTextLine("Diffusion démarrée : " + String(total) + " SSID");
                               }
                               delay(1000);
                           }},
                          {"Database Info",
                  [&]() {
-                              drawMainBorderWithTitle("SSID DATABASE");
+                              drawMainBorderWithTitle("BASE DE SSID");
                               int rowStep = LH * FP + 7;
                               int y = BORDER_PAD_Y + FM * LH;
                               tft.setTextSize(FP);
@@ -2995,15 +2995,15 @@ void karma_setup() {
                               size_t total = SSIDDatabase::getCount();
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
-                              tft.print("Total SSIDs: " + String(total));
+                              tft.print("Total SSID : " + String(total));
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
-                              tft.print("Cached: streaming");
+                              tft.print("Cache : flux");
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
-                              tft.print("Progress: " + broadcastAttack.getProgressString());
+                              tft.print("Progression : " + broadcastAttack.getProgressString());
                               tft.setCursor(BORDER_PAD_X, tftHeight - BORDER_PAD_X - LH * FP);
-                              tft.print("Sel: Back");
+                              tft.print("OK : retour");
                               while (!check(SelPress) && !check(EscPress)) delay(50);
                           }},
                          {"Set Speed",
@@ -3012,19 +3012,19 @@ void karma_setup() {
                                   {"Fast (200ms)",
                  [&]() {
                                        broadcastAttack.setBroadcastInterval(200);
-                                       displayTextLine("Speed: Fast");
+                                       displayTextLine("Vitesse : rapide");
                                        delay(1000);
                                    }},
                                   {"Normal (300ms)",
                  [&]() {
                                        broadcastAttack.setBroadcastInterval(300);
-                                       displayTextLine("Speed: Normal");
+                                       displayTextLine("Vitesse : normale");
                                        delay(1000);
                                    }},
                                   {"Slow (500ms)",
                  [&]() {
                                        broadcastAttack.setBroadcastInterval(500);
-                                       displayTextLine("Speed: Slow");
+                                       displayTextLine("Vitesse : lente");
                                        delay(1000);
                                    }},
                                   {"Back", [&]() {}}
@@ -3041,7 +3041,7 @@ void karma_setup() {
                      std::vector<ClientBehavior> vulnerable = getVulnerableClients();
                      std::vector<ProbeRequest> uniqueProbes = getUniqueProbes();
                      if (vulnerable.empty() && uniqueProbes.empty()) {
-                         displayTextLine("No targets found!");
+                         displayTextLine("Aucune cible trouvée !");
                          delay(1000);
                          screenNeedsRedraw = true;
                          return;
@@ -3086,25 +3086,25 @@ void karma_setup() {
                          {attackConfig.defaultTier == TIER_CLONE ? "* Clone Mode" : "- Clone Mode",
                  [&]() {
                               attackConfig.defaultTier = TIER_CLONE;
-                              displayTextLine("Clone mode enabled");
+                              displayTextLine("Mode clone activé");
                               delay(1000);
                           }},
                          {attackConfig.defaultTier == TIER_HIGH ? "* High Tier" : "- High Tier",
                  [&]() {
                               attackConfig.defaultTier = TIER_HIGH;
-                              displayTextLine("High tier mode");
+                              displayTextLine("Mode élevé");
                               delay(1000);
                           }},
                          {attackConfig.defaultTier == TIER_MEDIUM ? "* Medium Tier" : "- Medium Tier",
                  [&]() {
                               attackConfig.defaultTier = TIER_MEDIUM;
-                              displayTextLine("Medium tier mode");
+                              displayTextLine("Mode moyen");
                               delay(1000);
                           }},
                          {attackConfig.defaultTier == TIER_FAST ? "* Fast Tier" : "- Fast Tier",
                  [&]() {
                               attackConfig.defaultTier = TIER_FAST;
-                              displayTextLine("Fast tier mode");
+                              displayTextLine("Mode rapide");
                               delay(1000);
                           }},
                          {attackConfig.enableCloneMode ? "* Clone Detection" : "- Clone Detection",
@@ -3156,19 +3156,19 @@ void karma_setup() {
                                                          {"Fast (200ms)",
                  [&]() {
                                                               broadcastAttack.setBroadcastInterval(200);
-                                                              displayTextLine("Speed: Fast");
+                                                              displayTextLine("Vitesse : rapide");
                                                               delay(1000);
                                                           }},
                                                          {"Normal (300ms)",
                  [&]() {
                                                               broadcastAttack.setBroadcastInterval(300);
-                                                              displayTextLine("Speed: Normal");
+                                                              displayTextLine("Vitesse : normale");
                                                               delay(1000);
                                                           }},
                                                          {"Slow (500ms)",
                  [&]() {
                                                               broadcastAttack.setBroadcastInterval(500);
-                                                              displayTextLine("Speed: Slow");
+                                                              displayTextLine("Vitesse : lente");
                                                               delay(1000);
                                                           }},
                                                          {"Back", [&]() {}}
@@ -3177,7 +3177,7 @@ void karma_setup() {
                                                  }});
                      broadcastOptions.push_back(
                          {"Show Stats", [&]() {
-                              drawMainBorderWithTitle("BROADCAST STATS");
+                              drawMainBorderWithTitle("STATS DIFFUSION");
                               int rowStep = LH * FP + 7;
                               int y = BORDER_PAD_Y;
                               tft.setTextSize(FP);
@@ -3188,23 +3188,23 @@ void karma_setup() {
 
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
-                              tft.print("Total SSIDs: " + String(totalSSIDs));
+                              tft.print("Total SSID : " + String(totalSSIDs));
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
-                              tft.print("Progress: " + String(progress, 1) + "%");
+                              tft.print("Progression : " + String(progress, 1) + "%");
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
-                              tft.print("Broadcasts: " + String(stats.totalBroadcasts));
+                              tft.print("Diffusions : " + String(stats.totalBroadcasts));
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
-                              tft.print("Responses: " + String(stats.totalResponses));
+                              tft.print("Réponses : " + String(stats.totalResponses));
                               tft.setCursor(BORDER_PAD_X, y);
                               y += rowStep;
                               tft.print(
                                   "Status: " + String(broadcastAttack.isActive() ? "ACTIVE" : "INACTIVE")
                               );
                               tft.setCursor(BORDER_PAD_X, tftHeight - BORDER_PAD_X - LH * FP);
-                              tft.print("Sel: Back");
+                              tft.print("OK : retour");
                               while (!check(SelPress) && !check(EscPress)) {
                                   if (check(PrevPress)) break;
                                   delay(50);
@@ -3224,7 +3224,7 @@ void karma_setup() {
                               if (getFsStorage(fs) && fs->exists("/PortalCreds")) {
                                   loopSD(*fs, false, "TXT", "/PortalCreds");
                               } else {
-                                  displayTextLine("No captures yet");
+                                  displayTextLine("Aucune capture");
                                   delay(1000);
                               }
                           }},
@@ -3234,7 +3234,7 @@ void karma_setup() {
                               if (getFsStorage(fs) && fs->exists("/BrucePCAP/handshakes")) {
                                   loopSD(*fs, false, "PCAP", "/BrucePCAP/handshakes");
                               } else {
-                                  displayTextLine("No handshakes yet");
+                                  displayTextLine("Aucun handshake");
                                   delay(1000);
                               }
                           }},
@@ -3248,40 +3248,40 @@ void karma_setup() {
                      FS *saveFs;
                      if (getFsStorage(saveFs) && storageAvailable) {
                          saveProbesToFile(*saveFs, true);
-                         displayTextLine("Probes saved!");
-                     } else displayTextLine("No storage!");
+                         displayTextLine("Probes sauvées !");
+                     } else displayTextLine("Aucun stockage !");
                      delay(1000);
                  }                   },
 
                 {"Clear Probes",
                  [&]() {
                      clearProbes();
-                     displayTextLine("Probes cleared!");
+                     displayTextLine("Probes effacées !");
                      delay(1000);
                  }                   },
 
                 {"Show Stats",
                  [&]() {
-                     drawMainBorderWithTitle("KARMA STATS");
+                     drawMainBorderWithTitle("STATS KARMA");
                      int y = BORDER_PAD_Y;
                      tft.setTextSize(FP);
                      tft.setCursor(BORDER_PAD_X, y);
-                     padprint("Probes: " + String(totalProbes));
-                     padprintln("Uniq Clients: " + String(uniqueClients), 11);
-                     padprint("Responses: " + String(karmaResponsesSent));
-                     padprintln("Portals: " + String(autoPortalsLaunched), 11);
-                     padprint("Clone Atks: " + String(cloneAttacksLaunched));
-                     padprintln("Deauth Pkt: " + String(deauthPacketsSent), 11);
+                     padprint("Probes : " + String(totalProbes));
+                     padprintln("Clients uniques : " + String(uniqueClients), 11);
+                     padprint("Réponses : " + String(karmaResponsesSent));
+                     padprintln("Portails : " + String(autoPortalsLaunched), 11);
+                     padprint("Attaques clone : " + String(cloneAttacksLaunched));
+                     padprintln("Paquets deauth : " + String(deauthPacketsSent), 11);
                      int vulnCount = 0;
                      for (const auto &clientPair : clientBehaviors)
                          if (clientPair.second.isVulnerable) vulnCount++;
-                     padprint("Vulnerable: " + String(vulnCount));
-                     padprintln("Pend Atks: " + String(pendingPortals.size()), 11);
-                     padprint("Act Portal: " + String(activePortalCount()));
-                     padprintln("PMKID Capt: " + String(pmkidCaptured), 11);
-                     padprintln("Handshakes: " + String(handshakeBuffer.size()));
+                     padprint("Vulnérables : " + String(vulnCount));
+                     padprintln("Attaques en attente : " + String(pendingPortals.size()), 11);
+                     padprint("Portail actif : " + String(activePortalCount()));
+                     padprintln("PMKID captés : " + String(pmkidCaptured), 11);
+                     padprintln("Handshakes : " + String(handshakeBuffer.size()));
                      padprintln("");
-                     padprintln("Sel: Back");
+                     padprintln("OK : retour");
                      while (!check(SelPress) && !check(EscPress)) {
                          if (check(PrevPress)) break;
                          delay(50);
@@ -3295,13 +3295,13 @@ void karma_setup() {
             loopOptions(options);
 
             forceFullRedraw();
-            drawMainBorderWithTitle("ENHANCED KARMA ATK");
+            drawMainBorderWithTitle("KARMA AMÉLIORÉ");
             tft.setTextSize(FP);
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            padprintln("Saved to " + FileSys);
-            if (templateSelected) padprintln("Template: " + selectedTemplate.name);
-            else padprintln("Template: None");
-            padprintln("SEL/ESC: Menu | Prev/Next: Channel");
+            padprintln("Sauvé dans " + FileSys);
+            if (templateSelected) padprintln("Modèle : " + selectedTemplate.name);
+            else padprintln("Modèle : aucun");
+            padprintln("OK/Esc : menu | Préc./Suiv. : canal");
 
             screenNeedsRedraw = true;
             continue;
