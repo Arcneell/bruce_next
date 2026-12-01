@@ -744,15 +744,15 @@ NTPClient timeClient(ntpUDP, ntpServer, 0, 0);
 void setClock() {
 
     options = {
-        {"Via NTP Set Timezone",                                                 [&]() { bruceConfig.setAutomaticTimeUpdateViaNTP(true); } },
-        {"Set Time Manually",                                                    [&]() { bruceConfig.setAutomaticTimeUpdateViaNTP(false); }},
-        {("Daylight Savings " + String(bruceConfig.dst ? "On" : "Off")).c_str(),
+        {"Via NTP (fuseau horaire)",                                                 [&]() { bruceConfig.setAutomaticTimeUpdateViaNTP(true); } },
+        {"Régler manuellement",                                                    [&]() { bruceConfig.setAutomaticTimeUpdateViaNTP(false); }},
+        {("Heure d'été " + String(bruceConfig.dst ? "oui" : "non")).c_str(),
          [&]() {
              bruceConfig.setDST(!bruceConfig.dst);
              updateClockTimezone();
              returnToMenu = true;
          }                                                                                                                                 },
-        {(bruceConfig.clock24hr ? "24-Hour Format" : "12-Hour Format"),          [&]() {
+        {(bruceConfig.clock24hr ? "Format 24 h" : "Format 12 h"),          [&]() {
              bruceConfig.setClock24Hr(!bruceConfig.clock24hr);
              returnToMenu = true;
          }                                                          }
@@ -842,7 +842,7 @@ void setClock() {
             options.push_back({tmp.c_str(), [&]() { delay(1); }});
         }
 
-        hr = loopOptions(options, MENU_TYPE_SUBMENU, "Heure");
+        hr = loopOptions(options, MENU_TYPE_REGULAR, "Heure", 0, false, false, 6);
         options.clear();
 
         for (int i = 0; i < 60; i++) {
@@ -850,7 +850,7 @@ void setClock() {
             options.push_back({tmp.c_str(), [&]() { delay(1); }});
         }
 
-        mn = loopOptions(options, MENU_TYPE_SUBMENU, "Minute");
+        mn = loopOptions(options, MENU_TYPE_REGULAR, "Minute", 0, false, false, 10);
         options.clear();
 
         options = {
