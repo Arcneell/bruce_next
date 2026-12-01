@@ -1,4 +1,7 @@
 #include "scrollableTextArea.h"
+
+#include "core/display.h" // drawUtf8Tft
+#include "ui/fonts.h"
 #define _scrollBuffer tft
 ScrollableTextArea::ScrollableTextArea(const String &title)
     : firstVisibleLine{0}, _redraw{true}, _title(title), _fontSize(FP), _startX(BORDER_PAD_X),
@@ -34,8 +37,9 @@ void ScrollableTextArea::setup() {
     _scrollBuffer.setTextSize(_fontSize);
     _scrollBuffer.fillRect(_startX, _startY, _width, _height, bruceConfig.bgColor);
 
-    _maxCharactersPerLine = floor(_width / _scrollBuffer.textWidth("w", _fontSize));
-    _pixelsPerLine = _scrollBuffer.fontHeight() + 2;
+    // Measured in the Ocho smooth font (monospace) now used by drawRow().
+    _maxCharactersPerLine = floor(_width / ui::textWidth(ui::Font::S, "w"));
+    _pixelsPerLine = ui::fontAscent(ui::Font::S) + 4;
     _maxVisibleLines = floor(_height / _pixelsPerLine);
 }
 
@@ -168,9 +172,10 @@ void ScrollableTextArea::draw(bool force) {
     tft.setTextSize(_fontSize);
     tft.setTextDatum(TL_DATUM);
     auto drawRow = [&](const String &text, int32_t y) {
-        int32_t width = _scrollBuffer.drawString(text, _startX, y);
-        if (width < _width)
-            _scrollBuffer.fillRect(_startX + width, y, _width - width, _pixelsPerLine, bruceConfig.bgColor);
+        // Clear the row first, then blit the smooth font (accents the GLCD font lacks).
+        tft.fillRect(_startX, y, _width, _pixelsPerLine, bruceConfig.bgColor);
+        drawUtf8Tft(_startX, y + ui::fontAscent(ui::Font::S), text, ui::Font::S, bruceConfig.priColor,
+                    bruceConfig.bgColor);
     };
 
     uint16_t yOffset = 0;
