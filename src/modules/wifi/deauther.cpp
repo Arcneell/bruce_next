@@ -813,7 +813,7 @@ void deauthAllFromScan() {
     WiFiState savedState = saveWiFiState();
     drawMainBorderWithTitle("Select AP");
 
-    displayTextLine("Scanning for networks...");
+    displayTextLine("Scan des réseaux…");
     int n = WiFi.scanNetworks(false, false);
     if (n == 0) {
         displayError("Aucun réseau trouvé", true);
@@ -1002,7 +1002,7 @@ void showAPSelectionForClientDeauth() {
     WiFiState savedState = saveWiFiState();
     drawMainBorderWithTitle("Select AP");
 
-    displayTextLine("Scanning for networks...");
+    displayTextLine("Scan des réseaux…");
     int n = WiFi.scanNetworks(false, false);
     if (n == 0) {
         displayError("Aucun réseau trouvé", true);
@@ -1186,7 +1186,7 @@ void deauthTargetListMenu() { showAPSelectionForClientDeauth(); }
 void showTargetSelection() {
     drawMainBorderWithTitle("Select Target");
 
-    displayTextLine("Scanning for networks...");
+    displayTextLine("Scan des réseaux…");
 
     int n = WiFi.scanNetworks(false, true);
     if (n == 0) {

@@ -336,7 +336,7 @@ class ProtoPirate {
     }
     void timings(const String &raw) {
         if (raw.isEmpty()) {
-            displayError("No RAW waveform", true);
+            displayError("Aucune onde RAW", true);
             return;
         }
         std::istringstream lines(raw.c_str());

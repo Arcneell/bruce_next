@@ -69,7 +69,7 @@ bool WDGoWars::upload(FS *fs, const String &filepath, bool auto_delete) {
 
     File file = fs->open(filepath);
     if (!file) {
-        displayError("Failed to open file", true);
+        displayError("Échec d'ouverture du fichier", true);
         return false;
     }
 

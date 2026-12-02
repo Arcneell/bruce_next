@@ -1021,7 +1021,7 @@ static void run_iq_record(void) {
     }
     if (!path.length()) {
         free(buf);
-        displayError("No free iq_N name", true);
+        displayError("Aucun nom iq_N libre", true);
         return;
     }
     File f = SD.open(path, FILE_WRITE);
@@ -1229,7 +1229,7 @@ void sdr_menu() {
                         }});
         opts.push_back({"Record IQ", [&]() {
                             if (!setupSdCard()) {
-                                displayError("No SD card", true);
+                                displayError("Aucune carte SD", true);
                                 return;
                             }
                             if (!s_custom) s_ch = pick_channel();
@@ -1237,7 +1237,7 @@ void sdr_menu() {
                         }});
         opts.push_back({"Play IQ", [&]() {
                             if (!setupSdCard()) {
-                                displayError("No SD card", true);
+                                displayError("Aucune carte SD", true);
                                 return;
                             }
                             String path = loopSD(SD, true, "cs16", "/");

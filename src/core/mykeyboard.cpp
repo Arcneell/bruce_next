@@ -907,7 +907,7 @@ String num_keyboard(const String &current_text, int max_size, const String &text
     );
 }
 
-void powerOff() { displayWarning("Not available", true); }
+void powerOff() { displayWarning("Indisponible", true); }
 void goToDeepSleep() {
 #if DEEPSLEEP_WAKEUP_PIN >= 0
 
@@ -918,7 +918,7 @@ void goToDeepSleep() {
 #endif
     esp_deep_sleep_start();
 #else
-    displayWarning("Not available", true);
+    displayWarning("Indisponible", true);
 #endif
 }
 

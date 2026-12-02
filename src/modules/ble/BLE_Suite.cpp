@@ -4141,7 +4141,7 @@ void BLE_Sniffer() {
                         file.println("\n");
                     }
                     file.close();
-                    displaySuccess("Saved to " + storageType);
+                    displaySuccess("Sauvé dans " + storageType);
                 } else {
                     displayError("Échec de sauvegarde");
                 }

@@ -184,10 +184,10 @@ void IrRead::begin() {
 
     display_banner();
     if (quickloop) {
-        padprintln("Waiting for signal of button: " + String(quickButtons[button_pos]));
-        padprintln("Bouton " + String(button_pos + 1) + " of " + String(quickButtons.size()));
+        padprintln("En attente du signal du bouton : " + String(quickButtons[button_pos]));
+        padprintln("Bouton " + String(button_pos + 1) + " / " + String(quickButtons.size()));
     } else {
-        padprintln("Waiting for signal...");
+        padprintln("En attente d'un signal…");
     }
 
     tft.println("");
@@ -209,7 +209,7 @@ void IrRead::display_banner() {
 
     tft.setTextSize(FP);
     padprintln("--------------");
-    padprintln("Signals captured: " + String(signals_read));
+    padprintln("Signaux captés : " + String(signals_read));
     tft.println("");
 }
 

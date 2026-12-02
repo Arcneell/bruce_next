@@ -271,7 +271,7 @@ bool initRfModule(String mode, float frequency) {
               (frequency >= 779 && frequency <= 928))) {
             Serial.println("Invalid Frequency, setting default");
             frequency = 433.92;
-            displayWarning("Wrong freq, set to 433.92", true);
+            displayWarning("Fréquence invalide, réglée sur 433.92", true);
         }
         // else
         // ELECHOUSE_cc1101.setRxBW(812.50);  // reset to default
@@ -558,8 +558,8 @@ void rf_range_selection(float currentFrequency) {
         options.clear();
     }
 
-    if (bruceConfigPins.rfFxdFreq) displayTextLine("Scan freq set to " + String(bruceConfigPins.rfFreq));
-    else displayTextLine("Range set to " + String(subghz_frequency_ranges[bruceConfigPins.rfScanRange]));
+    if (bruceConfigPins.rfFxdFreq) displayTextLine("Fréquence de scan : " + String(bruceConfigPins.rfFreq));
+    else displayTextLine("Plage réglée sur " + String(subghz_frequency_ranges[bruceConfigPins.rfScanRange]));
 }
 
 // keeloq_encrypt / keeloq_decrypt / keeloq_normal_learning moved to
