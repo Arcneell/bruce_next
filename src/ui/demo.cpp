@@ -70,12 +70,14 @@ void flushKeys() {
 } // namespace
 
 void runActionDemo();
+bool runPendingPreview(); // previews.cpp
 
 void requestDemo() { gDemoRequested.store(true); }
 
 bool takeDemoRequest() { return gDemoRequested.exchange(false); }
 
 void runDemo() {
+    if (runPendingPreview()) return; // `ui preview <name>` shares this hook
     flushKeys();
     const uint32_t start = millis();
     uint32_t frames = 0, busyUs = 0;

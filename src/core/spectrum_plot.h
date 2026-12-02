@@ -57,21 +57,31 @@ public:
     static uint16_t alertColor();
 
 private:
-    void buildGeometry();
+    // Painting goes through the Ocho Frame (ui/canvas.h): every call stores its data, then re-renders
+    // only the screen band it changed (trace, waterfall, ruler or status).
     void buildPalette();
-    void drawWaterfall();
+    void renderZone(int y, int h);
 
     bool _ok = false;
-    bool _sdr = false; // waterfall uses the SDR colourmap instead of the theme ramp
+    bool _sdr = false; // waterfall uses the SDR colourmap instead of the tool ramp
 
     int _plotL = 0, _plotW = 0;
-    int _specTop = 0, _specBot = 0, _specH = 0;
-    int _wfTop = 0, _wfRows = 0;
-    int _lblY = -1;  // -1 when the screen is too short for the ruler
-    int _footY = -1; // -1 when the screen is too short for the status line
+    int _wfRows = 0;
 
-    uint16_t _bg = 0, _body = 0, _bodyHl = 0, _trace = 0, _peak = 0, _grid = 0, _label = 0;
+    uint16_t _color = 0, _body = 0, _bodyHl = 0, _peakCol = 0, _grid = 0;
+    String _title;
 
-    uint8_t *_wf = nullptr; // _wfRows x _plotW ring of rendered envelopes
+    uint8_t *_wf = nullptr;   // _wfRows x _plotW ring of envelopes
+    uint8_t *_env = nullptr;  // last live trace
+    uint8_t *_peak = nullptr; // last peak-hold line (all 0 when none)
+    uint8_t *_grass = nullptr; // per-frame animated noise floor (0..2), drawn identically in every band
     int _wfHead = 0;
+    int _hlL = 1, _hlR = 0;
+    bool _alert = false;
+    int _rulerN = 0, _rulerHl = -1;
+    int _rulerCols[8] = {};
+    String _rulerLabels[8];
+    String _statusText;
+    bool _statusAlert = false;
+    uint32_t _lastHeader = 0; // header (clock, battery) refreshed every 10 s
 };

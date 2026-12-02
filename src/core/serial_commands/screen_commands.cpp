@@ -97,6 +97,16 @@ uint32_t uiDemoCallback(cmd *c) {
     return true;
 }
 
+uint32_t uiPreviewCallback(cmd *c) {
+    const String name = Command(c).getArgument("name").getValue();
+    if (!ui::requestPreview(name.c_str())) {
+        serialDevice->printf("ui preview : inconnu. Écrans : %s\n", ui::previewNames());
+        return false;
+    }
+    serialDevice->printf("ui preview : %s (une touche pour quitter)\n", name.c_str());
+    return true;
+}
+
 uint32_t uiShotCallback(cmd *c) {
     const String opt = Command(c).getArgument("option").getValue();
     const bool on = (opt != "off");
@@ -123,6 +133,8 @@ void createScreenCommands(SimpleCLI *cli) {
 
     Command uiCmd = cli->addCompositeCmd("ui");
     uiCmd.addCommand("demo", uiDemoCallback);
+    Command uiPreview = uiCmd.addCommand("preview", uiPreviewCallback);
+    uiPreview.addPosArg("name", "");
     Command uiShot = uiCmd.addCommand("shot", uiShotCallback);
     uiShot.addPosArg("option", "on");
 }

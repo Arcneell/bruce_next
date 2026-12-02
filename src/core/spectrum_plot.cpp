@@ -1,233 +1,276 @@
 #include "spectrum_plot.h"
 
-#include "core/display.h"
 #include <globals.h>
+#include <ocho_core.h>
 
-// Waterfall intensity ramp, quantised so identical columns collapse into runs.
-static const int SP_HEAT_N = 16;
-static uint16_t sp_heat[SP_HEAT_N];
+#include "ui/canvas.h"
+#include "ui/fonts.h"
+#include "ui/mini_ocho.h"
+#include "ui/shell.h"
+#include "ui/theme.h"
+#include "ui/widgets.h"
 
-static uint32_t sp_rnd_state = 0x2a3b4c5d;
+// Ocho layout (240x135): tool header 0..13, live trace 16..63 and waterfall 66..89 in a 190 px
+// column on the left, the mini-Ocho hunting top-right, frequency ruler ~91..101, status line ~104..118,
+// hint bar 121..134.
+namespace {
+constexpr int kPlotL = 8;
+constexpr int kPlotW = 190;
+constexpr int kTraceTop = 16;
+constexpr int kTraceH = 48;
+constexpr int kTraceBot = kTraceTop + kTraceH - 1;
+constexpr int kWfTop = 66;
+constexpr int kWfRows = 24;
+constexpr int kRulerBase = 100;
+constexpr int kStatusBase = 115;
+constexpr int kOchoX = 202, kOchoY = 18;
 
-static inline uint32_t sp_rnd() {
-    sp_rnd_state ^= sp_rnd_state << 13;
-    sp_rnd_state ^= sp_rnd_state >> 17;
-    sp_rnd_state ^= sp_rnd_state << 5;
-    return sp_rnd_state;
+constexpr int kZoneTraceY = 14, kZoneTraceH = 52;   // 14..65 (trace + mini-Ocho)
+constexpr int kZoneWfY = 66, kZoneWfH = 24;         // 66..89
+constexpr int kZoneRulerY = 90, kZoneRulerH = 13;   // 90..102
+constexpr int kZoneStatusY = 103, kZoneStatusH = 18; // 103..120
+
+const int kHeatN = 16;
+uint16_t gHeat[kHeatN];
+
+uint32_t gRnd = 0x2a3b4c5d;
+inline uint32_t rnd() {
+    gRnd ^= gRnd << 13;
+    gRnd ^= gRnd >> 17;
+    gRnd ^= gRnd << 5;
+    return gRnd;
 }
 
-uint16_t SpectrumPlot::alertColor() {
-    uint16_t pri = bruceConfig.priColor;
-    int r = (pri >> 11) & 0x1f, g = (pri >> 5) & 0x3f, b = pri & 0x1f;
-    // A red alert would vanish on a red theme, so fall back to amber there.
-    bool reddish = (r > 18 && (g >> 1) < 12 && b < 12);
-    return reddish ? TFT_ORANGE : TFT_RED;
-}
-
-void SpectrumPlot::buildGeometry() {
-    _plotL = 8;
-    _plotW = tftWidth - 16;
-    if (_plotW < 32) {
-        _plotL = 2;
-        _plotW = tftWidth - 4;
-    }
-
-    int top = BORDER_PAD_Y + 8 * FM + 2; // just below the title
-    _footY = tftHeight - 8 * FP - 8;
-    _lblY = _footY - 8 * FP - 2;
-
-    int avail = _lblY - top - 2;
-    if (avail < 20) { // no room for the ruler
-        _lblY = -1;
-        avail = _footY - top - 2;
-    }
-    if (avail < 14) { // no room for the status line either
-        _footY = -1;
-        avail = tftHeight - 6 - top;
-    }
-    if (avail < 8) avail = 8;
-
-    _wfRows = 0;
-    if (avail >= 36) {
-        _wfRows = avail / 3;
-        if (_wfRows > 24) _wfRows = 24;
-    }
-    _specTop = top;
-    _specH = avail - _wfRows - (_wfRows ? 2 : 0);
-    _specBot = _specTop + _specH - 1;
-    _wfTop = _specBot + 3;
-}
-
-// Classic SDR waterfall colourmap (à la GQRX / SDR# / SDRPlay): the noise floor
-// blends with the panel, then the signal climbs through blue, cyan, green,
-// yellow and red to a white-hot peak. Grounded in the common SDR gradients.
-static void sp_build_sdr_palette() {
-    static const uint8_t stopPos[] = {0, 30, 60, 105, 150, 195, 225, 255};
-    static const uint8_t stopR[] = {0, 0, 0, 0, 40, 235, 235, 255};
-    static const uint8_t stopG[] = {0, 0, 40, 180, 205, 235, 70, 255};
-    static const uint8_t stopB[] = {0, 90, 175, 200, 60, 0, 0, 255};
-    const int NS = sizeof(stopPos) / sizeof(stopPos[0]);
-
-    sp_heat[0] = bruceConfig.bgColor; // "no signal" blends with the panel
-    for (int i = 1; i < SP_HEAT_N; i++) {
-        int t = i * 255 / (SP_HEAT_N - 1);
+// Classic SDR colourmap (GQRX / SDR#): noise floor in the panel colour, then blue, cyan, green,
+// yellow, red and white at the peak.
+void buildSdrHeat() {
+    static const uint8_t pos[] = {0, 30, 60, 105, 150, 195, 225, 255};
+    static const uint8_t R[] = {0, 0, 0, 0, 40, 235, 235, 255};
+    static const uint8_t G[] = {0, 0, 40, 180, 205, 235, 70, 255};
+    static const uint8_t B[] = {0, 90, 175, 200, 60, 0, 0, 255};
+    const int ns = sizeof(pos);
+    gHeat[0] = ui::col::kNightOuter;
+    for (int i = 1; i < kHeatN; i++) {
+        const int t = i * 255 / (kHeatN - 1);
         int s = 0;
-        while (s < NS - 2 && t > stopPos[s + 1]) s++;
-        int span = stopPos[s + 1] - stopPos[s];
-        int f = span ? (t - stopPos[s]) * 255 / span : 0;
-        int r = stopR[s] + (stopR[s + 1] - stopR[s]) * f / 255;
-        int g = stopG[s] + (stopG[s + 1] - stopG[s]) * f / 255;
-        int b = stopB[s] + (stopB[s + 1] - stopB[s]) * f / 255;
-        sp_heat[i] = tft.color565(r, g, b);
+        while (s < ns - 2 && t > pos[s + 1]) s++;
+        const int span = pos[s + 1] - pos[s];
+        const int f = span ? (t - pos[s]) * 255 / span : 0;
+        const int r = R[s] + (R[s + 1] - R[s]) * f / 255;
+        const int g = G[s] + (G[s + 1] - G[s]) * f / 255;
+        const int b = B[s] + (B[s + 1] - B[s]) * f / 255;
+        gHeat[i] = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
     }
 }
+
+// Tool ramp: night panel -> tool colour -> white.
+void buildToolHeat(uint16_t color) {
+    for (int i = 0; i < kHeatN; i++) {
+        const int t = i * 255 / (kHeatN - 1);
+        gHeat[i] = t < 160 ? ocho::lerp565(ui::col::kNightOuter, color, (uint8_t)(t * 255 / 160))
+                           : ocho::lerp565(color, ui::col::kWhite, (uint8_t)((t - 160) * 255 / 95));
+    }
+}
+
+inline void vline(ui::Canvas &c, int x, int y, int h, uint16_t col) {
+    if (h > 0) c.spr().drawFastVLine(x, y - c.oy(), h, col);
+}
+inline void hline(ui::Canvas &c, int x, int y, int w, uint16_t col) {
+    if (w > 0) c.spr().drawFastHLine(x, y - c.oy(), w, col);
+}
+inline void pixel(ui::Canvas &c, int x, int y, uint16_t col) { c.spr().drawPixel(x, y - c.oy(), col); }
+
+ocho::Radio radioFor(ui::ToolId t) {
+    switch (t) {
+        case ui::ToolId::SubGhz: return ocho::Radio::SubGhz;
+        case ui::ToolId::Nrf24: return ocho::Radio::Nrf24;
+        case ui::ToolId::Wifi: return ocho::Radio::Wifi;
+        case ui::ToolId::Ble: return ocho::Radio::Ble;
+        case ui::ToolId::Lora: return ocho::Radio::Lora;
+        default: return ocho::Radio::Count;
+    }
+}
+
+ui::ToolId toolForPlot() {
+    const ui::ToolId t = ui::currentTool();
+    return t == ui::ToolId::Settings ? ui::ToolId::SubGhz : t;
+}
+} // namespace
+
+uint16_t SpectrumPlot::alertColor() { return ocho::rgb565(0xff6b6b); }
 
 void SpectrumPlot::buildPalette() {
-    uint16_t pri = bruceConfig.priColor;
-    _bg = bruceConfig.bgColor;
-    _trace = pri;
-    _body = blendColors(_bg, pri, 95);
-    _bodyHl = blendColors(_bg, pri, 165);
-    _peak = blendColors(pri, TFT_WHITE, 150);
-    _grid = blendColors(_bg, pri, 55);
-    _label = blendColors(_bg, pri, 170);
-    if (_sdr) sp_build_sdr_palette();
-    else buildHeatPalette(sp_heat, SP_HEAT_N);
+    _color = ui::tool(toolForPlot()).color;
+    _body = ocho::lerp565(ui::col::kNightOuter, _color, 110);
+    _bodyHl = ocho::lerp565(ui::col::kNightOuter, _color, 190);
+    _peakCol = ocho::lerp565(_color, ui::col::kWhite, 150);
+    _grid = ocho::lerp565(ui::col::kNightOuter, _color, 55);
+    if (_sdr) buildSdrHeat();
+    else buildToolHeat(_color);
 }
 
 bool SpectrumPlot::begin(const String &title, bool sdrWaterfall) {
     _sdr = sdrWaterfall;
-    buildGeometry();
+    _title = title;
+    _plotL = kPlotL;
+    _plotW = kPlotW;
     buildPalette();
 
-    if (_plotW < 8) return false;
-
-    if (_wfRows) {
-        _wf = (uint8_t *)calloc((size_t)_wfRows * _plotW, 1);
-        if (!_wf) _wfRows = 0; // degrade to a plot without history rather than fail
+    _wfRows = kWfRows;
+    _wf = (uint8_t *)calloc((size_t)_wfRows * _plotW, 1);
+    if (!_wf) _wfRows = 0; // degrade to a plot without history rather than fail
+    _env = (uint8_t *)calloc(_plotW, 1);
+    _peak = (uint8_t *)calloc(_plotW, 1);
+    _grass = (uint8_t *)calloc(_plotW, 1);
+    if (!_env || !_peak || !_grass) {
+        end();
+        return false;
     }
     _wfHead = 0;
+    _hlL = 1;
+    _hlR = 0;
+    _alert = false;
+    _rulerN = 0;
+    _rulerHl = -1;
+    _statusText = "";
+    _statusAlert = false;
     _ok = true;
-
-    drawMainBorderWithTitle(title); // clears the screen itself
-
-    drawWaterfall();
+    _lastHeader = millis();
+    renderZone(0, ui::kScreenH); // whole screen: header, empty plot, hints
     return true;
 }
 
 void SpectrumPlot::end() {
     free(_wf);
-    _wf = nullptr;
+    free(_env);
+    free(_peak);
+    free(_grass);
+    _wf = _env = _peak = _grass = nullptr;
     _wfRows = 0;
     _ok = false;
+    ui::Frame::get().releaseBuffers();
 }
 
 void SpectrumPlot::trace(const uint8_t *env, const uint8_t *envPeak, int hlL, int hlR, bool alert) {
     if (!_ok || !env) return;
-
-    uint16_t trace = alert ? alertColor() : _trace;
-    uint16_t bodyHl = alert ? blendColors(_bg, trace, 165) : _bodyHl;
-
-    int gy[3];
-    gy[0] = _specBot - _specH / 4;
-    gy[1] = _specBot - _specH / 2;
-    gy[2] = _specBot - (_specH * 3) / 4;
-
-    // Every pixel of the band is written exactly once per frame, which keeps the
-    // animation flicker free without needing a full-screen sprite.
-    for (int i = 0; i < _plotW; i++) {
-        int x = _plotL + i;
-
-        int hLive = (int)env[i] * (_specH - 1) / 100;
-        int grass = (int)(sp_rnd() % 3); // animated noise floor
-        if (hLive < grass) hLive = grass;
-        int hPeak = envPeak ? (int)envPeak[i] * (_specH - 1) / 100 : 0;
-        if (hPeak < hLive) hPeak = hLive;
-
-        int yLive = _specBot - hLive;
-        int yPeak = _specBot - hPeak;
-
-        if (yPeak > _specTop) tft.drawFastVLine(x, _specTop, yPeak - _specTop, _bg);
-        if (hPeak > hLive) {
-            tft.drawPixel(x, yPeak, _peak);
-            if (yLive > yPeak + 1) tft.drawFastVLine(x, yPeak + 1, yLive - yPeak - 1, _bg);
-        }
-        tft.drawPixel(x, yLive, trace);
-        if (hLive > 0)
-            tft.drawFastVLine(x, yLive + 1, hLive, (i >= hlL && i <= hlR) ? bodyHl : _body);
-
-        // dashed reference grid, visible only through the empty sky
-        if ((i & 3) == 0) {
-            for (int k = 0; k < 3; k++)
-                if (gy[k] > _specTop && gy[k] < yLive - 1) tft.drawPixel(x, gy[k], _grid);
-        }
+    memcpy(_env, env, _plotW);
+    if (envPeak) memcpy(_peak, envPeak, _plotW);
+    else memset(_peak, 0, _plotW);
+    for (int i = 0; i < _plotW; i++) _grass[i] = (uint8_t)(rnd() % 3); // animated noise floor
+    _hlL = hlL;
+    _hlR = hlR;
+    _alert = alert;
+    if (millis() - _lastHeader >= 10000) { // keep the clock/battery of the header current
+        _lastHeader = millis();
+        renderZone(0, kZoneTraceY);
     }
-}
-
-// Newest row sits right under the trace baseline and older ones fall away.
-void SpectrumPlot::drawWaterfall() {
-    if (!_wfRows || !_wf) return;
-
-    for (int r = 0; r < _wfRows; r++) {
-        int idx = (_wfHead - r + 2 * _wfRows) % _wfRows;
-        const uint8_t *row = _wf + (size_t)idx * _plotW;
-        int y = _wfTop + r;
-
-        // flush equal-coloured columns as single spans, the rows are wide
-        int runStart = 0;
-        uint16_t runCol = sp_heat[row[0] * (SP_HEAT_N - 1) / 100];
-        for (int i = 1; i <= _plotW; i++) {
-            bool last = (i == _plotW);
-            uint16_t c = last ? runCol : sp_heat[row[i] * (SP_HEAT_N - 1) / 100];
-            if (last || c != runCol) {
-                tft.drawFastHLine(_plotL + runStart, y, i - runStart, runCol);
-                runStart = i;
-                runCol = c;
-            }
-        }
-    }
+    renderZone(kZoneTraceY, kZoneTraceH);
 }
 
 void SpectrumPlot::pushRow(const uint8_t *env) {
     if (!_ok || !_wfRows || !_wf || !env) return;
     _wfHead = (_wfHead + 1) % _wfRows;
     memcpy(_wf + (size_t)_wfHead * _plotW, env, _plotW);
-    drawWaterfall();
+    renderZone(kZoneWfY, kZoneWfH);
 }
 
 void SpectrumPlot::ruler(const int *cols, const String *labels, int count, int highlight) {
-    if (!_ok || _lblY < 0 || !cols || !labels) return;
-
-    int h = 8 * FP;
-    tft.fillRect(_plotL, _lblY - 1, _plotW, h + 2, _bg);
-    tft.setTextSize(FP);
-
-    for (int i = 0; i < count; i++) {
-        int w = labels[i].length() * FP * LW;
-        int tx = _plotL + cols[i] - w / 2;
-        // keep edge labels inside the plot
-        if (tx < _plotL) tx = _plotL;
-        if (tx + w > _plotL + _plotW) tx = _plotL + _plotW - w;
-
-        if (i == highlight) {
-            tft.fillRect(tx - 2, _lblY - 1, w + 4, h + 2, bruceConfig.priColor);
-            tft.setTextColor(_bg, bruceConfig.priColor);
-        } else {
-            tft.setTextColor(_label, _bg);
-        }
-        tft.drawString(labels[i], tx, _lblY, 1);
+    if (!_ok || !cols || !labels) return;
+    _rulerN = count > 8 ? 8 : count;
+    for (int i = 0; i < _rulerN; i++) {
+        _rulerCols[i] = cols[i];
+        _rulerLabels[i] = labels[i];
     }
+    _rulerHl = highlight;
+    renderZone(kZoneRulerY, kZoneRulerH);
 }
 
 void SpectrumPlot::status(const String &text, bool alert) {
-    if (!_ok || _footY < 0) return;
+    if (!_ok) return;
+    _statusText = text;
+    _statusAlert = alert;
+    renderZone(kZoneStatusY, kZoneStatusH);
+}
 
-    tft.fillRect(_plotL, _footY, _plotW, 8 * FP, _bg);
-    tft.setTextSize(FP);
-    tft.setTextColor(alert ? alertColor() : _label, _bg);
+void SpectrumPlot::renderZone(int zy, int zh) {
+    using namespace ui;
+    const ToolId tool = toolForPlot();
+    const uint32_t ms = millis();
+    auto scene = [&](Canvas &c) {
+        drawBackground(c, col::kNightInner, col::kNightOuter);
+        drawToolHeader(c, tool, _title.c_str());
 
-    String s = text;
-    int maxChars = _plotW / (FP * LW);
-    if ((int)s.length() > maxChars) s = s.substring(0, maxChars);
-    tft.drawString(s, _plotL, _footY, 1);
+        // Live trace on a faint panel, dashed reference grid through the empty sky.
+        if (c.hits(kTraceTop - 1, kTraceH + 2)) {
+            fillRoundRectEx(c, kPlotL - 2, kTraceTop - 1, kPlotW + 4, kTraceH + 2, Radii{4, 4, 4, 4}, _color,
+                            _color, 16);
+            const uint16_t trace = _alert ? alertColor() : _color;
+            const uint16_t bodyHl = _alert ? ocho::lerp565(col::kNightOuter, trace, 190) : _bodyHl;
+            const int gy[3] = {kTraceBot - kTraceH / 4, kTraceBot - kTraceH / 2, kTraceBot - (kTraceH * 3) / 4};
+            for (int i = 0; i < _plotW; i++) {
+                const int x = kPlotL + i;
+                int hLive = (int)_env[i] * (kTraceH - 1) / 100;
+                if (hLive < _grass[i]) hLive = _grass[i];
+                int hPeak = (int)_peak[i] * (kTraceH - 1) / 100;
+                if (hPeak < hLive) hPeak = hLive;
+                const int yLive = kTraceBot - hLive, yPeak = kTraceBot - hPeak;
+                if ((i & 3) == 0)
+                    for (int k = 0; k < 3; k++)
+                        if (gy[k] < yLive - 1) pixel(c, x, gy[k], _grid);
+                if (hPeak > hLive) pixel(c, x, yPeak, _peakCol);
+                vline(c, x, yLive + 1, hLive, (i >= _hlL && i <= _hlR) ? bodyHl : _body);
+                pixel(c, x, yLive, trace);
+            }
+        }
+
+        // Waterfall: newest row right under the trace, older rows fall away.
+        if (_wfRows && _wf && c.hits(kWfTop, _wfRows)) {
+            for (int r = 0; r < _wfRows; r++) {
+                const int y = kWfTop + r;
+                if (!c.hits(y, 1)) continue;
+                const uint8_t *row = _wf + (size_t)((_wfHead - r + 2 * _wfRows) % _wfRows) * _plotW;
+                int runStart = 0;
+                uint16_t runCol = gHeat[row[0] * (kHeatN - 1) / 100];
+                for (int i = 1; i <= _plotW; i++) {
+                    const bool last = i == _plotW;
+                    const uint16_t cc = last ? runCol : gHeat[row[i] * (kHeatN - 1) / 100];
+                    if (last || cc != runCol) {
+                        hline(c, kPlotL + runStart, y, i - runStart, runCol);
+                        runStart = i;
+                        runCol = cc;
+                    }
+                }
+            }
+        }
+
+        // Frequency ruler (labels centred on their column, kept inside the plot).
+        if (_rulerN && c.hits(kRulerBase - 9, 12)) {
+            for (int i = 0; i < _rulerN; i++) {
+                const std::string lbl = _rulerLabels[i].c_str();
+                const int w = textWidth(Font::S, lbl);
+                int tx = kPlotL + _rulerCols[i] - w / 2;
+                if (tx < kPlotL) tx = kPlotL;
+                if (tx + w > kPlotL + kPlotW) tx = kPlotL + kPlotW - w;
+                if (i == _rulerHl) {
+                    fillRoundRectEx(c, tx - 3, kRulerBase - 9, w + 6, 12, Radii{3, 3, 3, 3}, _color, _color, 255);
+                    drawText(c, Font::S, tx, kRulerBase, lbl, col::kInk);
+                } else {
+                    drawText(c, Font::S, tx, kRulerBase, lbl, col::kTextDim);
+                }
+            }
+        }
+
+        // Status line, ellipsized to the screen.
+        if (_statusText.length() && c.hits(kStatusBase - 10, 14)) {
+            auto widthS = [](const std::string &s) { return textWidth(Font::S, s); };
+            drawText(c, Font::S, kPlotL, kStatusBase,
+                     ocho::ellipsize(_statusText.c_str(), kScreenW - 2 * kPlotL, widthS),
+                     _statusAlert ? alertColor() : col::kText);
+        }
+
+        drawMiniOcho(c, kOchoX, kOchoY, true, radioFor(tool), ms);
+        drawHintBar(c, {{"Esc", "retour", _color}});
+    };
+    Frame::get().render(scene, Rect{0, zy, kScreenW, zh});
+    Frame::get().releaseBuffers();
 }

@@ -139,6 +139,81 @@ void ActionScreen::animate() {
     Frame::get().releaseBuffers();
 }
 
+// --- PlotScreen ------------------------------------------------------------------------------------
+
+namespace plot {
+void panel(Canvas &c, const Rect &r, uint16_t color) {
+    if (c.hits(r.y, r.h)) fillRoundRectEx(c, r.x - 2, r.y - 1, r.w + 4, r.h + 2, Radii{4, 4, 4, 4}, color, color, 16);
+}
+void vline(Canvas &c, int x, int y, int h, uint16_t color) {
+    if (h > 0 && c.hits(y, h)) c.spr().drawFastVLine(x, y - c.oy(), h, color);
+}
+void hline(Canvas &c, int x, int y, int w, uint16_t color) {
+    if (w > 0 && c.hits(y, 1)) c.spr().drawFastHLine(x, y - c.oy(), w, color);
+}
+void line(Canvas &c, int x0, int y0, int x1, int y1, uint16_t color) {
+    const int top = y0 < y1 ? y0 : y1, h = (y0 < y1 ? y1 - y0 : y0 - y1) + 1;
+    if (c.hits(top, h)) c.spr().drawLine(x0, y0 - c.oy(), x1, y1 - c.oy(), color);
+}
+void fill(Canvas &c, int x, int y, int w, int h, uint16_t color) {
+    if (w > 0 && h > 0 && c.hits(y, h)) c.spr().fillRect(x, y - c.oy(), w, h, color);
+}
+} // namespace plot
+
+namespace {
+constexpr int kPlotInfoBaseline = 27;
+constexpr int kPlotValueBaseline = 46;
+constexpr int kPlotFooterBaseline = 117;
+constexpr uint32_t kHeaderRefreshMs = 10000;
+} // namespace
+
+PlotScreen::PlotScreen(ToolId tool, const std::string &title)
+    : tool_(tool), title_(title), valueColor_(ui::tool(tool).color),
+      hints_{{"Esc", "retour", ui::tool(tool).color}} {}
+
+uint16_t PlotScreen::color() const { return ui::tool(tool_).color; }
+
+void PlotScreen::scene(Canvas &c, uint32_t ms) {
+    const uint16_t col = color();
+    auto widthS = [](const std::string &s) { return textWidth(Font::S, s); };
+    auto widthL = [](const std::string &s) { return textWidth(Font::L, s); };
+    drawBackground(c, col::kNightInner, col::kNightOuter);
+    drawToolHeader(c, tool_, title_);
+    if (!info_.empty() && c.hits(kPlotInfoBaseline - 10, 13))
+        drawText(c, Font::S, kPad, kPlotInfoBaseline, ocho::ellipsize(info_, kTopTextW, widthS), col::kTextDim);
+    if (!value_.empty() && c.hits(kPlotValueBaseline - 14, 18))
+        drawText(c, Font::L, kPad, kPlotValueBaseline, ocho::ellipsize(value_, kTopTextW, widthL), valueColor_);
+    plot::panel(c, kPlot, col);
+    if (drawer_) drawer_(c, kPlot);
+    if (!footer_.empty() && c.hits(kPlotFooterBaseline - 10, 13))
+        drawText(c, Font::S, kPad, kPlotFooterBaseline, ocho::ellipsize(footer_, kScreenW - 2 * kPad, widthS),
+                 col::kTextDim);
+    drawMiniOcho(c, kOchoX, kOchoY, true, radioOf(tool_), ms);
+    drawHintBar(c, hints_);
+}
+
+void PlotScreen::zone(const Rect &r) {
+    const uint32_t ms = millis();
+    // Keep the header clock/battery current on long sessions.
+    if (ms - lastHeader_ >= kHeaderRefreshMs && r.y > 0) {
+        lastHeader_ = ms;
+        Frame::get().render([&](Canvas &c) { scene(c, ms); }, Rect{0, 0, kScreenW, kStatusBarH});
+    }
+    Frame::get().render([&](Canvas &c) { scene(c, ms); }, r);
+    Frame::get().releaseBuffers();
+}
+
+void PlotScreen::render() {
+    lastHeader_ = millis();
+    zone(Rect{0, 0, kScreenW, kScreenH});
+}
+
+void PlotScreen::renderBody() { zone(Rect{0, kStatusBarH, kScreenW, kHintBarY - kStatusBarH}); }
+
+void PlotScreen::renderPlot() {
+    zone(Rect{0, kPlot.y - 2, kScreenW, kHintBarY - (kPlot.y - 2)});
+}
+
 void showInfo(ToolId toolId, const std::string &title, const std::string &body, bool waitKey) {
     const uint16_t color = ui::tool(toolId).color;
     auto widthS = [](const std::string &s) { return textWidth(Font::S, s); };
