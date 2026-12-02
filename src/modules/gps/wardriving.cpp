@@ -11,6 +11,8 @@
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
 #include "ocho/ocho_service.h"
+#include "ui/screen.h"
+#include "ui/theme.h"
 #include "core/wifi/wifi_common.h"
 #include "current_year.h"
 #include "modules/ble/ble_common.h"
@@ -110,27 +112,16 @@ void Wardriving::loop() {
     int count = 0;
     returnToMenu = false;
     while (1) {
-        display_banner();
-
         if (GPSserial.available() > 0) {
             count = 0;
             while (GPSserial.available() > 0) gps.encode(GPSserial.read());
-            String txt = "GPS Read: ";
-            // Debuging GPS messages
-            // while (GPSserial.available() > 0) {
-            //     char read = GPSserial.read();
-            //     txt += read;
-            //     gps.encode(read);
-            // }
-            // Serial.println(txt);
             if (gps.location.isUpdated()) {
-                padprintln("Position GPS mise à jour");
                 set_position();
                 scanWiFiBLE();
+                draw_screen("scan en cours");
             } else {
-                padprintln("Position GPS non mise à jour");
                 dump_gps_data();
-
+                draw_screen(gps.satellites.value() > 0 ? "recherche d'un point…" : "signal faible…");
                 if (filename == "" && gps.date.year() >= CURRENT_YEAR && gps.date.year() < CURRENT_YEAR + 5)
                     create_filename();
             }
@@ -139,7 +130,7 @@ void Wardriving::loop() {
                 displayError("GPS introuvable !");
                 return end();
             }
-            padprintln("Aucune donnée GPS");
+            draw_screen("en attente du GPS…");
             count++;
         }
 
@@ -186,11 +177,32 @@ void Wardriving::display_banner() {
     // Serial.printf("Wardrive Elapsed Time: %02lu:%02lu:%02lu\n", hours, minutes, seconds);
 }
 
-void Wardriving::dump_gps_data() {
-    if (!date_time_updated && (!gps.date.isUpdated() || !gps.time.isUpdated())) {
-        padprintln("En attente de données GPS valides");
-        return;
+void Wardriving::draw_screen(const String &status) {
+    ui::ActionScreen s(ui::ToolId::Gps, "Wardriving");
+    s.setHunting(true);
+    s.setContext("› " + std::string(status.c_str()));
+    if (gps.location.isValid()) {
+        char buf[48];
+        snprintf(buf, sizeof(buf), "%.5f, %.5f", gps.location.lat(), gps.location.lng());
+        s.setKeyValue(buf);
+    } else {
+        s.setKeyValue("En attente…");
     }
+    if (scanWiFi) s.addLine("WiFi", String(wifiNetworkCount).c_str());
+    if (scanBLE) s.addLine("BLE", String(bluetoothDeviceCount).c_str());
+    if (foundMACAddressCount) s.addLine("Alertes", String(foundMACAddressCount).c_str());
+    s.addLine("Satellites", String(gps.satellites.value()).c_str());
+    const uint32_t sec = (millis() - sessionStartMs) / 1000;
+    char et[24];
+    snprintf(et, sizeof(et), "%02lu:%02lu:%02lu", (unsigned long)(sec / 3600),
+             (unsigned long)((sec / 60) % 60), (unsigned long)(sec % 60));
+    s.addLine("Durée", et);
+    s.setHints({{"Esc", "quitter", ui::tool(ui::ToolId::Gps).color}});
+    s.render();
+}
+
+void Wardriving::dump_gps_data() {
+    if (!date_time_updated && (!gps.date.isUpdated() || !gps.time.isUpdated())) return;
     date_time_updated = true;
     padprintf(2, "Date: %02d-%02d-%02d\n", gps.date.year(), gps.date.month(), gps.date.day());
     padprintf(2, "Time: %02d:%02d:%02d\n", gps.time.hour(), gps.time.minute(), gps.time.second());
