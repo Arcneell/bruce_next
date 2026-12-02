@@ -4,6 +4,11 @@
 #include "core/config.h"
 #include "core/configPins.h"
 #include "ocho/ocho_service.h"
+#include "ui/canvas.h"
+#include "ui/fonts.h"
+#include "ui/mini_ocho.h"
+#include "ui/theme.h"
+#include "ui/widgets.h"
 #include <Arduino.h>
 #include <FS.h>
 #include <LittleFS.h>
@@ -226,21 +231,26 @@ void reciveMessage() {
 
 void render() {
     if (!update) return;
-    tft.setTextSize(FP);
-    tft.fillScreen(TFT_BLACK);
-    tft.setTextColor(0x6DFC);
-    if (!intlora) { tft.drawString("Échec d'init LoRa", 10, 13); }
-    Serial.println(String(displayName));
-    tft.drawString("Pseudo : " + String(displayName), 10, 25);
-
-    int yPos = yStart;
-    int endLine = scrollOffset + maxMessages;
+    const uint16_t color = ui::tool(ui::ToolId::Lora).color;
+    size_t endLine = scrollOffset + maxMessages;
     if (endLine > messages.size()) endLine = messages.size();
-    for (int i = scrollOffset; i < endLine; i++) {
-        tft.setTextColor(bruceConfig.priColor);
-        tft.drawString(messages[i], 10, yPos);
-        yPos += ySpacing;
-    }
+    ui::Frame::get().render([&](ui::Canvas &c) {
+        using namespace ui;
+        drawBackground(c, col::kNightInner, col::kNightOuter);
+        drawToolHeader(c, ToolId::Lora, intlora ? "Chat · " + std::string(displayName.c_str()) : "LoRa");
+        auto widthS = [](const std::string &t) { return textWidth(Font::S, t); };
+        if (!intlora) {
+            drawText(c, Font::M, 8, 70, "Échec d'init LoRa", col::kPink);
+        } else {
+            constexpr int kTop = kStatusBarH + 6, kLineH = 12;
+            int y = kTop + 9;
+            for (size_t i = scrollOffset; i < endLine && y < kHintBarY - 2; i++, y += kLineH)
+                drawText(c, Font::S, 8, y, ocho::ellipsize(messages[i].c_str(), kScreenW - 16, widthS), col::kText);
+        }
+        drawMiniOcho(c, kScreenW - 6 - kMiniOchoSize, kStatusBarH + 2, intlora, ocho::Radio::Lora, millis());
+        drawHintBar(c, {{"OK", "écrire", col::kYellow}, {"Esc", "retour", color}});
+    });
+    ui::Frame::get().releaseBuffers();
     update = false;
 }
 
