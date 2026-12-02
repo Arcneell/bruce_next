@@ -120,6 +120,37 @@ void pvWifiHandshake() {
     }
 }
 
+void pvWifiDeauth() {
+    const uint32_t start = millis();
+    check(AnyKeyPress);
+    while (!check(AnyKeyPress)) {
+        const float t = (millis() - start) / 1000.0f;
+        ActionScreen s(ToolId::Wifi, "DÃ©luge de deauth");
+        s.setHunting(true);
+        s.setContext("âº Ã©mission continue");
+        s.setKeyValue((String((int)(1400 + 300 * sinf(t))) + " trames/s").c_str());
+        s.addLine("Canal", String(1 + ((int)t % 11)).c_str());
+        s.addLine("Cibles", "6");
+        s.setHints({{"Esc", "arrÃªter", tool(ToolId::Wifi).color}});
+        s.render();
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+}
+
+void pvWifiBeacon() {
+    check(AnyKeyPress);
+    while (!check(AnyKeyPress)) {
+        ActionScreen s(ToolId::Wifi, "Beacon SPAM");
+        s.setHunting(true);
+        s.setContext("âº Ã©mission de balises");
+        s.setKeyValue("SSID rigolos");
+        s.addLine("Canal", String(1 + ((millis() / 500) % 11)).c_str());
+        s.setHints({{"Esc", "arrÃªter", tool(ToolId::Wifi).color}});
+        s.render();
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+}
+
 struct Preview {
     const char *name;
     void (*run)();
@@ -133,6 +164,8 @@ const Preview kPreviews[] = {
     {"rssirange",   rf_preview_rssi_range},
     {"jammer",      rf_preview_jammer},
     {"handshake",   pvWifiHandshake},
+    {"deauth",      pvWifiDeauth},
+    {"beacon",      pvWifiBeacon},
 };
 constexpr int kPreviewCount = sizeof(kPreviews) / sizeof(kPreviews[0]);
 std::atomic<int> gPreview{-1};

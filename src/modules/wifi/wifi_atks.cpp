@@ -364,13 +364,22 @@ ScanNets:
     uint32_t rescan_counter = millis();
     uint16_t count = 0;
     uint8_t channel = 0;
-    drawMainBorderWithTitle("Déluge de deauth");
+    int framesPerSec = 0;
+    auto drawFlood = [&]() {
+        ui::ActionScreen s(ui::ToolId::Wifi, "Déluge de deauth");
+        s.setHunting(true);
+        s.setContext("› émission continue");
+        s.setKeyValue(String(framesPerSec).c_str() + std::string(" trames/s"));
+        s.addLine("Canal", String(channel).c_str());
+        s.addLine("Cibles", String((int)ap_records.size()).c_str());
+        s.setHints({{"Esc", "arrêter", ui::tool(ui::ToolId::Wifi).color}});
+        s.render();
+    };
+    drawFlood();
     while (true) {
         for (const auto &record : ap_records) {
             channel = record.primary;
             wsl_bypasser_send_raw_frame(&record, record.primary, _default_target);
-            tft.setCursor(10, tftHeight - 45);
-            tft.println("Canal " + String(record.primary) + "    ");
             for (int i = 0; i < 100; i++) {
                 send_raw_frame(deauth_frame, sizeof(deauth_frame_default));
                 count += 3;
@@ -379,15 +388,10 @@ ScanNets:
             if (EscPress) break;
         }
         if (millis() - lastTime > 2000) {
-            drawMainBorderWithTitle("Deauth Flood");
-            tft.setCursor(10, tftHeight - 25);
-            tft.print("Trames :              ");
-            tft.setCursor(10, tftHeight - 25);
-            tft.println("Trames : " + String(count / 2) + "/s   ");
-            tft.setCursor(10, tftHeight - 45);
-            tft.println("Canal " + String(channel) + "    ");
+            framesPerSec = count / 2;
             count = 0;
             lastTime = millis();
+            drawFlood();
         }
         if (millis() - rescan_counter > 60000) goto ScanNets;
 
@@ -796,26 +800,26 @@ void beaconAttack() {
         {"Funny SSID",
          [&]() {
              BeaconMode = 0;
-             txt = "Spamming Funny";
+             txt = "SSID rigolos";
          }                        },
         {"Ricky Roll",
          [&]() {
              BeaconMode = 1;
-             txt = "Spamming Ricky";
+             txt = "Rickroll";
          }                        },
         {"Random SSID",
          [&]() {
              BeaconMode = 2;
-             txt = "Spamming Random";
+             txt = "SSID aléatoires";
          }                        },
         {"Single SSID",
          [&]() {
              BeaconMode = 4;
-             txt = "Spamming Single";
+             txt = "SSID unique";
          }                        },
         {"Custom SSIDs", [&]() {
              BeaconMode = 3;
-             txt = "Spamming Custom";
+             txt = "SSID perso";
          }},
     };
     addOptionToMainMenu();
@@ -833,10 +837,16 @@ void beaconAttack() {
         singleSSID = keyboard("BruceBeacon", 26, "Base SSID:");
         if (singleSSID.length() == 0 || singleSSID == "\x1B") { return; }
     }
-    if (BeaconMode != 3) {
-        drawMainBorderWithTitle("WiFi : Beacon SPAM");
-        displayTextLine(txt);
-    }
+    auto drawBeacon = [&]() {
+        ui::ActionScreen s(ui::ToolId::Wifi, "Beacon SPAM");
+        s.setHunting(true);
+        s.setContext("› émission de balises");
+        s.setKeyValue(txt.c_str());
+        s.addLine("Canal", String(wifi_channel).c_str());
+        s.setHints({{"Esc", "arrêter", ui::tool(ui::ToolId::Wifi).color}});
+        s.render();
+    };
+    if (BeaconMode != 3) drawBeacon();
 
     while (1) {
         if (BeaconMode == 0) {
@@ -867,7 +877,7 @@ void beaconAttack() {
                 beaconFile = file.readString();
                 beaconFile.replace("\r\n", "\n");
                 tft.drawPixel(0, 0, 0);
-                drawMainBorderWithTitle("WiFi : Beacon SPAM");
+                drawBeacon();
                 displayTextLine(txt);
             }
 
