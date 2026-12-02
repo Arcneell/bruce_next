@@ -11,6 +11,8 @@
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
 #include "ocho/ocho_service.h"
+#include "ui/screen.h"
+#include "ui/theme.h"
 #include "current_year.h"
 
 #define MAX_WAIT 5000
@@ -68,8 +70,6 @@ void GPSTracker::loop() {
     int count = 0;
     returnToMenu = false;
     while (1) {
-        display_banner();
-
         if (check(EscPress) || returnToMenu) return end();
 
         if (GPSserial.available() > 0) {
@@ -77,13 +77,12 @@ void GPSTracker::loop() {
             while (GPSserial.available() > 0) gps.encode(GPSserial.read());
 
             if (gps.location.isUpdated()) {
-                padprintln("Position GPS mise à jour");
                 set_position();
                 add_coord();
+                draw_screen("point enregistré");
             } else {
-                padprintln("Position GPS non mise à jour");
-                dump_gps_data();
-
+                dump_gps_data(); // updates Ocho's clock from a valid fix
+                draw_screen(gps.satellites.value() > 0 ? "recherche d'un point…" : "signal faible…");
                 if (filename == "" && gps.date.year() >= CURRENT_YEAR && gps.date.year() < CURRENT_YEAR + 5)
                     create_filename();
             }
@@ -92,7 +91,7 @@ void GPSTracker::loop() {
                 displayError("GPS introuvable !");
                 return end();
             }
-            padprintln("Aucune donnée GPS");
+            draw_screen("en attente du GPS…");
             count++;
         }
 
@@ -103,6 +102,34 @@ void GPSTracker::loop() {
         }
         vTaskDelay(pdMS_TO_TICKS(1));
     }
+}
+
+void GPSTracker::draw_screen(const String &status) {
+    ui::ActionScreen s(ui::ToolId::Gps, "Tracker");
+    s.setHunting(true);
+    s.setContext("› " + std::string(status.c_str()));
+    if (gps.location.isValid()) {
+        char buf[48];
+        snprintf(buf, sizeof(buf), "%.5f, %.5f", gps.location.lat(), gps.location.lng());
+        s.setKeyValue(buf);
+    } else {
+        s.setKeyValue("En attente…");
+    }
+    s.addLine("Satellites", String(gps.satellites.value()).c_str());
+    s.addLine("HDOP", String(gps.hdop.hdop(), 2).c_str());
+    if (gps.date.isValid() && gps.time.isValid()) {
+        char t[24];
+        snprintf(t, sizeof(t), "%02d:%02d:%02d UTC", gps.time.hour(), gps.time.minute(), gps.time.second());
+        s.addLine("Heure", t);
+    }
+    if (gpsCoordCount > 0) {
+        s.addLine("Points", String(gpsCoordCount).c_str());
+        char d[24];
+        snprintf(d, sizeof(d), "%.2f km", distance / 1000);
+        s.addLine("Distance", d);
+    }
+    s.setHints({{"Esc", "quitter", ui::tool(ui::ToolId::Gps).color}});
+    s.render();
 }
 
 void GPSTracker::set_position() {
@@ -133,15 +160,8 @@ void GPSTracker::display_banner() {
 }
 
 void GPSTracker::dump_gps_data() {
-    if (!date_time_updated && (!gps.date.isUpdated() || !gps.time.isUpdated())) {
-        padprintln("En attente de données GPS valides");
-        return;
-    }
+    if (!date_time_updated && (!gps.date.isUpdated() || !gps.time.isUpdated())) return;
     date_time_updated = true;
-    padprintf(2, "Date : %02d-%02d-%02d\n", gps.date.year(), gps.date.month(), gps.date.day());
-    padprintf(2, "Heure : %02d:%02d:%02d\n", gps.time.hour(), gps.time.minute(), gps.time.second());
-    padprintf(2, "Sat.  : %d\n", gps.satellites.value());
-    padprintf(2, "HDOP : %.2f\n", gps.hdop.hdop());
 
     // Feed Ocho's trusted clock from the GPS fix (spec §9: NTP > GPS > manual). Only when the date is
     // sane, and only if no better source (NTP/manual) has already set the clock — so GPS never clobbers
