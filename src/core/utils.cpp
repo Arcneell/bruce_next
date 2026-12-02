@@ -308,3 +308,9 @@ String formatBytes(uint64_t bytes) {
         return String(size, 2) + " " + units[unitIndex];
     }
 }
+
+String frNum(double v, int digits) {
+    String s = String(v, digits);
+    s.replace(".", ",");
+    return s;
+}

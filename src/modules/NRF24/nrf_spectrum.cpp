@@ -1,3 +1,4 @@
+#include "core/utils.h"
 #include "nrf_spectrum.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -60,7 +61,7 @@ static void nrf_envelope(const uint8_t *lvl, uint8_t *env, int plotW) {
 
 void nrf_spectrum() {
     SpectrumPlot plot;
-    if (!plot.begin("NRF Spectrum")) {
+    if (!plot.begin("Spectre 2,4 GHz")) {
         displayError("Mémoire insuffisante", true);
         return;
     }
@@ -87,7 +88,7 @@ void nrf_spectrum() {
         labels[i] = String(2.400f + ch * 0.001f, 2);
     }
     plot.ruler(cols, labels, tickCount);
-    plot.status("starting radio...");
+    plot.status("démarrage de la radio…");
 
     if (!nrf_start(NRF_MODE_SPI)) { // This function only works on SPI
         Serial.println("Fail Starting radio");
@@ -141,8 +142,8 @@ void nrf_spectrum() {
                 lastRow = millis();
                 plot.pushRow(env);
                 plot.status(
-                    "peak ch" + String(maxCh) + "  " + String(2.400f + maxCh * 0.001f, 3) + "GHz  " +
-                    String(env[hlC]) + "%"
+                    "pic canal " + String(maxCh) + " · " + frNum(2.400f + maxCh * 0.001f, 3) + " GHz · " +
+                    String(env[hlC]) + " %"
                 );
             }
         }

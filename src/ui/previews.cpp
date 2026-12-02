@@ -6,6 +6,7 @@
 #include <strings.h>
 
 #include "core/spectrum_plot.h"
+#include "modules/rf/rf_jammer.h"
 #include "modules/rf/rf_spectrum.h"
 #include "demo.h"
 #include "shell.h"
@@ -105,6 +106,7 @@ const Preview kPreviews[] = {
     {"squarewave",  rf_preview_squarewave},
     {"rssi",        rf_preview_rssi},
     {"rssirange",   rf_preview_rssi_range},
+    {"jammer",      rf_preview_jammer},
 };
 constexpr int kPreviewCount = sizeof(kPreviews) / sizeof(kPreviews[0]);
 std::atomic<int> gPreview{-1};

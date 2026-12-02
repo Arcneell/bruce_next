@@ -1,3 +1,4 @@
+#include "core/utils.h"
 #include "rf_waterfall.h"
 #include "core/spectrum_plot.h"
 #ifndef TFT_MOSI
@@ -50,7 +51,7 @@ void rf_waterfall_boundary_freq(float &boundary) {
     int arraySize = sizeof(subghz_frequency_list) / sizeof(subghz_frequency_list[0]);
     for (int i = 0; i < arraySize; i++) {
         if (subghz_frequency_list[i] - boundary < 0.1) ind = i;
-        String tmp = String(subghz_frequency_list[i], 2) + "Mhz";
+        String tmp = frNum(subghz_frequency_list[i], 2) + " MHz";
         options.push_back({tmp.c_str(), [&boundary, i]() { boundary = subghz_frequency_list[i]; }});
     }
     loopOptions(options, ind);
@@ -73,7 +74,7 @@ void rf_waterfall_boundary_freq(float &boundary) {
 
 void rf_waterfall_run() {
     SpectrumPlot plot;
-    if (!plot.begin("RF Waterfall", /*sdrWaterfall=*/true)) { // SDR colourmap below
+    if (!plot.begin("Spectrogramme", /*sdrWaterfall=*/true)) { // SDR colourmap below
         displayError("Mémoire insuffisante", true);
         return;
     }
@@ -118,7 +119,7 @@ void rf_waterfall_run() {
         plot.ruler(cols, labels, tickCount);
     };
     drawRuler();
-    plot.status("scanning...");
+    plot.status("balayage…");
 
     // Pan step scales with the span, matching the old boundary stepping.
     float range = f_end - f_start;
@@ -184,7 +185,7 @@ void rf_waterfall_run() {
         if (millis() - lastStatus >= 350) {
             lastStatus = millis();
             float peakFreq = f_start + (f_end - f_start) * maxBin / (WF_BINS - 1);
-            plot.status(String(maxRssi) + "dBm @" + String(peakFreq, 3) + "MHz  UP/DN pan");
+            plot.status(String(maxRssi) + " dBm @ " + frNum(peakFreq, 3) + " MHz · ↑↓ déplacer");
         }
 
         // Pan the whole window and refresh the ruler + peak history.

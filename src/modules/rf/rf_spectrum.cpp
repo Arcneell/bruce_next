@@ -1,3 +1,4 @@
+#include "core/utils.h"
 #include "rf_spectrum.h"
 #include "core/display.h"
 #include "protocols/rf_config.h"
@@ -18,7 +19,7 @@
 // Their data must not change during one render (a drawer runs once per Frame band).
 namespace {
 
-String freqLabel() { return String(bruceConfigPins.rfFreq, 2) + " MHz"; }
+String freqLabel() { return frNum(bruceConfigPins.rfFreq, 2) + " MHz"; }
 
 uint16_t gridOf(uint16_t col) { return ocho::lerp565(ui::col::kNightOuter, col, 70); }
 
@@ -106,9 +107,9 @@ void drawLogic(ui::Canvas &c, const ui::Rect &r, const LogicState &st, uint16_t 
     // Time of the visible window, under the plot.
     const int startUs = st.scrollPx * TIME_DIVIDER, endUs = (st.scrollPx + drawW) * TIME_DIVIDER;
     char a[16], m[16], e[16];
-    snprintf(a, sizeof(a), "%.1f", startUs / 1000.0f);
-    snprintf(m, sizeof(m), "%.1f", ((startUs + endUs) / 2) / 1000.0f);
-    snprintf(e, sizeof(e), "%.1f ms", endUs / 1000.0f);
+    snprintf(a, sizeof(a), "%s", frNum(startUs / 1000.0f, 1).c_str());
+    snprintf(m, sizeof(m), "%s", frNum(((startUs + endUs) / 2) / 1000.0f, 1).c_str());
+    snprintf(e, sizeof(e), "%s ms", frNum(endUs / 1000.0f, 1).c_str());
     const int fy = 117;
     ui::drawText(c, ui::Font::S, drawLeft, fy, a, ui::col::kTextDim);
     ui::drawText(c, ui::Font::S, drawLeft + drawW / 2 - ui::textWidth(ui::Font::S, m) / 2, fy, m, ui::col::kTextDim);
@@ -159,8 +160,8 @@ void drawRssiBars(ui::Canvas &c, const ui::Rect &r, const RssiBars &b, uint16_t 
                        i == b.maxIdx ? ui::col::kWhite : col);
     }
     char a[12], e[12];
-    snprintf(a, sizeof(a), "%.3f", b.fStart);
-    snprintf(e, sizeof(e), "%.3f", b.fEnd);
+    snprintf(a, sizeof(a), "%s", frNum(b.fStart, 3).c_str());
+    snprintf(e, sizeof(e), "%s", frNum(b.fEnd, 3).c_str());
     ui::drawText(c, ui::Font::S, r.x, 117, a, ui::col::kTextDim);
     ui::drawText(c, ui::Font::S, r.x + r.w - ui::textWidth(ui::Font::S, e), 117, e, ui::col::kTextDim);
 }
@@ -406,7 +407,7 @@ void rf_CC1101_rssi() {
             if (bar_size[max_idx] > min_value) {
                 maxIdx = max_idx;
                 const float f = subghz_frequency_list[range_limits[bruceConfigPins.rfScanRange][0] + max_idx];
-                screen.setValue((String("pic ") + String(f, 2) + " MHz").c_str());
+                screen.setValue((String("pic ") + frNum(f, 2) + " MHz").c_str());
             } else {
                 maxIdx = -1;
                 screen.setValue("rien au-dessus du bruit");
@@ -497,7 +498,7 @@ void rf_preview_rssi_range() {
             bars[i] = (int)(H * (v > 1 ? 1 : v));
             if (bars[i] > bars[maxIdx]) maxIdx = i;
         }
-        screen.setValue((String("pic ") + String(433.050f + maxIdx * 0.0756f, 2) + " MHz").c_str());
+        screen.setValue((String("pic ") + frNum(433.050f + maxIdx * 0.0756f, 2) + " MHz").c_str());
         screen.renderBody();
     });
 }

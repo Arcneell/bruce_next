@@ -1,3 +1,10 @@
+#include "core/utils.h"
+#include "ui/canvas.h"
+#include "ui/fonts.h"
+#include "ui/screen.h"
+#include "ui/theme.h"
+#include "ui/widgets.h"
+#include <ocho_core.h>
 #include "rf_jammer.h"
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -25,48 +32,35 @@ RFJamMode RFJammer::showModeMenu(bool defaultFull) {
 
     int menuIdx = defaultFull ? 0 : 1;
     bool redraw = true;
-    int modeCount = isCC1101 ? RF_JAM_MODE_COUNT : 2; // Only Full+Itmt for raw GPIO
-    uint16_t accent = getComplementaryColor2(bruceConfig.priColor);
+    const int modeCount = isCC1101 ? RF_JAM_MODE_COUNT : 2; // only Full + Itmt for raw GPIO
+    static const char *const descs[] = {
+        "Émission continue, cycle max.", "Impulsions variées et rafales.",
+        "Bruit aléatoire matériel (PN9).", "Balayage ±5 MHz autour de la cible."
+    };
+    const uint16_t accent = ui::col::kPink;
 
     while (true) {
         if (check(EscPress)) return (RFJamMode)255; // Cancel
 
         if (redraw) {
-            drawMainBorderWithTitle("BROUILLEUR RF — MODE");
-            tft.setTextSize(FP);
-
-            int y = BORDER_PAD_Y + FM * LH + 4;
-            int lineH = max(14, tftHeight / (modeCount + 4));
-
-            for (int i = 0; i < modeCount; i++) {
-                int itemY = y + i * lineH;
-                uint16_t fg = (i == menuIdx) ? bruceConfig.bgColor : bruceConfig.priColor;
-                uint16_t bg = (i == menuIdx) ? accent : bruceConfig.bgColor;
-
-                tft.fillRect(7, itemY, tftWidth - 14, lineH - 2, bg);
-                tft.setTextColor(fg, bg);
-                tft.drawCentreString(JAM_MODE_NAMES[i], tftWidth / 2, itemY + 2, 1);
-            }
-
-            // Description of selected mode
-            int descY = y + modeCount * lineH + 4;
-            tft.fillRect(7, descY, tftWidth - 14, lineH * 2, bruceConfig.bgColor);
-            tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            const char *descs[] = {
-                "Émission continue, cycle max",
-                "Impulsions variées + rafales",
-                "Bruit aléatoire matériel (PN9)",
-                "Balayage +/-5 MHz autour de la cible"
-            };
-            tft.drawCentreString(descs[menuIdx], tftWidth / 2, descY + 2, 1);
-
-            // Footer
-            int footerY = tftHeight - BORDER_PAD_X - FP * LH - 2;
-            tft.fillRect(7, footerY, tftWidth - 14, FP * LH, bruceConfig.bgColor);
-            tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            tft.drawCentreString("[OK] choisir  [Esc] retour", tftWidth / 2, footerY, 1);
-
             redraw = false;
+            ui::Frame::get().render([&](ui::Canvas &c) {
+                using namespace ui;
+                drawBackground(c, col::kNightInner, col::kNightOuter);
+                drawToolHeader(c, ToolId::SubGhz, "Brouilleur · mode");
+                const int rowH = 18, top = kStatusBarH + 8;
+                for (int i = 0; i < modeCount; i++) {
+                    const int y = top + i * rowH;
+                    const bool sel = i == menuIdx;
+                    if (sel) fillRoundRectEx(c, 6, y, kScreenW - 12, rowH - 2, Radii{5, 5, 5, 5}, accent, accent, 255);
+                    drawText(c, Font::S, 12, y + 12, JAM_MODE_NAMES[i], sel ? col::kInk : col::kText);
+                }
+                auto widthS = [](const std::string &s) { return textWidth(Font::S, s); };
+                drawText(c, Font::S, 12, top + modeCount * rowH + 12,
+                         ocho::ellipsize(descs[menuIdx], kScreenW - 24, widthS), col::kTextDim);
+                drawHintBar(c, {{"OK", "choisir", col::kYellow}, {"Esc", "retour", accent}});
+            });
+            ui::Frame::get().releaseBuffers();
         }
 
         if (check(NextPress)) {
@@ -82,6 +76,27 @@ RFJamMode RFJammer::showModeMenu(bool defaultFull) {
         delay(50);
     }
 }
+
+void RFJammer::previewStatus() {
+    RFJammer j{NoSetup{}};
+    j.sendRF = false; // never transmits in preview
+    j.jamMode = RF_JAM_NOISE;
+    j.isCC1101 = true;
+    j._curFreq = 433.92f;
+    const uint32_t start = millis();
+    check(AnyKeyPress);
+    while (!check(AnyKeyPress)) {
+        j._elapsedMs = millis() - start;
+        j.pulseCount = j._elapsedMs * 37;
+        static const char *mods[] = {"PN9 ASK/OOK", "PN9 2-FSK", "PN9 MSK"};
+        j._extra = mods[(j._elapsedMs / 3000) % 3];
+        j.draw_screen(true);
+        vTaskDelay(pdMS_TO_TICKS(250));
+    }
+}
+
+// Preview of the jammer status screen (`ui preview jammer`), no radio.
+void rf_preview_jammer() { RFJammer::previewStatus(); }
 
 void RFJammer::setup() {
     // Show mode selection first
@@ -115,91 +130,36 @@ void RFJammer::setup() {
     }
 }
 
+void RFJammer::draw_screen(bool full) {
+    const unsigned long secs = _elapsedMs / 1000;
+    char timer[16];
+    snprintf(timer, sizeof(timer), "%02lu:%02lu", secs / 60, secs % 60);
+
+    ui::ActionScreen s(ui::ToolId::SubGhz, "Brouilleur");
+    s.setHunting(true);
+    s.setContext(std::string("› ") + JAM_MODE_NAMES[jamMode]);
+    s.setKeyValue(frNum(_curFreq ? _curFreq : bruceConfigPins.rfFreq, 2).c_str() + std::string(" MHz"));
+    s.setKeyColor(ui::col::kPink); // jamming is a loud action
+    s.addLine("Module", isCC1101 ? "CC1101" : "RAW TX");
+    s.addLine("Durée", timer);
+    if (jamMode == RF_JAM_SWEEP) s.addLine("Balayages", String((unsigned long)sweepCount).c_str());
+    else s.addLine("Impulsions", String((unsigned long)pulseCount).c_str());
+    s.addLine("État", _extra[0] ? _extra : "brouillage actif");
+    s.setHints({{"Esc", "arrêter", ui::col::kPink}});
+    if (full) s.render();
+    else s.renderValue();
+}
+
 void RFJammer::display_banner() {
-    drawMainBorderWithTitle("BROUILLEUR RF");
-
-    int y = BORDER_PAD_Y + FM * LH + 4;
-    int lineH = max(14, tftHeight / 10);
-    tft.setTextSize(FP);
-    char buf[40];
-    uint16_t accent = getComplementaryColor2(bruceConfig.priColor);
-
-    // Line 1: Mode badge (centered, accent rounded rect)
-    const char *modeName = JAM_MODE_NAMES[jamMode];
-    int mbW = strlen(modeName) * 6 + 10;
-    int mbX = (tftWidth - mbW) / 2;
-    tft.fillRoundRect(mbX, y, mbW, lineH - 2, 3, accent);
-    tft.setTextColor(bruceConfig.bgColor, accent);
-    tft.drawCentreString(modeName, tftWidth / 2, y + 2, 1);
-    y += lineH;
-
-    // Line 2: Frequency + Module badge
-    tft.fillRect(7, y, tftWidth - 14, lineH, bruceConfig.bgColor);
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    snprintf(buf, sizeof(buf), "%.2f MHz", bruceConfigPins.rfFreq);
-    tft.drawString(buf, 12, y + 2, 1);
-    const char *modStr = isCC1101 ? "CC1101" : "RAW TX";
-    int mdW = strlen(modStr) * 6 + 8;
-    int mdX = tftWidth - 12 - mdW;
-    tft.fillRoundRect(mdX, y + 1, mdW, lineH - 3, 3, bruceConfig.priColor);
-    tft.setTextColor(bruceConfig.bgColor, bruceConfig.priColor);
-    tft.drawCentreString(modStr, mdX + mdW / 2, y + 2, 1);
-    y += lineH;
-
-    // Line 3: Timer + Stats
-    tft.setTextColor(accent, bruceConfig.bgColor);
-    tft.drawString("00:00", 12, y + 2, 1);
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    if (jamMode == RF_JAM_SWEEP) {
-        tft.drawRightString("Balayages : 0", tftWidth - 12, y + 2, 1);
-    } else {
-        tft.drawRightString("Impulsions : 0", tftWidth - 12, y + 2, 1);
-    }
-    y += lineH;
-
-    y += lineH;
-
-    // Line 5: ACTIVE indicator with dot
-    tft.fillCircle(tftWidth / 2 - 50, y + lineH / 2, 4, accent);
-    tft.setTextColor(accent, bruceConfig.bgColor);
-    tft.drawString("BROUILLAGE ACTIF", tftWidth / 2 - 38, y + 2, 1);
-
-    // Footer
-    int footerY = tftHeight - BORDER_PAD_X - FP * LH - 2;
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    tft.drawCentreString("[Esc] arrêter", tftWidth / 2, footerY, 1);
+    _curFreq = bruceConfigPins.rfFreq;
+    _elapsedMs = 0;
+    _extra = "";
+    draw_screen(true);
 }
 
 void RFJammer::update_display(uint32_t elapsedMs) {
-    unsigned long secs = elapsedMs / 1000;
-    unsigned long mins = secs / 60;
-    secs %= 60;
-
-    int y = BORDER_PAD_Y + FM * LH + 4;
-    int lineH = max(14, tftHeight / 10);
-    y += lineH * 2; // Skip to timer line
-
-    uint16_t accent = getComplementaryColor2(bruceConfig.priColor);
-
-    // Update timer + stats
-    tft.fillRect(7, y, tftWidth - 14, lineH, bruceConfig.bgColor);
-    tft.setTextSize(FP);
-    tft.setTextColor(accent, bruceConfig.bgColor);
-    char buf[30];
-    snprintf(buf, sizeof(buf), "%02lu:%02lu", mins, secs);
-    tft.drawString(buf, 12, y + 2, 1);
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    if (jamMode == RF_JAM_SWEEP) {
-        snprintf(buf, sizeof(buf), "Balayages : %lu", (unsigned long)sweepCount);
-    } else {
-        snprintf(buf, sizeof(buf), "P: %lu", (unsigned long)pulseCount);
-    }
-    tft.drawRightString(buf, tftWidth - 12, y + 2, 1);
-
-    // Blink activity dot
-    y += lineH * 2; // Skip to ACTIVE line
-    bool dotOn = (secs % 2 == 0);
-    tft.fillCircle(tftWidth / 2 - 50, y + lineH / 2, 4, dotOn ? accent : bruceConfig.bgColor);
+    _elapsedMs = elapsedMs;
+    draw_screen(false);
 }
 
 // ── FULL POWER: Maximum duty cycle continuous TX ────────────────
@@ -359,16 +319,8 @@ void RFJammer::run_noise_jammer() {
     uint32_t startTime = millis();
     uint32_t lastDisplayTime = startTime;
 
-    // Update mode badge text for noise mode
-    int y = BORDER_PAD_Y + FM * LH + 4;
-    int lineH = max(14, tftHeight / 10);
-    y += lineH * 4; // ACTIVE line
-    uint16_t accent = getComplementaryColor2(bruceConfig.priColor);
-    tft.fillRect(7, y, tftWidth - 14, lineH, bruceConfig.bgColor);
-    tft.fillCircle(tftWidth / 2 - 50, y + lineH / 2, 4, accent);
-    tft.setTextColor(accent, bruceConfig.bgColor);
-    tft.setTextSize(FP);
-    tft.drawString("BRUIT PN9 MATÉRIEL", tftWidth / 2 - 38, y + 2, 1);
+    _extra = "bruit PN9 matériel";
+    draw_screen(false);
 
     uint8_t modCycle = 0;
     static const uint8_t modSchemes[] = {2, 0, 1}; // ASK, 2FSK, MSK
@@ -385,15 +337,11 @@ void RFJammer::run_noise_jammer() {
             ELECHOUSE_cc1101.setModulation(modSchemes[modCycle]);
             ELECHOUSE_cc1101.SetTx();
 
-            // Show current modulation on display
-            int modY = BORDER_PAD_Y + FM * LH + 4 + max(14, tftHeight / 10) * 4;
-            tft.fillRect(7, modY, tftWidth - 14, max(14, tftHeight / 10), bruceConfig.bgColor);
-            tft.fillCircle(tftWidth / 2 - 50, modY + max(14, tftHeight / 10) / 2, 4, accent);
-            tft.setTextColor(accent, bruceConfig.bgColor);
-            tft.setTextSize(FP);
-            char modBuf[30];
-            snprintf(modBuf, sizeof(modBuf), "PN9 %s TX", modNames[modCycle]);
-            tft.drawString(modBuf, tftWidth / 2 - 38, modY + 2, 1);
+            // Show current modulation in the status line.
+            static char modBuf[24];
+            snprintf(modBuf, sizeof(modBuf), "PN9 %s", modNames[modCycle]);
+            _extra = modBuf;
+            draw_screen(false);
         }
 
         if (currentTime - lastDisplayTime >= 1000) {
@@ -486,17 +434,7 @@ void RFJammer::run_sweep_jammer() {
         if (currentTime - lastDisplayTime >= 500) {
             lastDisplayTime = currentTime;
 
-            // Update frequency display on sweep
-            int y = BORDER_PAD_Y + FM * LH + 4;
-            int lineH = max(14, tftHeight / 10);
-            y += lineH; // Freq line
-            tft.fillRect(7, y, tftWidth - 14, lineH, bruceConfig.bgColor);
-            tft.setTextSize(FP);
-            tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            char buf[30];
-            snprintf(buf, sizeof(buf), "%.2f MHz", currentFreq);
-            tft.drawString(buf, 12, y + 2, 1);
-
+            _curFreq = currentFreq; // the sweep value shows in the key line
             update_display(currentTime - startTime);
         }
 
