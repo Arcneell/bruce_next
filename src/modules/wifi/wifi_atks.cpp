@@ -12,6 +12,8 @@
 #include "core/wifi/webInterface.h"
 #include "core/wifi/wifi_common.h"
 #include "deauther.h"
+#include "ui/screen.h"
+#include "ui/theme.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
 #include "evil_portal.h"
@@ -560,67 +562,31 @@ void capture_handshake(const String &tssid, const String &mac, uint8_t channel) 
         }
 
         if (needRedraw) {
-            drawMainBorderWithTitle("Capture de handshake");
-            tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            padprintln("");
-            padprintln("SSID: " + tssid);
-            padprintln("BSSID: " + mac);
-            padprintln("Sécurité : " + encryptionTypeStr);
-
-            if (phase == CAPTURED) {
-                tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-                padprintln("État : CAPTURÉ !");
-            } else if (hasBeacons) {
-                tft.setTextColor(TFT_YELLOW, bruceConfig.bgColor);
-                padprintln("État : " + String(phase == MONITORING ? "Surveillance…" : "Scan…"));
-            } else {
-                tft.setTextColor(TFT_YELLOW, bruceConfig.bgColor);
-                padprintln("État : attente…");
-            }
-
-            if (tftHeight > 135) {
-                tft.setTextColor(hsTracker.msg1 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 1: " + String(hsTracker.msg1 ? "Capturé" : "—"));
-                tft.setTextColor(hsTracker.msg2 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 2: " + String(hsTracker.msg2 ? "Capturé" : "—"));
-                tft.setTextColor(hsTracker.msg3 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 3: " + String(hsTracker.msg3 ? "Capturé" : "—"));
-                tft.setTextColor(hsTracker.msg4 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                padprintln("        EAPOL MSG 4: " + String(hsTracker.msg4 ? "Capturé" : "—"));
-                tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-            } else {
-                tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-                padprint("EAPOL MSG:");
-                tft.setTextColor(hsTracker.msg1 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                tft.print(" 1");
-                tft.setTextColor(hsTracker.msg2 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                tft.print(" 2");
-                tft.setTextColor(hsTracker.msg3 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                tft.print(" 3");
-                tft.setTextColor(hsTracker.msg4 ? TFT_GREEN : TFT_RED, bruceConfig.bgColor);
-                tft.print(" 4");
-                if (hsTracker.msg1 && hsTracker.msg2 && hsTracker.msg3 && hsTracker.msg4) {
-                    tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-                    tft.println(" > Tout capturé");
-                } else tft.println("");
-            }
-
-            padprint("Deauth envoyés : " + String(deauthCount));
+            const int eapol = hsTracker.msg1 + hsTracker.msg2 + hsTracker.msg3 + hsTracker.msg4;
+            String etat = phase == CAPTURED ? "capturé !"
+                          : hasBeacons      ? (phase == MONITORING ? "surveillance…" : "scan…")
+                                            : "attente…";
+            unsigned long remaining = 0;
             if (phase != CAPTURED) {
-                unsigned long remaining = deauthInterval() - (millis() - autoDeauthTimer);
+                remaining = deauthInterval() - (millis() - autoDeauthTimer);
                 if (remaining > deauthInterval()) remaining = 0;
-                tft.println(", encore dans " + String(remaining / 1000) + "s  [OK]");
-            } else tft.println();
-
-            if (phase != CAPTURED) {
-                padprintln("[" + String(BTN_ALIAS) + "] pour deauth");
-            } else {
-                tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
-                padprintln("Handshake sauvé !       ");
-                tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
             }
-            tft.drawString("Esc pour quitter", 10, tftHeight - 20);
-
+            ui::ActionScreen s(ui::ToolId::Wifi, "Handshake");
+            s.setHunting(phase != CAPTURED);
+            s.setContext("› " + std::string(etat.c_str()));
+            s.setKeyValue(tssid.length() ? tssid.c_str() : "(caché)");
+            s.setKeyColor(phase == CAPTURED ? ui::col::kGreen : ui::tool(ui::ToolId::Wifi).color);
+            s.addLine("BSSID", mac.c_str());
+            s.addLine("Sécurité", encryptionTypeStr.c_str());
+            s.addLine("EAPOL", (String(eapol) + "/4  " + (hsTracker.msg1 ? "1" : "·") +
+                                (hsTracker.msg2 ? "2" : "·") + (hsTracker.msg3 ? "3" : "·") +
+                                (hsTracker.msg4 ? "4" : "·")).c_str());
+            if (phase == CAPTURED) s.addLine("Sauvé", "oui");
+            else s.addLine("Deauth", (String(deauthCount) + " · dans " + String(remaining / 1000) + "s").c_str());
+            s.setHints(phase == CAPTURED ? std::vector<ui::Hint>{{"Esc", "quitter", ui::col::kGreen}}
+                                         : std::vector<ui::Hint>{{"OK", "deauth", ui::col::kYellow},
+                                                                 {"Esc", "quitter", ui::tool(ui::ToolId::Wifi).color}});
+            s.render();
             needRedraw = false;
         }
 

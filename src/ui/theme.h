@@ -12,6 +12,7 @@ namespace col {
 constexpr uint16_t kPink = ocho::rgb565(0xff5ca8);
 constexpr uint16_t kYellow = ocho::rgb565(0xffd34d);
 constexpr uint16_t kCyan = ocho::rgb565(0x5ef2ff);
+constexpr uint16_t kGreen = ocho::rgb565(0x58e08f); // success / captured
 constexpr uint16_t kViolet = ocho::rgb565(0xb26bff);
 constexpr uint16_t kText = ocho::rgb565(0xe6e6e6);    // main text
 constexpr uint16_t kTextDim = ocho::rgb565(0xc4c4cc); // secondary text (mockup: opacity .85)

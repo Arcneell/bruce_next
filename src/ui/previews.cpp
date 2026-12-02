@@ -6,6 +6,7 @@
 #include <strings.h>
 
 #include "core/spectrum_plot.h"
+#include "screen.h"
 #include "modules/rf/rf_jammer.h"
 #include "modules/rf/rf_spectrum.h"
 #include "demo.h"
@@ -95,6 +96,30 @@ void pvRfWaterfall() {
     previewSpectrum(ToolId::SubGhz, "Spectrogramme", true, l, 5, "pic bin %d · niveau %d");
 }
 
+void pvWifiHandshake() {
+    const uint32_t start = millis();
+    check(AnyKeyPress);
+    while (!check(AnyKeyPress)) {
+        const uint32_t e = (millis() - start) / 1000;
+        const int got = e > 8 ? 4 : e / 2; // messages trickle in
+        ActionScreen s(ToolId::Wifi, "Handshake");
+        s.setHunting(got < 4);
+        s.setContext(got < 4 ? "âº surveillanceâ¦" : "âº capturÃ© !");
+        s.setKeyValue("Livebox-8F2A");
+        s.setKeyColor(got < 4 ? tool(ToolId::Wifi).color : col::kGreen);
+        s.addLine("BSSID", "A4:2B:8C:1D:7E:F0");
+        s.addLine("SÃ©curitÃ©", "WPA2");
+        char eap[16];
+        snprintf(eap, sizeof(eap), "%d/4  %s%s%s%s", got, got>0?"1":"Â·", got>1?"2":"Â·", got>2?"3":"Â·", got>3?"4":"Â·");
+        s.addLine("EAPOL", eap);
+        s.addLine(got<4?"Deauth":"SauvÃ©", got<4 ? (String((int)e*3) + " Â· dans 2s").c_str() : "oui");
+        s.setHints(got<4 ? std::vector<Hint>{{"OK","deauth",col::kYellow},{"Esc","quitter",tool(ToolId::Wifi).color}}
+                         : std::vector<Hint>{{"Esc","quitter",col::kGreen}});
+        s.render();
+        vTaskDelay(pdMS_TO_TICKS(400));
+    }
+}
+
 struct Preview {
     const char *name;
     void (*run)();
@@ -107,6 +132,7 @@ const Preview kPreviews[] = {
     {"rssi",        rf_preview_rssi},
     {"rssirange",   rf_preview_rssi_range},
     {"jammer",      rf_preview_jammer},
+    {"handshake",   pvWifiHandshake},
 };
 constexpr int kPreviewCount = sizeof(kPreviews) / sizeof(kPreviews[0]);
 std::atomic<int> gPreview{-1};
